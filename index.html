@@ -446,6 +446,8 @@ body.haredi .daily { border-color: #5b8bd9; }
   <p class="note" id="vrQ" style="font-size:15px"></p>
   <div class="list" id="vrList"></div>
   <p class="promo" id="vrSame" hidden>🤝 אותה תשובה! חצי נקודות לכל אחד</p>
+  <div class="lbl" id="vrRareL">💎 תשובה נדירה שאפשר היה לתת</div>
+  <div class="list" id="vrRare"></div>
   <p class="note" id="vrNext" style="font-size:16px"></p>
 </section>
 
@@ -1777,12 +1779,29 @@ function vsBot(i, at, ans) {   // the practice bot: picks a correct answer by po
     if (v0 === V) { vsSend(o); V.botBusy = false; }
   })();
 }
+// After every question in a duel / room: one rare correct answer that nobody in the room gave (as in a solo game).
+function vsRare(q, i) {
+  $('vrRareL').hidden = $('vrRare').hidden = !q;
+  if (!q) return;
+  const given = new Set(Object.values((V.st && V.st.ans[i]) || {}).map((m) => m && m.a).filter(Boolean));
+  $('vrRare').innerHTML = '<div class="it"><span class="t" style="color:var(--dim)">...</span></div>';
+  withTimeout(loadStats(q), 1500).then((st) => {
+    if (!V || V.view !== 'r' + i) return;
+    const ranked = q.list.map((en) => ({ en, s: shareOf(en, st) })).filter((x) => !given.has(x.en.t)).sort((a, b) => b.s - a.s);
+    const rare = ranked.filter((x) => x.s < 0.015), pool = rare.length ? rare : ranked.slice(-5);
+    const x = pool[Math.floor(Math.random() * Math.min(pool.length, 8))];
+    if (!x) { $('vrRareL').hidden = $('vrRare').hidden = true; return; }
+    const t = tierOf(x.s);
+    $('vrRare').innerHTML = `<div class="it">${badge(t)}<span class="t">${esc(x.en.t)}</span><em>${pct(x.s)}</em></div>`;
+  });
+}
 function vsShowRev(i, at) {
   if (V.view !== 'r' + i) {
     V.view = 'r' + i;
     const q = QS[V.ids[i]], a = V.st.ans[i] || {};
     vsBoard('vrBoard', i + 1);
     $('vrQ').textContent = 'שאלה ' + (i + 1) + ': ' + (q ? q.q : '');
+    vsRare(q, i);
     if (V.quick) {
       const w = vsWin(i), order = w ? [w.u].concat(V.players.filter((u) => u !== w.u)) : V.players.slice();
       $('vrList').innerHTML = order.map((uid) => {
@@ -2362,7 +2381,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 29;
+const APP_V = 30;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
