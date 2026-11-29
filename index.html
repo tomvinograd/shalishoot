@@ -187,6 +187,12 @@ body.haredi .daily { border-color: #5b8bd9; }
 .cpl > i { width: 9px; height: 9px; border-radius: 50%; background: #7bd35a; flex: 0 0 auto; }
 .cpl .t { flex: 1; min-width: 0; font-weight: 700; } .cpl .t small { display: block; color: var(--dim); font-weight: 400; font-size: 12px; }
 .cpl .go { color: var(--gold); } .cpl button { width: auto; margin: 0; }
+.invbar { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 10px; right: 10px; z-index: 60; max-width: 520px; margin: 0 auto; padding: 14px;
+  border-radius: 16px; background: linear-gradient(160deg, #4f5d2b, #2c3617); border: 3px solid var(--gold); box-shadow: 0 8px 30px #000c; animation: invin .35s cubic-bezier(.2, 1.4, .4, 1); }
+.invbar .t { font-size: 18px; font-weight: 900; color: var(--khaki); text-align: center; margin-bottom: 8px; }
+.invbar .t small { display: block; font-size: 13px; color: var(--dim); font-weight: 400; margin-top: 2px; }
+.invbar .row button { margin: 0; }
+@keyframes invin { from { transform: translateY(-140%); } }
 .cnew { background: #d9452b; color: #fff; border-radius: 99px; padding: 1px 8px; font-size: 12px; }
 .cdmh { display: flex; align-items: center; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid #3a4325; margin-bottom: 4px; }
 .cdmh b { color: var(--khaki); }
@@ -254,6 +260,7 @@ body.haredi .daily { border-color: #5b8bd9; }
   <div style="text-align:center"><button class="link" data-go="admin" id="adminLink">🔐 כניסת מנהלים</button></div>
 </section>
 
+<div class="invbar" id="invBar" hidden><div class="t" id="invT"></div><div class="row"><button class="big" id="invYes">⚔️ יאללה!</button><button id="invNo">לא עכשיו</button></div></div>
 <button class="chatbtn" id="chatBtn" title="צ'אט" hidden>💬<b id="chatN" hidden></b></button>
 <div class="chatp" id="chatP" hidden>
   <div class="chath"><b id="chatT">💬 הצ'אט של שלישות</b><button class="small" id="chatX">✕</button></div>
@@ -412,7 +419,8 @@ body.haredi .daily { border-color: #5b8bd9; }
   <p class="fb" id="vhMsg"></p>
   <button class="big" id="vhQuick">🎲 מצאו לי יריב</button>
   <div class="siteon" style="margin:2px 0 6px"><span class="gon zero" id="vhWait" hidden><i></i><span></span></span></div>
-  <button id="vhInvite">🤝 הזמינו חבר לדו-קרב</button>
+  <button id="vhInvOnline">🟢 הזמנת חבר שמחובר עכשיו</button>
+  <button id="vhInvite">🤝 הזמינו חבר לדו-קרב (קישור)</button>
   <button id="vhGroup">👥 חדר קבוצתי (עד 8 שחקנים)</button>
   <div class="row"><input class="ans" id="vhCode" maxlength="5" dir="ltr" placeholder="קוד מחבר" style="text-align:center;text-transform:uppercase"><button id="vhJoin" style="margin:0">הצטרפות</button></div>
   <button id="vhBot">🤖 תרגול נגד הבוט</button>
@@ -1099,7 +1107,9 @@ async function inboxLoad() {   // who wrote to me personally
       I.lastKey = k;
       let o; try { o = JSON.parse(j[k].m); } catch (e) { continue; }
       const u = j[k].u, t = +j[k].t || 0;
-      if (!o || o.ty !== 'dm' || !u || u === S.fb.u) continue;
+      if (!o || !u || u === S.fb.u) continue;
+      if (o.ty === 'inv' || o.ty === 'invno') { if (I.loaded && !S.mute.includes(u)) invTake(o, u, t); continue; }
+      if (o.ty !== 'dm') continue;
       const d = S.dms[u] || (S.dms[u] = { n: '', last: 0, seen: 0 });
       d.n = String(o.n || d.n || 'שחקן').slice(0, 16); d.last = Math.max(d.last, t);
     }
@@ -1134,8 +1144,8 @@ function chatRender(stick) {
   if (v === 'on') {
     const ppl = (PRES.people || []).slice().sort((a, b) => (b.u === S.fb.u) - (a.u === S.fb.u) || a.n.localeCompare(b.n, 'he'));
     L.innerHTML = ppl.length ? ppl.map((x) => `<div class="cpl"><i></i><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}<small>${esc(GAME_NAME[x.g] || '')}</small></span>` +
-      (x.u !== S.fb.u && x.named ? `<button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️ הודעה</button>` : '') + '</div>').join('') +
-      '<p class="note">רק מי שבחר/ה שם יכול/ה לקבל הודעה פרטית</p>' : '<p class="note">טוענים...</p>';
+      (x.u !== S.fb.u && x.named ? `<button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לדו-קרב">⚔️</button><button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️</button>` : '') + '</div>').join('') +
+      '<p class="note">⚔️ = הזמנה לדו-קרב · ✉️ = הודעה פרטית. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>' : '<p class="note">טוענים...</p>';
     return chatUnread();
   }
   if (v === 'dms') {
@@ -1231,6 +1241,8 @@ $('chatGo').onclick = chatSend;
 $('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('chatL').addEventListener('click', (e) => {
   const m = e.target.closest('[data-mute]'), h = e.target.closest('[data-hide]'), dm = e.target.closest('[data-dm]'), op = e.target.closest('[data-open]'), bk = e.target.closest('[data-back]');
+  const iv = e.target.closest('[data-inv]');
+  if (iv) return vsInvite(iv.dataset.inv, iv.dataset.n);
   if (dm) return chatDm(dm.dataset.dm, dm.dataset.n);
   if (op) return chatShow('dm:' + op.dataset.open);
   if (bk) return chatShow('dms');
@@ -1242,6 +1254,56 @@ setInterval(async () => {   // unread counts on the button while the games page 
   if ($('hub').hidden || !$('chatP').hidden || document.visibilityState !== 'visible') return;
   await roomLoad(chatRoom(chatTopic())); await inboxLoad(); chatUnread();
 }, 30000);
+
+// ---------- inviting a friend who is online to a duel ----------
+// The inviter opens a 1-on-1 room and posts { ty: 'inv', n, code, q: quick rounds, h: Haredi mode } to the friend's inbox
+// /t/shin-<id>; the friend's site (any screen) shows a banner. "Not now" (or already in a duel) answers { ty: 'invno', code, busy }.
+// An invite counts for 2 minutes. Every phone with the site on screen checks its inbox every 8 s (only what is new).
+const INV = { out: null, in: null, hideT: 0 };
+async function vsInvite(u, n) {
+  if (!S.name) return toast('קודם בוחרים שם');
+  chatClose();
+  go('vsHome');
+  vsQuickTok++;
+  showWait('⚔️ הזמנה לדו-קרב', 'יוצרים חדר...', '');
+  const code = await vsHost(false);
+  if (!code) return;
+  INV.out = { u, n: String(n || 'החבר/ה').slice(0, 16), code, at: Date.now() };
+  const ok = await post('shin-' + u, { ty: 'inv', n: S.name, code, q: S.vsFast ? 1 : 0, h: isH() ? 1 : 0 });
+  if (V && V.code === code) showWait('⚔️ הזמנת את ' + INV.out.n, ok ? 'ההזמנה הופיעה אצלו/ה במשחק. ממתינים לתשובה...' : 'ההזמנה לא נשלחה - אפשר לשלוח את הקוד', code);
+  setTimeout(() => { if (V && V.code === code && !(V.st && V.st.start)) $('vwText').textContent = INV.out.n + ' לא ענה/תה. אפשר לחכות, או לשלוח את הקוד למישהו אחר.'; }, 120000);
+}
+function invTake(o, u, t) {
+  if (Date.now() - t > 120000 || !/^[A-Z0-9]{5}$/.test(String(o.code))) return;
+  const n = String(o.n || 'שחקן').slice(0, 16);
+  if (o.ty === 'invno') {
+    if (INV.out && INV.out.code === o.code && V && V.code === o.code && !(V.st && V.st.start)) {
+      $('vwText').textContent = n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו') + '. אפשר לחכות, או לשלוח את הקוד למישהו אחר.';
+      toast('😕 ' + n + (o.busy ? ' באמצע משחק' : ' לא יכול/ה עכשיו'));
+    }
+    return;
+  }
+  if (V && !V.over && V.kind !== 'bot' && V.st && V.st.start) { post('shin-' + u, { ty: 'invno', code: o.code, n: S.name || '', busy: 1 }); return; }   // in a duel now
+  INV.in = { u, n, code: o.code, h: !!o.h, q: !!o.q };
+  $('invT').innerHTML = '⚔️ ' + esc(n) + ' מזמין/ה אותך לדו-קרב!<small>' + (o.q ? '⚡ סבבים מהירים · ' : '') + (o.h ? '🕍 מוד חרדים · ' : '') + 'עכשיו, אחד על אחד</small>';
+  $('invBar').hidden = false;
+  try { if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } catch (e) { /* no vibration */ }
+  clearTimeout(INV.hideT);
+  INV.hideT = setTimeout(() => { $('invBar').hidden = true; INV.in = null; }, 60000);
+}
+$('invYes').onclick = () => {
+  const x = INV.in; $('invBar').hidden = true; INV.in = null;
+  if (!x) return;
+  const want = x.h ? 'h' : 'r';
+  if ((S.mode || 'r') !== want) {
+    if (!confirm(want === 'h' ? 'ההזמנה היא במוד חרדים. לעבור למוד חרדים?' : 'ההזמנה היא במוד הרגיל. לצאת ממוד חרדים?')) return post('shin-' + x.u, { ty: 'invno', code: x.code, n: S.name || '' });
+    stopTimer(); setMode(want); applyMode();
+  }
+  chatClose(); vsStop(); go('vsHome'); vsJoinFlow(x.code);
+};
+$('invNo').onclick = () => { const x = INV.in; $('invBar').hidden = true; INV.in = null; if (x) post('shin-' + x.u, { ty: 'invno', code: x.code, n: S.name || '' }); };
+$('vhInvOnline').onclick = () => { if (!S.name) return toast('קודם בוחרים שם'); chatOpen('on'); };
+setInterval(() => { if (document.visibilityState === 'visible' && S.fb && S.fb.u) inboxLoad().then(chatUnread); }, 8000);
 
 // ---------- who is online, per game ----------
 // Every phone with the site on screen posts { g: game, n: name } to /t/shon-<minute> about every 50 s and when it changes
@@ -2381,7 +2443,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 30;
+const APP_V = 31;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
