@@ -538,8 +538,9 @@ const noPlural = (s) => words(s, (w) => (w.length >= 5 && /(ימ|ות)$/.test(w)
 const pluralH = (s) => words(s, (w) => (w.length >= 5 && /ות$/.test(w) ? w.slice(0, -2) + 'ה' : w));   // בננות = בננה
 // category words around an answer: "חג פסח", "ספר בראשית", "מכת דם", "אליהו הנביא", "נבחרת ברזיל" = the answer itself
 const CAT_PRE = new Set(['חג', 'ספר', 'מגילת', 'שבט', 'מדינת', 'העיר', 'עיר', 'נבחרת', 'קבוצת', 'הנביא', 'הנביאה', 'המלכ', 'המלכה', 'מכת', 'הסרט', 'סרט', 'סדרת', 'הסדרה',
-  'להקת', 'הלהקה', 'מזל', 'יחידת', 'היחידה', 'חטיבת', 'חיל', 'שפת', 'מותג', 'חברת', 'רשת', 'המשחק', 'משחק', 'אות', 'הר', 'נהר', 'האי', 'אי', 'כוכב', 'צום', 'גזע', 'כלב', 'מסכת', 'פרשת', 'פרשה', 'חסידות', 'ישיבת', 'ישיבה', 'תפילת', 'חצר']);
-const CAT_SUF = new Set(['הנביא', 'הנביאה', 'המלכ', 'המלכה']);
+  'להקת', 'הלהקה', 'מזל', 'יחידת', 'היחידה', 'חטיבת', 'חיל', 'שפת', 'מותג', 'חברת', 'רשת', 'המשחק', 'משחק', 'אות', 'הר', 'נהר', 'האי', 'אי', 'כוכב', 'צום', 'גזע', 'כלב', 'מסכת', 'פרשת', 'פרשה', 'חסידות', 'ישיבת', 'ישיבה', 'תפילת', 'חצר',
+  'הרב', 'רבי', 'ר', 'רב', 'מרנ', 'הגאונ', 'האדמור', 'אדמור', 'רבנו', 'רבינו', 'הצדיק', 'קבר', 'ציונ']);   // titles before a name
+const CAT_SUF = new Set(['הנביא', 'הנביאה', 'המלכ', 'המלכה', 'זצל', 'זצוקל', 'שליטא', 'זיעא', 'זיע', 'הקדוש', 'זל']);   // and after it
 function noCat(s) {
   let w = s.split(' ');
   if (w.length > 1 && CAT_PRE.has(w[0])) w = w.slice(1);
@@ -561,12 +562,12 @@ function variants(n) {
 }
 // spelling with or without vowel letters: the consonants only (אובאמה = אובמה, מישמש = משמש) - used only when it fits one answer
 const skel = (s) => s.split(' ').map((w) => (/[א-ת]/.test(w) ? w[0] + w.slice(1).replace(/[אוי]/g, '').replace(/ה$/, '') : w[0] + w.slice(1).replace(/[aeiouy]/g, ''))).join('');
-function lev(a, b) {
+function lev(a, b, sub = 1) {   // sub = the cost of a changed letter (2 = only missing / extra letters count as 1)
   if (Math.abs(a.length - b.length) > 2) return 9;
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
     const cur = [i];
-    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : sub));
     prev = cur;
   }
   return prev[b.length];
@@ -605,7 +606,7 @@ function match(q, n) {   // normalized text -> the answer on Claude's list, or n
   if (!best) for (const v of vs) { const set = q.skel.get(skel(v)); if (set && set.size === 1) { best = [...set][0]; bestD = 0; break; } }
   if (!best && n.length >= 4) {
     const lim = n.length >= 8 ? 2 : 1;   // small typos
-    for (const [k, en] of q.idx) { if (k.length < 4) continue; const d = lev(n, k); if (d <= lim && d < bestD) { best = en; bestD = d; } }
+    for (const [k, en] of q.idx) { if (k.length < 4) continue; const d = lev(n, k, n.length >= 6 ? 1 : 2); if (d <= lim && d < bestD) { best = en; bestD = d; } }   // short words: no changed letters (לישון is not ליבון)
   }
   q.memo.set(n, best);
   return best;
@@ -1772,7 +1773,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 15;
+const APP_V = 16;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -1898,7 +1899,7 @@ const ADMINS = {
   'tom vinograd': '394873fd7e3c10e781a8ef0e648ab14b78aa275851b9c8b1654e55bf5374991a',
   'or bareli': '4dc2c180bf362d05bd928bf4cead565a203aa6d017840bf6073bdb87166c90cd',
 };
-const ADS = ['ads/ad-dify.jpg', 'ads/ad-uri-fitness.jpg', 'ads/ad-ori-ai.jpg'];
+const ADS = ['ads/ad-dify.jpg', 'ads/ad-uri-fitness.jpg', 'ads/ad-ori-ai.jpg', 'ads/ad-pe-harabe.jpg'];
 let adsOn = S.adsOn !== false, adN = Math.floor(Math.random() * ADS.length);
 const isAdmin = () => !!(S.admin && ADMINS[S.admin.toLowerCase()]);
 async function sha256(t) {

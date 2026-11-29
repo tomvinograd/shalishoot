@@ -33,7 +33,7 @@ def messages(topic, token):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     text = "".join(p.read_text(encoding="utf-8") for p in sorted(ROOT.glob("q-*.js")))
-    questions = re.findall(r"id: '([\w-]+)', q: '([^']*)',\s*a: `([^`]*)`", text)
+    questions = re.findall(r"id: '([\w-]+)',[^`]*?q: '([^']*)',\s*a: `([^`]*)`", text)
     want = set(sys.argv[1:])
     req = urllib.request.Request(f"https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={KEY}",
                                  b'{"returnSecureToken": true}', {"Content-Type": "application/json"})
