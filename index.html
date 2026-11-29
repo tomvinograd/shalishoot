@@ -450,7 +450,26 @@ const PLAN = [{ from: 1, v: 1, ids: DAILY }, { from: 2, v: 6, ids: [
   'eurovision-winner-country', 'olympic-host', 'commandment', 'tool', 'hebrew-month', 'north-america-country', 'home-appliance',
   'eu-language', 'olympic-city', 'south-america-capital', 'italian-dish', 'eight-thousander', 'us-president', 'fruit',
   'japanese-dish', 'pixar-movie', 'europe-country', 'idf-unit', 'harry-potter-character', 'car-brand', 'il-pm',
-  'devops-term'] }];
+  'devops-term'] },
+  // version 14: אור's video games, Israeli songs, beer brands, children's songs (board games merged into board-game)
+  { from: 2, v: 14, ids: [
+  'il-olympic-medal', 'instrument', 'pasta', 'il-singer', 'video-game', 'nba-team', 'tarantino-movie',
+  'il-band', 'africa-country', 'asia-capital', 'mcu-movie', 'il-tv-show', 'il-song', 'game-console',
+  'zodiac', 'friends-character', 'il-food', 'bible-book', 'plague', 'il-snack', 'beer-brand',
+  'simpsons-character', 'uk-pm', 'ballon-dor', 'il-football-club', 'element', 'vegetable', 'dreamworks-movie',
+  'kids-song', 'jerusalem-site', 'asia-country', 'oceania-country', 'il-attraction', 'bond-movie', 'ball-sport',
+  'social-app', 'il-media', 'got-character', 'hebrew-calendar-day', 'holiday-food', 'currency', 'greek-god',
+  'il-nobel', 'spanish-country', 'disney-animated', 'coffee-drink', 'f1-champion', 'arab-country', 'lotr-character',
+  'europe-capital', 'italy-city', 'germany-neighbor', 'programming-language', 'winter-olympic-sport', 'us-city', 'planet',
+  'mario-character', 'il-eurovision', 'island', 'greek-letter', 'shakespeare-play', 'safari-animal', 'france-president',
+  'star-wars-character', 'organ', 'bird', 'us-state', 'disney-villain', 'apple-product', 'dog-breed',
+  'sea-ocean', 'il-president', 'scientist', 'ucl-winner', 'olympic-sport', 'batman-actor', 'spice',
+  'nolan-movie', 'prophet', 'tribe', 'bread', 'beatles-member', 'spielberg-movie', 'cheese',
+  'fast-food', 'south-america-country', 'composer', 'board-game', 'bible-king', 'il-city', 'unit',
+  'world-cup-winner', 'dinosaur', 'bond-actor', 'color', 'eurovision-winner-country', 'olympic-host', 'commandment',
+  'tool', 'hebrew-month', 'north-america-country', 'home-appliance', 'eu-language', 'olympic-city', 'south-america-capital',
+  'italian-dish', 'eight-thousander', 'us-president', 'fruit', 'japanese-dish', 'pixar-movie', 'europe-country',
+  'idf-unit', 'harry-potter-character', 'car-brand', 'il-pm', 'devops-term'] }];
 
 // ---------- save (this phone only) ----------
 const KEY = 'shalishoot-v2' + (new URLSearchParams(location.search).get('profile') || '');
@@ -1693,7 +1712,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 13;
+const APP_V = 14;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {

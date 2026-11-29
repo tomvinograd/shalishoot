@@ -1,6 +1,6 @@
 // Network first, so updates arrive at once; the saved copy is used when offline.
 // version.json (the update check) is never precached.
-const CACHE = 'shalishoot-v13';
+const CACHE = 'shalishoot-v14';
 const FILES = ['./', 'index.html', 'q-people.js', 'q-places.js', 'q-culture.js', 'q-general.js', 'q-people2.js', 'q-places2.js', 'q-culture2.js', 'q-general2.js', 'q-israel3.js', 'q-world3.js', 'q-things3.js', 'q-players.js', 'q-review.js', 'ads/ad-dify.jpg', 'ads/ad-uri-fitness.jpg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
