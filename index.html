@@ -171,7 +171,7 @@ body.haredi .daily { border-color: #5b8bd9; }
 .siteon { text-align: center; margin: -4px 0 8px; } .siteon .gon { margin: 0; }
 .chatbtn { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 20; width: 58px; height: 58px; margin: 0; padding: 0; border-radius: 50%;
   font-size: 26px; background: linear-gradient(160deg, #4f5d2b, #2c3617); border: 2px solid var(--gold); box-shadow: 0 4px 0 #0e1207, 0 6px 16px #000a; }
-.chatbtn b { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 99px; background: #d9452b; color: #fff; font-size: 13px; line-height: 22px; }
+.chatbtn b { direction: ltr; position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 99px; background: #d9452b; color: #fff; font-size: 13px; line-height: 22px; }
 .chatp { position: fixed; inset: auto 0 0 0; z-index: 30; max-width: 560px; margin: 0 auto; height: min(78vh, 620px); display: flex; flex-direction: column;
   background: var(--bg); border: 2px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -10px 40px #000c; padding-bottom: env(safe-area-inset-bottom); }
 .chath { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 2px solid var(--line); background: var(--card); border-radius: 16px 16px 0 0; }
@@ -2472,7 +2472,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 33;
+const APP_V = 34;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
