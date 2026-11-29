@@ -153,7 +153,7 @@ body.haredi .daily { border-color: #5b8bd9; }
 .wc.g { background: #4f9a3a; } .wc.y { background: #c79a1e; } .wc.x { background: #3a3f33; }
 @keyframes pop { 50% { transform: scale(1.1); } }
 @keyframes flip { 0% { transform: rotateX(90deg); } 100% { transform: none; } }
-.kb { margin-top: 10px; user-select: none; }
+.kb { margin-top: 10px; user-select: none; direction: ltr; }   /* letters as on a Hebrew keyboard: ק at the left */
 .kr { display: flex; gap: 5px; margin: 5px 0; justify-content: center; }
 .k { flex: 1 1 0; max-width: 46px; margin: 0; padding: 14px 0; font-size: 20px; border-radius: 8px; border: 0; background: #59633f; color: #fff; }
 .k.wide { max-width: 78px; flex-grow: 1.7; font-size: 15px; }
@@ -1990,7 +1990,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 21;
+const APP_V = 22;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
