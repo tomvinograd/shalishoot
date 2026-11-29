@@ -205,8 +205,10 @@ body.haredi .daily { border-color: #5b8bd9; }
 .wgrid { display: grid; gap: 6px; margin: 6px auto 4px; width: min(100%, 330px); }
 .wrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .wc { aspect-ratio: 1; display: grid; place-items: center; font-size: 30px; font-weight: 900; border: 2px solid var(--line); border-radius: 8px; background: #20270f; }
-.wc.f { border-color: var(--dim); animation: pop .12s; }
-.wc.g, .wc.y, .wc.x { animation: flip .45s both; border-color: transparent; color: #fff; }
+.wc.f { border-color: var(--dim); }
+.wc.pop { animation: pop .12s; }   /* only the letter just typed */
+.wc.g, .wc.y, .wc.x { border-color: transparent; color: #fff; }
+.wc.flip { animation: flip .45s both; }   /* only the row just sent, once */
 .wc.g { background: #4f9a3a; } .wc.y { background: #c79a1e; } .wc.x { background: #3a3f33; }
 @keyframes pop { 50% { transform: scale(1.1); } }
 @keyframes flip { 0% { transform: rotateX(90deg); } 100% { transform: none; } }
@@ -885,9 +887,9 @@ async function post(topic, obj) {
     try { const j = await r.json(); return (j && j.name) || true; } catch (e) { return true; }
   } catch (e) { return false; }
 }
-async function readTopic(topic) {
+async function readTopic(topic, lim) {
   try {
-    const r = await fbCall('/t/' + topic + '.json?orderBy=%22%24key%22&limitToLast=2000');
+    const r = await fbCall('/t/' + topic + '.json?orderBy=%22%24key%22&limitToLast=' + (lim || 2000));
     if (!r.ok) return null;
     const j = (await r.json()) || {}, out = [];
     for (const k of Object.keys(j).sort()) {
@@ -910,11 +912,25 @@ async function flush() {
 }
 
 // ---------- rarity ----------
-const stats = {};   // question id -> { N, counts } (other players only)
+// Free-plan diet: only the latest 400 answers of a question are read (plenty for the shares), and the result is kept on
+// this phone for 12 hours (localStorage 'shalishoot-stats'), so playing again downloads nothing.
+const stats = {};   // question id -> promise of { N, counts } (other players only)
+const STATS_KEY = 'shalishoot-stats' + (new URLSearchParams(location.search).get('profile') || ''), STATS_MS = 12 * 3600000;
+let statsDisk = {};
+try { statsDisk = JSON.parse(localStorage.getItem(STATS_KEY)) || {}; } catch (e) { statsDisk = {}; }
+function statsKeep(id, st) {
+  if (!st) return st;
+  statsDisk[id] = { at: Date.now(), N: st.N, c: [...st.counts] };
+  for (const [k, v] of Object.entries(statsDisk)) if (!v || Date.now() - v.at > STATS_MS) delete statsDisk[k];
+  try { localStorage.setItem(STATS_KEY, JSON.stringify(statsDisk)); } catch (e) { /* full or private */ }
+  return st;
+}
 function loadStats(q) {
   if (stats[q.id]) return stats[q.id];
-  return (stats[q.id] = readTopic('shq-' + q.id).then((msgs) => {
-    if (!msgs) return null;
+  const d = statsDisk[q.id];
+  if (d && Date.now() - d.at < STATS_MS && Array.isArray(d.c)) return (stats[q.id] = Promise.resolve({ N: +d.N || 0, counts: new Map(d.c) }));
+  return (stats[q.id] = readTopic('shq-' + q.id, 400).then((msgs) => {
+    if (!msgs) { delete stats[q.id]; return null; }
     const seen = new Set(), counts = new Map();
     for (const m of msgs) {
       if (!m.u || m.u === S.fb.u || seen.has(m.u) || typeof m.a !== 'string' || m.a.length > 60) continue;
@@ -923,7 +939,7 @@ function loadStats(q) {
       seen.add(m.u);
       counts.set(en.t, (counts.get(en.t) || 0) + 1);
     }
-    return { N: seen.size, counts };
+    return statsKeep(q.id, { N: seen.size, counts });
   }));
 }
 const tierOf = (share) => TIERS.findIndex((t) => share >= t.min);
@@ -1355,7 +1371,8 @@ async function presRead() {
   });
   if (!$('chatP').hidden && CHAT.view === 'on') chatRender(false);
 }
-setInterval(() => { presBeat(false); if (!$('hub').hidden && document.visibilityState === 'visible') presRead(); }, 20000);
+setInterval(() => presBeat(false), 20000);
+setInterval(() => { if (!$('hub').hidden && document.visibilityState === 'visible') presRead(); }, 40000);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { presBeat(true); if (!$('hub').hidden) presRead(); }
   else if (PRES.sentG) { PRES.sentG = ''; post('shon-' + Math.floor(Date.now() / 60000), { g: 'off' }); }
@@ -1584,9 +1601,13 @@ function vsTake(v0, k, m) {   // one room message: { u, t (server ms), m (json) 
 }
 function vsListen(v0) {
   const take = (k, m) => vsTake(v0, k, m);
-  const poll = async (ms) => {
+  const poll = async (ms) => {   // only what came after the newest message this phone has (free-plan diet)
     if (v0.dead) return;
-    try { const r = await fbCall('/t/' + v0.topic + '.json'); if (r.ok) { const j = (await r.json()) || {}; v0.loaded = true; Object.keys(j).sort().forEach((k) => take(k, j[k])); vsTick(); } } catch (e) { /* next round */ }
+    try {
+      const q = v0.pk ? '?orderBy=%22%24key%22&startAt=%22' + encodeURIComponent(v0.pk) + '%22' : '';
+      const r = await fbCall('/t/' + v0.topic + '.json' + q);
+      if (r.ok) { const j = (await r.json()) || {}; v0.loaded = true; Object.keys(j).sort().forEach((k) => { take(k, j[k]); if (!v0.pk || k > v0.pk) v0.pk = k; }); vsTick(); }
+    } catch (e) { /* next round */ }
     v0.poll = setTimeout(() => poll(ms), ms);
   };
   if (!window.EventSource || window.SHAL_FETCH) { poll(800); return; }
@@ -2025,7 +2046,7 @@ async function vsWaitCount() {
   try { await fbTok(); } catch (e) { return; }
   await Promise.all(['', 'q'].map(async (q) => {
     try {
-      const r = await fbCall('/t/' + base + q + '.json?orderBy=%22%24key%22&limitToLast=60');
+      const r = await fbCall('/t/' + base + q + '.json?orderBy=%22%24key%22&limitToLast=25');
       if (!r.ok) return;
       const j = (await r.json()) || {}, last = {};
       for (const k of Object.keys(j).sort()) { try { const o = JSON.parse(j[k].m); if (o && j[k].u) last[j[k].u] = { ty: o.ty, t: +j[k].t || 0 }; } catch (e) { /* skip */ } }
@@ -2038,7 +2059,7 @@ async function vsWaitCount() {
   el.lastElementChild.textContent = (mine ? (mine === 1 ? 'שחקן/ית אחד/ת מחפש/ת יריב עכשיו' : mine + ' מחפשים יריב עכשיו') : 'אף אחד לא מחפש יריב כרגע') +
     (other ? ' · ' + other + (S.vsFast ? ' בדו-קרב רגיל' : ' בסבבים מהירים') : '');
 }
-setInterval(() => { if (!$('vsHome').hidden && document.visibilityState === 'visible') vsWaitCount(); }, 10000);
+setInterval(() => { if (!$('vsHome').hidden && document.visibilityState === 'visible') vsWaitCount(); }, 20000);
 const vsLobbyTopic = () => (isH() ? 'shvhlobby' : 'shvlobby') + (S.vsFast ? 'q' : '');
 async function vsQuick() {
   const tok = ++vsQuickTok;
@@ -2443,7 +2464,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 31;
+const APP_V = 32;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -2495,7 +2516,14 @@ function lbDaily(day, score) {
   flush();
 }
 function lbBackfill() { for (const [d, r] of Object.entries(S.daily)) if (r && Number.isFinite(+r.score)) lbDaily(+d, +r.score); }
+const LBC = {};   // topic -> { at, msgs }: a board opened again within 2 minutes is not downloaded again
 async function lbRead(topic) {
+  if (LBC[topic] && Date.now() - LBC[topic].at < 120000) return LBC[topic].msgs;
+  const msgs = await lbReadNet(topic);
+  if (msgs) LBC[topic] = { at: Date.now(), msgs };
+  return msgs;
+}
+async function lbReadNet(topic) {
   try {
     const r = await fbCall('/t/' + topic + '.json?orderBy=%22%24key%22&limitToLast=3000');
     if (!r.ok) return null;

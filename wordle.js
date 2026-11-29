@@ -62,6 +62,9 @@ function wRender() {
   $('wdTitle').textContent = WG.kind === 'day' ? wName() + ' #' + WG.day : wName() + ' · תרגול';
   $('wdTabDay').classList.toggle('on', WG.kind === 'day'); $('wdTabPr').classList.toggle('on', WG.kind === 'pr');
   $('wdH').textContent = isH() ? '🕍 וורדל חרדי' : '🟩 וורדל צבאי';
+  // the flip plays once for the row just sent and the pop once for the letter just typed - a redraw does not replay them
+  const flipRow = WG.flipRow ?? -1, popAt = WG.popAt ?? -1;
+  WG.flipRow = -1; WG.popAt = -1;
   let html = '';
   for (let row = 0; row < 6; row++) {
     const done = row < r.g.length, w = done ? r.g[row] : row === r.g.length && !r.st ? WG.cur : '';
@@ -69,7 +72,8 @@ function wRender() {
     html += '<div class="wrow' + (row === r.g.length && !r.st ? ' now' : '') + '">';
     for (let k = 0; k < 5; k++) {
       const ch = [...shown][k] || '';
-      html += `<div class="wc ${cols ? ['x', 'y', 'g'][cols[k]] : ch ? 'f' : ''}" style="${cols ? 'animation-delay:' + k * 0.08 + 's' : ''}">${esc(ch)}</div>`;
+      const flip = cols && row === flipRow, pop = !cols && ch && row === r.g.length && k === popAt;
+      html += `<div class="wc ${cols ? ['x', 'y', 'g'][cols[k]] : ch ? 'f' : ''}${flip ? ' flip' : ''}${pop ? ' pop' : ''}" style="${flip ? 'animation-delay:' + k * 0.08 + 's' : ''}">${esc(ch)}</div>`;
     }
     html += '</div>';
   }
@@ -89,7 +93,7 @@ function wKey(k) {
   if (k === 'enter') return wGuess();
   k = WL.TO_REG[k] || k;
   if (!WL.LET.includes(k) || [...WG.cur].length >= 5) return;
-  WG.cur += k; wRender();
+  WG.cur += k; WG.popAt = [...WG.cur].length - 1; wRender();
 }
 function wShake(t) {
   $('wdMsg').textContent = t;
@@ -102,7 +106,7 @@ function wGuess() {
   if (!WL.DICT.has(WL.code(w)) && w !== WG.ans) return wShake('"' + WL.show5(w) + '" לא במילון - נסו מילה אחרת');
   $('wdMsg').textContent = '';
   if (!r.t0) r.t0 = Date.now();
-  r.g.push(w); WG.cur = '';
+  r.g.push(w); WG.cur = ''; WG.flipRow = r.g.length - 1;
   if (w === WG.ans) r.st = 'win'; else if (r.g.length >= 6) r.st = 'lose';
   if (r.st) { r.t1 = Date.now(); wFinish(); }
   save(); wRender();
