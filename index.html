@@ -2642,8 +2642,8 @@ function renderAdmin() {
     $('adAds').checked = adsOn;
     guardRead().then(() => {
       const m = DBST, lvName = { ok: '✅ רגיל', save: '⚠️ חיסכון (מקסימום 40 שחקנים)', off: '⛔ אונליין סגור עד ה-1' };
-      $('adDb').innerHTML = m ? `מצב: <b>${lvName[DBLV]}</b><br>הורדות החודש: <b>${m.dl}%</b> מ-10 GB · אחסון: <b>${m.st}%</b> מ-1 GB · חיבורים בשעה האחרונה: <b>${m.cn}</b> מ-100<br>` +
-        `<small>עודכן ${new Date(m.at).toLocaleString('he-IL')} · חיסכון מ-70%, סגירה מ-88% של ההורדות</small>` : 'השומר עוד לא דיווח (צריך את מפתח החשבון של Google - ראו tools/db_guard.py)';
+      $('adDb').innerHTML = m ? `מצב: <b>${lvName[DBLV]}</b><br>הורדות החודש (הערכה לפי זמן המשחק): <b>${m.dl}%</b> מ-8 GB · מחוברים עכשיו: <b>${m.cn}</b><br>` +
+        `<small>עודכן ${new Date(m.at).toLocaleString('he-IL')} · חיסכון מ-70%, סגירה מ-88% · המספרים המדויקים: מסוף Firebase ← Realtime Database ← Usage</small>` : 'השומר עוד לא דיווח (צריך את מפתח החשבון של Google - ראו tools/db_guard.py)';
     });
     $('adAdsNote').textContent = adsOn ? 'מופעל: אחרי כל משחק תוצג לך אחת מ-' + ADS.length + ' הפרסומות (רק אצלך - שחקנים אחרים לא רואים)' : 'כבוי: לא יוצגו לך פרסומות';
   }

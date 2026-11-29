@@ -1,9 +1,11 @@
 """DB guard: keeps Firebase's free plan from reaching its shutdown point. Runs every hour on GitHub Actions
 (.github/workflows/db-guard.yml).
 
-1. Reads the real usage from Google Cloud Monitoring (project glimmerisle-93c86 - shared with Glimmer Isle):
-   bytes downloaded this calendar month (network/sent_bytes_count, includes protocol overhead), storage
-   (storage/total_bytes) and the most live connections in the last hour (network/active_connections).
+1. ESTIMATES the usage (Google lets a program read the real numbers only with billing on - Tom keeps the free plan):
+   every phone on the site posts a who-is-online beat at most every 80 s, so beats x 80 s = hours of play this month;
+   x MB_PER_HOUR (3 MB, cautious - measured ~1 MB) = downloads, against 8 GB (2 GB left for Glimmer Isle, not measured).
+   The month's tally is kept in /t/shguard { mo, tot: beats, upto: last minute counted }. Connections = players online
+   now. The real numbers: Firebase console -> Realtime Database -> Usage (free, by hand).
 2. Decides a level: ok / save (>= 70% of the monthly downloads, >= 80% storage or >= 85 connections) /
    off (>= 88% of the monthly downloads or >= 95% storage). Free plan: 10 GB a month, 1 GB stored, 100 connections.
 3. Posts a SIGNED status to /t/shstatus { lv, mo, at, tx: "lv|month|at|download %|storage %|connections", sig } when the level changes, and at least every 6
@@ -26,7 +28,8 @@ from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 
 PROJECT = 'glimmerisle-93c86'
 DB = 'https://glimmerisle-93c86-default-rtdb.europe-west1.firebasedatabase.app'
-FREE_DL, FREE_ST, FREE_CN = 10 * 1024 ** 3, 1024 ** 3, 100
+FREE_DL, FREE_ST, FREE_CN = 8 * 1024 ** 3, 1024 ** 3, 100   # 8 of the 10 GB: the rest for Glimmer Isle
+MB_PER_HOUR = 3
 ROOM_PREFIXES = ('shv-', 'shvh-', 'shvq-', 'shvhq-', 'bdv-')
 LOBBIES = ('shvlobby', 'shvlobbyq', 'shvhlobby', 'shvhlobbyq')
 
@@ -38,8 +41,7 @@ def b64u(b):
 def google_token(sa):
     now = int(time.time())
     claims = {'iss': sa['client_email'], 'aud': 'https://oauth2.googleapis.com/token', 'iat': now, 'exp': now + 3000,
-              'scope': 'https://www.googleapis.com/auth/monitoring.read https://www.googleapis.com/auth/firebase.database '
-                       'https://www.googleapis.com/auth/userinfo.email'}
+              'scope': 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email'}
     head = b64u(json.dumps({'alg': 'RS256', 'typ': 'JWT'}).encode()) + '.' + b64u(json.dumps(claims).encode())
     key = serialization.load_pem_private_key(sa['private_key'].encode(), password=None)
     jwt = head + '.' + b64u(key.sign(head.encode(), padding.PKCS1v15(), hashes.SHA256()))
@@ -76,6 +78,34 @@ def usage(tok):
     st = max(series(tok, 'storage/total_bytes', now.replace(hour=0, minute=0, second=0, microsecond=0).replace(day=max(1, now.day - 1)), 'ALIGN_MAX', 'REDUCE_SUM', 3600) or [0])
     cn = max(series(tok, 'network/active_connections', datetime.fromtimestamp(time.time() - 3600, timezone.utc), 'ALIGN_MAX', 'REDUCE_SUM', 300) or [0])
     return dl, st, cn
+
+
+def estimate(tok, keys):
+    """Count this month's who-is-online beats (shallow reads: keys only) and the players online now."""
+    mo = datetime.now(timezone.utc).strftime('%Y-%m')
+    j = db(tok, 'GET', '/t/shguard.json', params={'orderBy': '"$key"', 'limitToLast': '1'}) or {}
+    last = {}
+    for v in j.values():
+        try:
+            last = json.loads(v['m'])
+        except Exception:
+            pass
+    tot = int(last.get('tot', 0)) if last.get('mo') == mo else 0
+    upto = int(last.get('upto', 0))
+    now_min = int(time.time() // 60)
+    month_min = int(datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0).timestamp() // 60)
+    mins = sorted(int(k[5:]) for k in keys if k.startswith('shon-') and k[5:].isdigit())
+    for m in mins:
+        if upto < m <= now_min - 3 and m >= month_min:
+            tot += len(db(tok, 'GET', f'/t/shon-{m}.json', params={'shallow': 'true'}) or {})
+    new_upto = max([upto] + [m for m in mins if m <= now_min - 3])
+    db(tok, 'POST', '/t/shguard.json', data=json.dumps({'u': 'guard', 't': {'.sv': 'timestamp'}, 'm': json.dumps({'mo': mo, 'tot': tot, 'upto': new_upto})}))
+    online = set()
+    for m in range(now_min - 2, now_min + 1):
+        for v in (db(tok, 'GET', f'/t/shon-{m}.json') or {}).values():
+            online.add(v.get('u'))
+    hours = tot * 80 / 3600
+    return hours * MB_PER_HOUR * 1024 ** 2, 0.0, len(online), hours
 
 
 def level(dl, st, cn):
@@ -125,7 +155,7 @@ def clean(tok):
     keys = list((db(tok, 'GET', '/t.json', params={'shallow': 'true'}) or {}).keys())
     now_min, gone = int(time.time() // 60), []
     for k in keys:
-        if k.startswith('shon-') and k[5:].isdigit() and int(k[5:]) < now_min - 120:
+        if k.startswith('shon-') and k[5:].isdigit() and int(k[5:]) < now_min - 360:   # counted first (estimate), kept 6 h
             gone.append(k)
     for k in [k for k in keys if k.startswith(ROOM_PREFIXES) or k in LOBBIES]:
         last = db(tok, 'GET', f'/t/{k}.json', params={'orderBy': '"$key"', 'limitToLast': '1'}) or {}
@@ -153,13 +183,10 @@ def main():
         print('GCP_SA_KEY is not set yet - nothing to do (see tools/db_guard.py).')
         return
     tok = google_token(json.loads(sa))
-    try:   # check the database access first, so one run reports both problems
-        print('database admin access: ok,', len(db(tok, 'GET', '/t.json', params={'shallow': 'true'}) or {}), 'topics')
-    except Exception as e:
-        print('database admin access FAILED:', e)
-    dl, st, cn = usage(tok)
+    keys = list((db(tok, 'GET', '/t.json', params={'shallow': 'true'}) or {}).keys())
+    dl, st, cn, hours = estimate(tok, keys)
     lv = level(dl, st, cn)
-    print(f'downloaded this month {dl / 1024 ** 3:.3f} GB ({dl / FREE_DL:.1%}), stored {st / 1024 ** 2:.1f} MB ({st / FREE_ST:.1%}), connections {int(cn)} -> {lv}')
+    print(f'this month ~{hours:.1f} hours of play -> estimated downloads {dl / 1024 ** 3:.3f} GB ({dl / FREE_DL:.1%} of 8 GB), players online now {int(cn)} -> {lv}')
     prev = last_status(tok)
     stale = not prev or time.time() * 1000 - int(prev.get('at', 0)) > 6 * 3600 * 1000 or prev.get('mo') != datetime.now(timezone.utc).strftime('%Y-%m')
     if not prev or prev.get('lv') != lv or stale:
@@ -168,12 +195,12 @@ def main():
         if prev and prev.get('lv') != lv:
             ntfy({'ok': '✅ back to normal', 'save': '⚠️ SAVING mode (70%+): fewer background checks, max 40 players',
                   'off': '⛔ ONLINE PARTS CLOSED until the 1st (88%+): solo games still work'}[lv] +
-                 f'\nDownloads {dl / FREE_DL:.0%} of 10 GB · storage {st / FREE_ST:.0%} of 1 GB · {int(cn)} connections')
+                 f'\nEstimated downloads {dl / FREE_DL:.0%} of 8 GB · {int(cn)} online')
     removed = clean(tok)
     print('cleaned topics:', removed)
     if datetime.now(timezone.utc).hour == 8:
-        ntfy(f'Daily: downloads {dl / 1024 ** 3:.2f} GB of 10 ({dl / FREE_DL:.0%}) this month · storage {st / 1024 ** 2:.0f} MB of 1024 ({st / FREE_ST:.0%}) · '
-             f'peak connections last hour {int(cn)} · level {lv} · cleaned {removed} old topics')
+        ntfy(f'Daily: ~{hours:.0f} h of play this month -> est. {dl / 1024 ** 3:.2f} GB of 8 ({dl / FREE_DL:.0%}) · online now {int(cn)} · '
+             f'level {lv} · cleaned {removed} old topics\nExact numbers: Firebase console -> Realtime Database -> Usage')
 
 
 if __name__ == '__main__':
