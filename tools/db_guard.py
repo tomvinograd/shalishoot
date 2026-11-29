@@ -1,0 +1,169 @@
+"""DB guard: keeps Firebase's free plan from reaching its shutdown point. Runs every hour on GitHub Actions
+(.github/workflows/db-guard.yml).
+
+1. Reads the real usage from Google Cloud Monitoring (project glimmerisle-93c86 - shared with Glimmer Isle):
+   bytes downloaded this calendar month (network/sent_bytes_count, includes protocol overhead), storage
+   (storage/total_bytes) and the most live connections in the last hour (network/active_connections).
+2. Decides a level: ok / save (>= 70% of the monthly downloads, >= 80% storage or >= 85 connections) /
+   off (>= 88% of the monthly downloads or >= 95% storage). Free plan: 10 GB a month, 1 GB stored, 100 connections.
+3. Posts a SIGNED status to /t/shstatus { lv, mo, at, tx: "lv|month|at|download %|storage %|connections", sig } when the level changes, and at least every 6
+   hours. The site trusts only messages signed with SHAL_SIGN_KEY (ECDSA P-256; the public key is in index.html).
+4. Cleans data nobody needs (the service account bypasses the database rules): who-is-online beats older than 2 hours,
+   finished duel / room / Block Duel rooms quiet for a day, and lobby lists quiet for an hour. Never anything else.
+5. Sends Tom an ntfy note when the level changes, and a daily report at 08:xx UTC.
+
+Secrets: GCP_SA_KEY (service-account JSON: Monitoring Viewer + Firebase Realtime Database Admin), SHAL_SIGN_KEY
+(PKCS8 PEM), NTFY_TOPIC. Without GCP_SA_KEY it only says so and stops (exit 0).
+    python tools/db_guard.py            # needs the three secrets in the environment
+"""
+import base64, json, os, sys, time
+from datetime import datetime, timezone
+
+import requests
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, padding
+from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+
+PROJECT = 'glimmerisle-93c86'
+DB = 'https://glimmerisle-93c86-default-rtdb.europe-west1.firebasedatabase.app'
+FREE_DL, FREE_ST, FREE_CN = 10 * 1024 ** 3, 1024 ** 3, 100
+ROOM_PREFIXES = ('shv-', 'shvh-', 'shvq-', 'shvhq-', 'bdv-')
+LOBBIES = ('shvlobby', 'shvlobbyq', 'shvhlobby', 'shvhlobbyq')
+
+
+def b64u(b):
+    return base64.urlsafe_b64encode(b).rstrip(b'=').decode()
+
+
+def google_token(sa):
+    now = int(time.time())
+    claims = {'iss': sa['client_email'], 'aud': 'https://oauth2.googleapis.com/token', 'iat': now, 'exp': now + 3000,
+              'scope': 'https://www.googleapis.com/auth/monitoring.read https://www.googleapis.com/auth/firebase.database '
+                       'https://www.googleapis.com/auth/userinfo.email'}
+    head = b64u(json.dumps({'alg': 'RS256', 'typ': 'JWT'}).encode()) + '.' + b64u(json.dumps(claims).encode())
+    key = serialization.load_pem_private_key(sa['private_key'].encode(), password=None)
+    jwt = head + '.' + b64u(key.sign(head.encode(), padding.PKCS1v15(), hashes.SHA256()))
+    r = requests.post('https://oauth2.googleapis.com/token', data={'grant_type': 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion': jwt}, timeout=30)
+    r.raise_for_status()
+    return r.json()['access_token']
+
+
+def series(tok, metric, start, aligner, reducer, period):
+    r = requests.get(f'https://monitoring.googleapis.com/v3/projects/{PROJECT}/timeSeries', headers={'Authorization': 'Bearer ' + tok}, timeout=60, params={
+        'filter': f'metric.type="firebasedatabase.googleapis.com/{metric}"',
+        'interval.startTime': start.strftime('%Y-%m-%dT%H:%M:%SZ'), 'interval.endTime': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+        'aggregation.alignmentPeriod': f'{period}s', 'aggregation.perSeriesAligner': aligner, 'aggregation.crossSeriesReducer': reducer})
+    r.raise_for_status()
+    pts = [p for s in r.json().get('timeSeries', []) for p in s.get('points', [])]
+    return [float(p['value'].get('int64Value', p['value'].get('doubleValue', 0))) for p in pts]
+
+
+def usage(tok):
+    now = datetime.now(timezone.utc)
+    month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    dl = sum(series(tok, 'network/sent_bytes_count', month, 'ALIGN_SUM', 'REDUCE_SUM', 3600))
+    st = max(series(tok, 'storage/total_bytes', now.replace(hour=0, minute=0, second=0, microsecond=0).replace(day=max(1, now.day - 1)), 'ALIGN_MAX', 'REDUCE_SUM', 3600) or [0])
+    cn = max(series(tok, 'network/active_connections', datetime.fromtimestamp(time.time() - 3600, timezone.utc), 'ALIGN_MAX', 'REDUCE_SUM', 300) or [0])
+    return dl, st, cn
+
+
+def level(dl, st, cn):
+    if dl >= 0.88 * FREE_DL or st >= 0.95 * FREE_ST:
+        return 'off'
+    if dl >= 0.70 * FREE_DL or st >= 0.80 * FREE_ST or cn >= 85:
+        return 'save'
+    return 'ok'
+
+
+def db(tok, method, path, **kw):
+    r = requests.request(method, DB + path, params={'access_token': tok, **kw.pop('params', {})}, timeout=60, **kw)
+    r.raise_for_status()
+    return r.json() if r.content else None
+
+
+def last_status(tok):
+    j = db(tok, 'GET', '/t/shstatus.json', params={'orderBy': '"$key"', 'limitToLast': '5'}) or {}
+    for k in sorted(j, reverse=True):
+        try:
+            m = json.loads(j[k]['m'])
+            if j[k].get('u') == 'guard':
+                return m
+        except Exception:
+            pass
+    return None
+
+
+def sign(text):
+    key = serialization.load_pem_private_key(os.environ['SHAL_SIGN_KEY'].encode(), password=None)
+    r, s = decode_dss_signature(key.sign(text.encode(), ec.ECDSA(hashes.SHA256())))
+    return base64.b64encode(r.to_bytes(32, 'big') + s.to_bytes(32, 'big')).decode()   # WebCrypto wants raw r||s
+
+
+def post_status(tok, lv, dl, st, cn):
+    mo = datetime.now(timezone.utc).strftime('%Y-%m')
+    at = int(time.time() * 1000)
+    tx = f'{lv}|{mo}|{at}|{dl / FREE_DL * 100:.1f}|{st / FREE_ST * 100:.1f}|{int(cn)}'   # exactly what is signed; the site reads the values from it
+    m = {'lv': lv, 'mo': mo, 'at': at, 'tx': tx, 'sig': sign(tx)}
+    db(tok, 'POST', '/t/shstatus.json', data=json.dumps({'u': 'guard', 't': {'.sv': 'timestamp'}, 'm': json.dumps(m)}))
+    return m
+
+
+def clean(tok):
+    """Delete what nobody needs: old who-is-online minutes, quiet rooms and lobbies. Only these prefixes."""
+    keys = list((db(tok, 'GET', '/t.json', params={'shallow': 'true'}) or {}).keys())
+    now_min, gone = int(time.time() // 60), []
+    for k in keys:
+        if k.startswith('shon-') and k[5:].isdigit() and int(k[5:]) < now_min - 120:
+            gone.append(k)
+    for k in [k for k in keys if k.startswith(ROOM_PREFIXES) or k in LOBBIES]:
+        last = db(tok, 'GET', f'/t/{k}.json', params={'orderBy': '"$key"', 'limitToLast': '1'}) or {}
+        t = max([int(v.get('t') or 0) for v in last.values()] or [0])
+        quiet_ms = time.time() * 1000 - t
+        if quiet_ms > (3600 * 1000 if k in LOBBIES else 24 * 3600 * 1000):
+            gone.append(k)
+    for i in range(0, len(gone), 200):
+        db(tok, 'PATCH', '/t.json', data=json.dumps({k: None for k in gone[i:i + 200]}))
+    return len(gone)
+
+
+def ntfy(text, title='Shalishoot DB guard'):
+    topic = os.environ.get('NTFY_TOPIC')
+    if topic:
+        try:
+            requests.post('https://ntfy.sh/' + topic, data=text.encode(), headers={'Title': title}, timeout=20)
+        except Exception as e:
+            print('ntfy failed', e)
+
+
+def main():
+    sa = os.environ.get('GCP_SA_KEY')
+    if not sa:
+        print('GCP_SA_KEY is not set yet - nothing to do (see tools/db_guard.py).')
+        return
+    tok = google_token(json.loads(sa))
+    dl, st, cn = usage(tok)
+    lv = level(dl, st, cn)
+    print(f'downloaded this month {dl / 1024 ** 3:.3f} GB ({dl / FREE_DL:.1%}), stored {st / 1024 ** 2:.1f} MB ({st / FREE_ST:.1%}), connections {int(cn)} -> {lv}')
+    prev = last_status(tok)
+    stale = not prev or time.time() * 1000 - int(prev.get('at', 0)) > 6 * 3600 * 1000 or prev.get('mo') != datetime.now(timezone.utc).strftime('%Y-%m')
+    if not prev or prev.get('lv') != lv or stale:
+        m = post_status(tok, lv, dl, st, cn)
+        print('status posted', m['lv'])
+        if prev and prev.get('lv') != lv:
+            ntfy({'ok': '✅ back to normal', 'save': '⚠️ SAVING mode (70%+): fewer background checks, max 40 players',
+                  'off': '⛔ ONLINE PARTS CLOSED until the 1st (88%+): solo games still work'}[lv] +
+                 f'\nDownloads {dl / FREE_DL:.0%} of 10 GB · storage {st / FREE_ST:.0%} of 1 GB · {int(cn)} connections')
+    removed = clean(tok)
+    print('cleaned topics:', removed)
+    if datetime.now(timezone.utc).hour == 8:
+        ntfy(f'Daily: downloads {dl / 1024 ** 3:.2f} GB of 10 ({dl / FREE_DL:.0%}) this month · storage {st / 1024 ** 2:.0f} MB of 1024 ({st / FREE_ST:.0%}) · '
+             f'peak connections last hour {int(cn)} · level {lv} · cleaned {removed} old topics')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception as e:
+        print('guard error:', e)
+        ntfy('Guard error: ' + str(e)[:300])
+        sys.exit(1)

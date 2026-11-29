@@ -1,0 +1,24 @@
+# Every hour: read the database's real usage, tell the site to save / close before Firebase's free plan would shut
+# it down, clean old data, and notify Tom. See tools/db_guard.py.
+name: db-guard
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install cryptography==43.0.3 requests==2.32.3
+      - run: python tools/db_guard.py
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+          SHAL_SIGN_KEY: ${{ secrets.SHAL_SIGN_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
