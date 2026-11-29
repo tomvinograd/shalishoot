@@ -310,15 +310,19 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
   <p>Claude (בינה מלאכותית) כתב לכל שאלה את כל התשובות הנכונות והעריך כמה שחקנים יבחרו כל אחת. כל מי שעונה מוסיף את התשובה שלו למאגר המשותף. כשעוד אין שחקנים, הדרגה לפי ההערכה של Claude. ככל שיותר אנשים עונים, הקובע הוא מה שהשחקנים באמת ענו: אחרי 10 שחקנים חצי-חצי, אחרי 100 שחקנים כמעט רק השחקנים.</p>
 </section>
 
-<script src="q-people.js"></script>
-<script src="q-places.js"></script>
-<script src="q-culture.js"></script>
-<script src="q-general.js"></script>
-<script src="q-people2.js"></script>
-<script src="q-places2.js"></script>
-<script src="q-culture2.js"></script>
-<script src="q-general2.js"></script>
-<script src="q-players.js"></script>
+<script>window.Q = window.Q || []; window.qRetry = (el) => { if (el.dataset.retry) return; const sc = document.createElement('script'); sc.dataset.retry = 1; sc.src = el.getAttribute('src') + '?r=' + Date.now(); sc.onload = () => window.qLate && window.qLate(); document.head.append(sc); };</script>
+<script src="q-people.js" onerror="qRetry(this)"></script>
+<script src="q-places.js" onerror="qRetry(this)"></script>
+<script src="q-culture.js" onerror="qRetry(this)"></script>
+<script src="q-general.js" onerror="qRetry(this)"></script>
+<script src="q-people2.js" onerror="qRetry(this)"></script>
+<script src="q-places2.js" onerror="qRetry(this)"></script>
+<script src="q-culture2.js" onerror="qRetry(this)"></script>
+<script src="q-general2.js" onerror="qRetry(this)"></script>
+<script src="q-israel3.js" onerror="qRetry(this)"></script>
+<script src="q-world3.js" onerror="qRetry(this)"></script>
+<script src="q-things3.js" onerror="qRetry(this)"></script>
+<script src="q-players.js" onerror="qRetry(this)"></script>
 <script src="q-review.js"></script>
 <script>
 'use strict';
@@ -357,7 +361,7 @@ const DAILY = ['us-president', 'fruit', 'pixar-movie', 'europe-country', 'harry-
   'disney-animated', 'f1-champion', 'europe-capital', 'programming-language', 'planet', 'il-eurovision', 'shakespeare-play',
   'star-wars-character', 'us-state', 'apple-product', 'il-president', 'olympic-sport', 'nolan-movie', 'tribe',
   'spielberg-movie', 'south-america-country', 'bible-king', 'world-cup-winner', 'bond-actor', 'olympic-host', 'hebrew-month'];
-const PLAN = [{ from: 1, ids: DAILY }, { from: 2, ids: [
+const PLAN = [{ from: 1, v: 1, ids: DAILY }, { from: 2, v: 6, ids: [
   'il-olympic-medal', 'instrument', 'pasta', 'nba-team', 'tarantino-movie', 'africa-country', 'asia-capital',
   'mcu-movie', 'game-console', 'zodiac', 'friends-character', 'bible-book', 'plague', 'simpsons-character',
   'uk-pm', 'ballon-dor', 'element', 'vegetable', 'dreamworks-movie', 'asia-country', 'oceania-country',
@@ -369,7 +373,26 @@ const PLAN = [{ from: 1, ids: DAILY }, { from: 2, ids: [
   'beatles-member', 'spielberg-movie', 'fast-food', 'south-america-country', 'composer', 'bible-king', 'il-city',
   'world-cup-winner', 'dinosaur', 'bond-actor', 'eurovision-winner-country', 'olympic-host', 'commandment', 'hebrew-month',
   'north-america-country', 'eu-language', 'olympic-city', 'south-america-capital', 'eight-thousander', 'us-president', 'fruit',
-  'pixar-movie', 'europe-country', 'harry-potter-character', 'car-brand', 'il-pm'] }];
+  'pixar-movie', 'europe-country', 'harry-potter-character', 'car-brand', 'il-pm'] },
+  // version 10: 31 more questions (Israel, world, everyday things, 2 from players) mixed in from day 2
+  { from: 2, v: 10, ids: [
+  'il-olympic-medal', 'instrument', 'pasta', 'il-singer', 'nba-team', 'tarantino-movie', 'il-band',
+  'africa-country', 'asia-capital', 'mcu-movie', 'il-tv-show', 'game-console', 'zodiac', 'friends-character',
+  'il-food', 'bible-book', 'plague', 'il-snack', 'simpsons-character', 'uk-pm', 'ballon-dor',
+  'il-football-club', 'element', 'vegetable', 'dreamworks-movie', 'jerusalem-site', 'asia-country', 'oceania-country',
+  'il-attraction', 'bond-movie', 'ball-sport', 'social-app', 'il-media', 'got-character', 'hebrew-calendar-day',
+  'holiday-food', 'currency', 'greek-god', 'il-nobel', 'spanish-country', 'disney-animated', 'coffee-drink',
+  'f1-champion', 'arab-country', 'lotr-character', 'europe-capital', 'italy-city', 'germany-neighbor', 'programming-language',
+  'winter-olympic-sport', 'us-city', 'planet', 'mario-character', 'il-eurovision', 'island', 'greek-letter',
+  'shakespeare-play', 'safari-animal', 'france-president', 'star-wars-character', 'organ', 'bird', 'us-state',
+  'disney-villain', 'apple-product', 'dog-breed', 'sea-ocean', 'il-president', 'scientist', 'ucl-winner',
+  'olympic-sport', 'batman-actor', 'spice', 'nolan-movie', 'prophet', 'tribe', 'bread',
+  'beatles-member', 'spielberg-movie', 'cheese', 'fast-food', 'south-america-country', 'composer', 'board-game',
+  'bible-king', 'il-city', 'unit', 'world-cup-winner', 'dinosaur', 'bond-actor', 'color',
+  'eurovision-winner-country', 'olympic-host', 'commandment', 'tool', 'hebrew-month', 'north-america-country', 'home-appliance',
+  'eu-language', 'olympic-city', 'south-america-capital', 'italian-dish', 'eight-thousander', 'us-president', 'fruit',
+  'japanese-dish', 'pixar-movie', 'europe-country', 'idf-unit', 'harry-potter-character', 'car-brand', 'il-pm',
+  'devops-term'] }];
 
 // ---------- save (this phone only) ----------
 const KEY = 'shalishoot-v2' + (new URLSearchParams(location.search).get('profile') || '');
@@ -386,7 +409,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const FINALS = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
 function norm(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')   // é -> e
-    .replace(/[֑-ׇ]/g, '').replace(/[׳״'"`’]/g, '')
+    .replace(/[֑-ׇ]/g, '').replace(/[׳״'"`’‘‚“”„‟]/g, '')
     .replace(/[.,!?;:()\[\]{}\-_/\\*&%$@~^|<>=]/g, ' ')
     .replace(/[ךםןףץ]/g, (c) => FINALS[c]).replace(/\s+/g, ' ').trim()
     .replace(/^the /, '');
@@ -395,7 +418,31 @@ const words = (s, f) => s.split(' ').map(f).join(' ');
 const noHe = (s) => words(s, (w) => (w.length >= 4 && w[0] === 'ה' ? w.slice(1) : w));
 const noPlural = (s) => words(s, (w) => (w.length >= 5 && /(ימ|ות)$/.test(w) ? w.slice(0, -2) : w.length >= 5 && /s$/.test(w) ? w.slice(0, -1) : w));
 const pluralH = (s) => words(s, (w) => (w.length >= 5 && /ות$/.test(w) ? w.slice(0, -2) + 'ה' : w));   // בננות = בננה
-const variants = (n) => [...new Set([n, noHe(n), noPlural(n), noHe(noPlural(n)), pluralH(n), noHe(pluralH(n)), n.replace(/ /g, '')])];
+// category words around an answer: "חג פסח", "ספר בראשית", "מכת דם", "אליהו הנביא", "נבחרת ברזיל" = the answer itself
+const CAT_PRE = new Set(['חג', 'ספר', 'מגילת', 'שבט', 'מדינת', 'העיר', 'עיר', 'נבחרת', 'קבוצת', 'הנביא', 'הנביאה', 'המלכ', 'המלכה', 'מכת', 'הסרט', 'סרט', 'סדרת', 'הסדרה',
+  'להקת', 'הלהקה', 'מזל', 'יחידת', 'היחידה', 'חטיבת', 'חיל', 'שפת', 'מותג', 'חברת', 'רשת', 'המשחק', 'משחק', 'אות', 'הר', 'נהר', 'האי', 'אי', 'כוכב', 'צום', 'גזע', 'כלב']);
+const CAT_SUF = new Set(['הנביא', 'הנביאה', 'המלכ', 'המלכה']);
+function noCat(s) {
+  let w = s.split(' ');
+  if (w.length > 1 && CAT_PRE.has(w[0])) w = w.slice(1);
+  if (w.length > 1 && CAT_SUF.has(w[w.length - 1])) w = w.slice(0, -1);
+  return w.join(' ');
+}
+const dbl = (s) => words(s, (w) => (w.length >= 5 ? w.replace(/וו/g, 'ו').replace(/יי/g, 'י') : w));   // טלוויזיה = טלויזיה (not in short words: בייט / ביט)
+const finA = (s) => words(s, (w) => (w.length >= 3 && /[א-ת]א$/.test(w) ? w.slice(0, -1) + 'ה' : w));   // פורשא = פורשה
+function variants(n) {
+  const out = new Set();
+  for (const b of new Set([n, noCat(n)])) {
+    for (const x of [b, noHe(b), noPlural(b), noHe(noPlural(b)), pluralH(b), noHe(pluralH(b))]) {
+      const y = finA(dbl(x));
+      out.add(x); out.add(y); out.add(x.replace(/ /g, '')); out.add(y.replace(/ /g, ''));
+    }
+  }
+  out.delete('');
+  return [...out];
+}
+// spelling with or without vowel letters: the consonants only (אובאמה = אובמה, מישמש = משמש) - used only when it fits one answer
+const skel = (s) => s.split(' ').map((w) => (/[א-ת]/.test(w) ? w[0] + w.slice(1).replace(/[אוי]/g, '').replace(/ה$/, '') : w[0] + w.slice(1).replace(/[aeiouy]/g, ''))).join('');
 function lev(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 9;
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -409,7 +456,10 @@ function lev(a, b) {
 
 // ---------- questions ----------
 const QS = {};
+let POOL = [];
+function indexQuestions() {   // runs at start, and again if a question file arrives late
 for (const q of window.Q) {
+  if (q.list || !q.id || typeof q.a !== 'string') continue;
   q.list = q.a.split(';').map((e) => {
     const i = e.lastIndexOf(':');
     const names = e.slice(0, i).split('|').map((x) => x.trim()).filter(Boolean);
@@ -419,15 +469,22 @@ for (const q of window.Q) {
   for (const en of q.list) en.p = en.w / tot;   // Claude's estimated share of players
   q.idx = new Map();
   for (const en of q.list) for (const nm of en.names) for (const v of variants(norm(nm))) if (v && !q.idx.has(v)) q.idx.set(v, en);
+  q.skel = new Map();
+  for (const en of q.list) for (const nm of en.names) for (const v of variants(norm(nm))) { const k = skel(v); if (k.length >= 3) { if (!q.skel.has(k)) q.skel.set(k, new Set()); q.skel.get(k).add(en); } }
   q.memo = new Map();
   QS[q.id] = q;
 }
-const POOL = Object.keys(QS);
+POOL = Object.keys(QS);
+}
+indexQuestions();
+window.qLate = indexQuestions;
 function match(q, n) {   // normalized text -> the answer on Claude's list, or null (not a correct answer)
   if (!n) return null;
   if (q.memo.has(n)) return q.memo.get(n);
   let best = null, bestD = 9;
-  for (const v of variants(n)) if (q.idx.has(v)) { best = q.idx.get(v); bestD = 0; break; }
+  const vs = variants(n);
+  for (const v of vs) if (q.idx.has(v)) { best = q.idx.get(v); bestD = 0; break; }
+  if (!best) for (const v of vs) { const set = q.skel.get(skel(v)); if (set && set.size === 1) { best = [...set][0]; bestD = 0; break; } }
   if (!best && n.length >= 4) {
     const lim = n.length >= 8 ? 2 : 1;   // small typos
     for (const [k, en] of q.idx) { if (k.length < 4) continue; const d = lev(n, k); if (d <= lim && d < bestD) { best = en; bestD = d; } }
@@ -569,15 +626,21 @@ function dailyIds(d) {
   const pl = PLAN.filter((x) => x.from <= d).pop();
   return Array.from({ length: PER_GAME }, (_, i) => pl.ids[((d - pl.from) * PER_GAME + i) % pl.ids.length]).filter((id) => QS[id]);
 }
-// Free play and duels: the questions this player (and the duel opponent) saw least recently, never today's daily
-// game or the next two days' (so they stay fresh). A little randomness mixes questions seen around the same time.
-function freshPick(n, other) {
-  const keep = new Set([0, 1, 2].flatMap((k) => dailyIds(todayNo() + k)));
-  let pool = POOL.filter((id) => !keep.has(id));
-  if (pool.length < n * 3) pool = POOL.slice();
+// The version that added a question = the first daily plan that lists it (a phone on an older version lacks it).
+const sinceOf = (id) => { for (const pl of PLAN) if (pl.ids.includes(id)) return pl.v || 1; return 1; };
+// Free play and online games: questions never seen first (in random order), then the ones seen longest ago - so nothing
+// comes back while there are questions this player (and the other players) have not had. The coming days' daily
+// questions are kept out, as many days as leaves at least half of the questions. maxV = the oldest version in the room.
+function freshPick(n, other, maxV) {
+  const elig = POOL.filter((id) => sinceOf(id) <= (maxV || APP_V));
+  const days = Math.max(1, Math.min(7, Math.floor(elig.length / 2 / PER_GAME)));
+  const keep = new Set(Array.from({ length: days }, (_, k) => dailyIds(todayNo() + k)).flat());
+  let pool = elig.filter((id) => !keep.has(id));
+  if (pool.length < n * 3) pool = elig.slice();
   const last = (id) => Math.max(S.seen[id] || 0, (other && other[id]) || 0);
-  return pool.map((id) => ({ id, k: last(id) + Math.random() * 3 * 86400000 })).sort((a, b) => a.k - b.k).slice(0, n).map((x) => x.id);
+  return pool.map((id) => ({ id, k: last(id) || Math.random() })).sort((a, b) => a.k - b.k).slice(0, n).map((x) => x.id);
 }
+const avOf = (j) => +j.av || (j.pv === 3 ? 9 : j.pv === 2 ? 6 : 5);   // older phones did not send their version
 const markSeen = (id) => { if (QS[id]) { S.seen[id] = Date.now(); save(); } };
 function seenForDuel() {   // { id: hours since seen } for the last 30 days - sent when joining a duel
   const out = {}, now = Date.now();
@@ -766,7 +829,7 @@ const VS = { SEC: 25, REVEAL: 6000, MAX: 8, ABC: 'ACDEFHJKMNPRTUVWXY3479' };
 let V = null, vsQuickTok = 0;
 const rid = (n) => Array.from({ length: n }, () => VS.ABC[Math.floor(Math.random() * VS.ABC.length)]).join('');
 const vsName = () => (S.name || '').trim() || 'שחקן ' + (S.fb.u || 'xyz').slice(-3).toUpperCase();
-const pickIds = () => freshPick(PER_GAME);
+const pickIds = () => freshPick(PER_GAME, null, 1);   // host.ids: only for very old phones; others get start.ids
 if (!S.vs || typeof S.vs !== 'object') S.vs = { w: 0, l: 0, d: 0 };
 
 function vsStop() {
@@ -859,7 +922,7 @@ function vsTick() {
       const j = st.joins[0];
       V.starting = true;
       const st0 = { ty: 'start', at: vsNow() + 3000, g: j.u, gname: nm16(j.name) };
-      if (j.pv >= 2) st0.ids = freshPick(PER_GAME, seenFromDuel(j.seen));   // new to both players (older guests use host.ids)
+      if (j.pv >= 2) st0.ids = freshPick(PER_GAME, seenFromDuel(j.seen), Math.min(APP_V, avOf(j)));   // new to both players (older guests use host.ids)
       vsSend(st0);
     }
     return;
@@ -934,7 +997,7 @@ function vsLobby(st) {   // a group room before the start: who is in, the host's
   showWait('👥 חדר קבוצתי', host ? 'שלחו את הקישור או את הקוד לכל מי שמשחק. כשכולם בפנים - התחילו.' : 'אתם בחדר! ממתינים שהמארח/ת יתחיל/תתחיל את המשחק.', V.code);
   $('vwPlayers').hidden = false;
   $('vwPlayers').innerHTML = `<div class="it"><span class="t"><b>בחדר: ${lobby.length}/${VS.MAX}</b></span></div>` +
-    lobby.map((m, k) => `<div class="it"><span class="t">${k ? '🎮' : '👑'} ${esc(nm16(m.name))}${m.u === V.me ? ' (אתם)' : ''}</span></div>`).join('');
+    lobby.map((m, k) => `<div class="it"><span class="t">${k ? '🎮' : '👑'} ${esc(nm16(m.name))}${m.u === V.me ? ' (אתם)' : ''}${k && avOf(m) < APP_V ? ' <small style="display:inline;color:var(--gold)">· גרסה ישנה - כדאי לרענן</small>' : ''}</span></div>`).join('');
   $('vwStart').hidden = !host;
   $('vwStart').disabled = lobby.length < 2;
   $('vwStart').textContent = lobby.length < 2 ? 'ממתינים לשחקן נוסף...' : '▶ התחלת המשחק (' + lobby.length + ' שחקנים)';
@@ -946,7 +1009,8 @@ $('vwStart').onclick = () => {
   const seen = {};   // questions new to everyone in the room
   for (const m of V.st.joins.slice(0, VS.MAX - 1)) for (const [id, t] of Object.entries(seenFromDuel(m.seen))) seen[id] = Math.max(seen[id] || 0, t);
   V.starting = true; $('vwStart').disabled = true;
-  vsSend({ ty: 'start', at: vsNow() + 3500, ids: freshPick(PER_GAME, seen), players: lobby.map((m) => ({ u: m.u, n: nm16(m.name) })) });
+  const maxV = Math.min(APP_V, ...V.st.joins.slice(0, VS.MAX - 1).map(avOf));
+  vsSend({ ty: 'start', at: vsNow() + 3500, ids: freshPick(PER_GAME, seen, maxV), players: lobby.map((m) => ({ u: m.u, n: nm16(m.name) })) });
 };
 function vsShowCount(at) {
   if (V.view !== 'c') {
@@ -960,12 +1024,12 @@ function vsShowQ(i, at) {
   if (V.view !== 'q' + i) {
     V.view = 'q' + i;
     $('vqNum').textContent = 'שאלה ' + (i + 1) + '/' + V.ids.length;
-    $('vqAsk').textContent = q ? q.q : '...';
+    $('vqAsk').textContent = q ? q.q : '⚠️ השאלה הזאת חסרה אצלכם - הגרסה שלכם ישנה';
     $('vqIn').value = ''; $('vqIn').disabled = false; $('vqGo').disabled = false; $('vqFb').textContent = '';
     vsBoard('vqBoard', i);
     show('vsPlay');
     setTimeout(() => $('vqIn').focus(), 100);
-    if (q) { loadStats(q); markSeen(q.id); } else vsAnswer(i, null);
+    if (q) { loadStats(q); markSeen(q.id); } else { vsAnswer(i, null); checkUpdate().then(() => { if (updInfo) showUpd(true); else toast('השאלה לא נטענה - רעננו את הדף אחרי המשחק'); }); }
   }
   const left = Math.max(0, dl - now);
   $('vqTimer').firstElementChild.style.width = (left / (VS.SEC * 1000)) * 100 + '%';
@@ -1135,7 +1199,7 @@ function vsJoin(code) {   // resolves true when this player is in (a game, or a 
       if (v0 !== V || v0.dead) return end(false);
       const st = vsState();
       if (st.host && st.host.u === v0.me) return end(false);
-      if (st.host && !sent && !st.start) { sent = true; vsSend({ ty: 'join', name: vsName(), pv: 3, seen: seenForDuel() }); }
+      if (st.host && !sent && !st.start) { sent = true; vsSend({ ty: 'join', name: vsName(), pv: 4, av: APP_V, seen: seenForDuel() }); }
       if (sent && st.host && st.host.mode === 'group' && !st.start && st.joins.some((m) => m.u === v0.me)) return end(true);   // in the lobby
       if (Date.now() - t0 > 8000 && !st.start) end(false);
     }, 200);
@@ -1180,7 +1244,7 @@ function vsBotGame() {
   vsQuickTok++;
   vsNew('bot', 'bot');
   vsSend({ ty: 'host', name: vsName(), ids: pickIds() });
-  vsSend({ ty: 'start', at: Date.now() + 2500, g: 'bot', gname: '🤖 שלישון' });
+  vsSend({ ty: 'start', at: Date.now() + 2500, g: 'bot', gname: '🤖 שלישון', ids: freshPick(PER_GAME) });
 }
 function renderVsHome() {
   $('vhName').value = S.name || '';
@@ -1320,8 +1384,11 @@ async function readFile(f) {
 const RANK_KEYS = TIERS.map((t) => norm(t.n).replace(/ /g, ''));
 const RAR_WORDS = Object.fromEntries([['נפוץ מאוד', 0], ['נפוץ', 1], ['די נפוץ', 2], ['בינוני', 3], ['די נדיר', 4], ['נדיר', 5], ['נדיר מאוד', 6], ['הכי נדיר', 7],
   ['very common', 0], ['common', 1], ['medium', 3], ['rare', 5], ['very rare', 6]].map(([w, i]) => [norm(w), i]));
+const RANK_MORE = { 'סמר': 2, 'רסל': 3, 'רסר': 3, 'רסמ': 3, 'רסב': 3, 'רנג': 3, 'סגמ': 3, 'סאל': 6, 'תאל': 7, 'אלופ': 7 };
 function parseRar(tag) {
   const t = String(tag == null ? '' : tag).trim();
+  const more = RANK_MORE[norm(t).replace(/ /g, '')];
+  if (more != null) return more;
   const m = t.match(/^(\d+(?:\.\d+)?)\s*%$/);
   if (m) return tierOf(parseFloat(m[1]) / 100);
   if (/^[1-8]$/.test(t)) return +t - 1;
@@ -1520,7 +1587,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 9;
+const APP_V = 10;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -1530,9 +1597,9 @@ async function checkUpdate() {
     if (+j.v > APP_V) { updInfo = j; showUpd(); }
   } catch (e) { /* offline */ }
 }
-function showUpd() {
-  if (!updInfo || updLater === +updInfo.v) return;
-  if (V && !V.over && !V.dead) return;
+function showUpd(force) {
+  if (!updInfo || (!force && updLater === +updInfo.v)) return;
+  if (!force && V && !V.over && !V.dead) return;
   $('updNote').textContent = updInfo.note || '';
   $('upd').hidden = false;
 }
