@@ -1,5 +1,6 @@
 // Network first, so updates arrive at once; the saved copy is used when offline.
-const CACHE = 'shalishoot-v4';
+// version.json (the update check) is never precached.
+const CACHE = 'shalishoot-v5';
 const FILES = ['./', 'index.html', 'q-people.js', 'q-places.js', 'q-culture.js', 'q-general.js', 'q-players.js', 'q-review.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -13,7 +14,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })   // ask the server every time (cheap 304), never a stale browser copy
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();

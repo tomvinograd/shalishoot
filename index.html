@@ -102,10 +102,23 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
 .vboard .vs { font-size: 22px; }
 .code { direction: ltr; text-align: center; font-size: 46px; font-weight: 900; letter-spacing: 10px; color: var(--gold); background: var(--card); border: 2px dashed var(--gold); border-radius: 16px; padding: 10px; margin: 10px 0; }
 .promo { text-align: center; font-weight: 900; padding: 12px; border-radius: 16px; background: linear-gradient(#7a5a1c, #4d3a10); border: 2px solid var(--gold); }
+.fmt { background: var(--card); border-radius: 14px; padding: 8px 12px; margin: 6px 0; color: var(--dim); font-size: 14px; }
+.fmt summary { cursor: pointer; font-weight: 700; color: var(--khaki); }
+.fmt p { margin: 8px 0; }
+.list .x { background: none; border: 0; color: var(--bad); width: auto; margin: 0; padding: 4px 8px; font-size: 16px; }
+.upd { position: fixed; top: 0; left: 0; right: 0; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 10px 14px calc(10px); padding-top: max(10px, env(safe-area-inset-top));
+  background: linear-gradient(#e8c35a, #c99a2e); color: #1b2010; font-weight: 800; box-shadow: 0 4px 16px #0008; animation: drop .35s ease; }
+@keyframes drop { from { transform: translateY(-100%); } }
+.upd .w { flex: 1; min-width: 0; }
+.upd small { display: block; font-weight: 600; opacity: .85; }
+.upd button { width: auto; margin: 0; padding: 8px 14px; font-size: 15px; background: #1b2010; color: #f1ead0; border-color: #1b2010; }
+.upd button.x { background: none; color: #1b2010; border: 0; padding: 4px 6px; font-size: 18px; }
 .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #000c; color: #fff; padding: 10px 18px; border-radius: 99px; font-weight: 700; z-index: 9; }
 </style>
 </head>
 <body>
+
+<div class="upd" id="upd" hidden><span class="w">🆕 יש גרסה חדשה של המשחק!<small id="updNote"></small></span><button id="updGo">עדכון</button><button class="x" id="updX" title="אחר כך">✕</button></div>
 
 <section id="home" class="screen">
   <h1>שלישות</h1>
@@ -229,10 +242,17 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
 <section id="suggest" class="screen" hidden>
   <div class="top"><button class="small" data-go="home">→ לבית</button></div>
   <h2>💡 הציעו שאלות למשחק</h2>
-  <p>שאלה טובה היא שאלה שיש לה הרבה תשובות נכונות, וחלקן מפתיעות. למשל: "זמר ישראלי שזכה בפרס ישראל" או "עיר שאירחה את האירוויזיון".</p>
-  <p class="note" style="text-align:right">Claude יבדוק כל שאלה, יכתוב את כל התשובות הנכונות ויקבע להן דרגות - ויוסיף אותה למשחק.</p>
-  <textarea class="ans" id="sText" rows="5" maxlength="3000" dir="auto" placeholder="שאלה אחת בכל שורה"></textarea>
-  <label class="filebtn">📄 או העלו קובץ טקסט (שאלה בכל שורה)<input type="file" id="sFile" accept=".txt,.csv,text/plain,text/csv" multiple hidden></label>
+  <p>שאלה טובה היא שאלה שיש לה הרבה תשובות נכונות, וחלקן מפתיעות. למשל: "זמר ישראלי שזכה בפרס ישראל".</p>
+  <p class="note" style="text-align:right">כתבו שאלה בכל שורה. אפשר להוסיף תשובות אחרי נקודתיים, מופרדות בפסיקים:<br><b>עיר שאירחה את האירוויזיון: ליברפול, מאלמו, תל אביב</b><br>Claude ישלים את כל התשובות הנכונות, יקבע לכל אחת דרגה ויוסיף את השאלה למשחק.</p>
+  <textarea class="ans" id="sText" rows="5" maxlength="60000" dir="auto" placeholder="שאלה: תשובה, תשובה, תשובה"></textarea>
+  <label class="filebtn">📄 העלאת קובץ שאלות ותשובות (אקסל, CSV, טקסט)<input type="file" id="sFile" accept=".txt,.csv,.tsv,.json,.xlsx,.xls,text/plain,text/csv,application/json" multiple hidden></label>
+  <details class="fmt"><summary>איך בונים את הקובץ?</summary>
+    <p><b>אקסל או CSV:</b> כל שורה היא שאלה. בעמודה הראשונה השאלה, ובעמודות שאחריה התשובות - תשובה בכל תא.</p>
+    <p><b>קובץ טקסט:</b> שורה לכל שאלה בצורה <b>שאלה: תשובה, תשובה</b>. או: השאלה בשורה, מתחתיה תשובה בכל שורה, ושורה ריקה בין שאלה לשאלה.</p>
+    <p>אפשר גם שאלות בלי תשובות - Claude יכתוב אותן.</p>
+    <button class="link" id="sSample">⬇️ הורדת קובץ לדוגמה</button>
+  </details>
+  <div class="list" id="sPrev" hidden></div>
   <input class="ans" id="sBy" maxlength="30" dir="auto" placeholder="השם שלכם (לא חובה - לקרדיט)" style="margin-top:8px">
   <p class="fb" id="sFb" style="color:var(--dim)"></p>
   <button class="big" id="sSend">📨 שליחה</button>
@@ -501,7 +521,7 @@ function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.dai
 // ---------- screens ----------
 function show(id) { document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); }
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
-function go(id) { stopTimer(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') renderMine(); if (id === 'vsHome') renderVsHome(); show(id); }
+function go(id) { stopTimer(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); show(id); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
 const placeOf = (score) => { let i = 0; PLACES.forEach((p, k) => { if (score >= p.at) i = k; }); return i; };
 function meter(el, score) {
@@ -912,6 +932,7 @@ function vsEnd(left) {
     $('veInvite').hidden = true;
     $('veAgain').textContent = V.kind === 'bot' ? '🤖 עוד משחק נגד הבוט' : '⚔️ משחק חוזר';
     show('vsEnd');
+    if (typeof showUpd === 'function') setTimeout(showUpd, 1500);
   }
   const nx = V.st.L.find((m) => m.ty === 'next' && m.u !== V.me && /^[A-Z0-9]{5}$/.test(m.code));
   if (nx && !V.nxShown) {
@@ -1071,36 +1092,160 @@ function renderMine() {
   $('sMine').innerHTML = S.sub.slice().reverse().map((x) => {
     const q = addedBy[x.k], no = (window.QREVIEW || {})[x.k];
     const st = q ? '<span class="st" style="color:var(--good)">✔ נוספה למשחק</span>' : no ? '<span class="st" style="color:var(--bad)">✖ לא נוספה</span>' : '<span class="st">⏳ ממתינה ל-Claude</span>';
-    return `<div class="it"><span class="t">${esc(x.q)}${no ? '<small>' + esc(no) + '</small>' : q && q.q !== x.q ? '<small>במשחק: ' + esc(q.q) + '</small>' : ''}</span>${st}</div>`;
+    return `<div class="it"><span class="t">${esc(x.q)}${x.n ? ' <small style="display:inline">(' + x.n + ' תשובות)</small>' : ''}${no ? '<small>' + esc(no) + '</small>' : q && q.q !== x.q ? '<small>במשחק: ' + esc(q.q) + '</small>' : ''}</span>${st}</div>`;
   }).join('');
 }
-$('sFile').onchange = async (e) => {
-  let added = 0;
-  for (const f of e.target.files) {
-    if (f.size > 200000 || (!/\.(txt|csv)$/i.test(f.name) && !/^text\//.test(f.type))) { $('sFb').textContent = 'אפשר להעלות רק קובץ טקסט (.txt או .csv)'; continue; }
-    const lines = (await f.text()).split(/\r?\n/).map((l) => l.split(/[,\t]/)[0].replace(/^["'\s]+|["'\s]+$/g, '')).filter((l) => l.length >= 4);
-    $('sText').value = ($('sText').value.trim() ? $('sText').value.trim() + '\n' : '') + lines.join('\n');
-    added += lines.length;
+// What a player can send: typed lines "question: answer, answer" and/or files (Excel, CSV/TSV, text, JSON).
+let fileItems = [];   // questions read from files (kept apart from the typed text, so commas inside answers survive)
+const splitAns = (t) => String(t).split(/[,;|\n،]/).map((x) => x.trim()).filter(Boolean);
+function parseTyped(text) {
+  const out = [];
+  for (const line of String(text).split(/\r?\n/)) {
+    const l = line.trim();
+    if (l.length < 4) continue;
+    const i = l.indexOf(':');
+    out.push(i > 3 ? { q: l.slice(0, i).trim(), a: splitAns(l.slice(i + 1)) } : { q: l, a: [] });
   }
-  if (added) $('sFb').textContent = 'נוספו ' + added + ' שאלות מהקובץ - בדקו ולחצו שליחה';
+  return out;
+}
+function parseCsv(text, delim) {   // rows of cells; handles "quoted, cells" and "" inside quotes
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === delim) { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  row.push(cell); rows.push(row);
+  return rows;
+}
+function fromRows(rows) {   // first cell = the question, the other cells = answers
+  const out = [];
+  for (const r of rows) {
+    const cells = (r || []).map((c) => String(c == null ? '' : c).trim()).filter(Boolean);
+    if (!cells.length || cells[0].length < 4 || /^(question|שאלה|שאלות)$/i.test(cells[0])) continue;
+    let ans = cells.slice(1);
+    if (ans.length === 1) ans = splitAns(ans[0]);
+    out.push({ q: cells[0], a: ans });
+  }
+  return out;
+}
+function parseText(text) {   // a .txt file: "question: answers" lines, or blocks (question line + answer lines, blank line between)
+  text = text.replace(/^\uFEFF/, '');
+  if (/^[^\n]{4,}:/m.test(text)) return parseTyped(text);
+  const blocks = text.split(/\r?\n\s*\r?\n/).map((b) => b.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)).filter((b) => b.length);
+  if (blocks.some((b) => b.length > 1)) return blocks.filter((b) => b[0].length >= 4).map((b) => ({ q: b[0], a: b.slice(1).flatMap(splitAns) }));
+  return parseTyped(text);
+}
+function parseJson(j) {
+  if (Array.isArray(j)) return j.map((x) => (Array.isArray(x) ? fromRows([x])[0] : x && typeof x === 'object' ? { q: String(x.q || x.question || x['שאלה'] || ''), a: [].concat(x.a || x.answers || x['תשובות'] || []).map(String) } : { q: String(x), a: [] }));
+  if (j && typeof j === 'object') return Object.entries(j).map(([q, ans]) => ({ q, a: [].concat(ans || []).map(String) }));
+  return [];
+}
+let xlsxLib = null;
+function loadXlsx() {   // SheetJS, loaded only when someone uploads an Excel file
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return xlsxLib || (xlsxLib = new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    sc.onload = () => res(window.XLSX); sc.onerror = () => { xlsxLib = null; rej(new Error('xlsx')); };
+    document.head.append(sc);
+  }));
+}
+async function readFile(f) {
+  const name = f.name.toLowerCase();
+  if (f.size > 3000000) throw new Error('הקובץ גדול מדי');
+  if (/\.(xlsx|xls)$/.test(name)) {
+    const X = await loadXlsx(), wb = X.read(await f.arrayBuffer());
+    return wb.SheetNames.flatMap((n) => fromRows(X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false })));
+  }
+  const text = (await f.text()).replace(/^\uFEFF/, '');
+  if (/\.json$/.test(name)) return parseJson(JSON.parse(text));
+  if (/\.(csv|tsv)$/.test(name) || /\t/.test(text)) {
+    const first = text.split(/\r?\n/)[0];
+    const delim = /\t/.test(first) ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+    return fromRows(parseCsv(text, delim));
+  }
+  if (/\.txt$/.test(name) || /^text\//.test(f.type)) return parseText(text);
+  throw new Error('סוג קובץ לא נתמך');
+}
+function cleanItems(items) {   // trim, drop empties and repeats, cap the sizes the database allows
+  const seen = new Set(), out = [];
+  for (const it of items) {
+    const q = String(it && it.q || '').trim().slice(0, 200);
+    if (q.length < 4 || seen.has(q)) continue;
+    seen.add(q);
+    out.push({ q, a: [...new Set((it.a || []).map((x) => String(x).trim().slice(0, 60)).filter(Boolean))].slice(0, 500) });
+  }
+  return out;
+}
+const allItems = () => cleanItems(parseTyped($('sText').value).concat(fileItems));
+function renderPrev() {
+  const typed = cleanItems(parseTyped($('sText').value)), items = allItems();
+  $('sPrev').hidden = !items.length;
+  $('sPrev').innerHTML = items.length ? `<div class="it"><span class="t"><b>📋 ${items.length} שאלות · ${items.reduce((n, x) => n + x.a.length, 0)} תשובות מוכנות לשליחה</b></span></div>` +
+    items.map((x) => {
+      const fromFile = !typed.some((t) => t.q === x.q);
+      return `<div class="it"><span class="t">${esc(x.q)}<small>${x.a.length ? x.a.length + ' תשובות: ' + esc(x.a.slice(0, 6).join(', ')) + (x.a.length > 6 ? '...' : '') : 'בלי תשובות - Claude יכתוב'}</small></span>` +
+        (fromFile ? `<button class="x" data-q="${esc(x.q)}" title="הסרה">✕</button>` : '') + '</div>';
+    }).join('') : '';
+  $('sPrev').querySelectorAll('button.x').forEach((b) => { b.onclick = () => { fileItems = fileItems.filter((x) => x.q !== b.dataset.q); renderPrev(); }; });
+}
+$('sText').addEventListener('input', renderPrev);
+$('sFile').onchange = async (e) => {
+  let added = 0, err = '';
+  for (const f of e.target.files) {
+    try { const items = cleanItems(await readFile(f)); fileItems = cleanItems(fileItems.concat(items)); added += items.length; }
+    catch (x) { err = f.name + ': ' + (x && /[א-ת]/.test(x.message) ? x.message : 'לא הצלחנו לקרוא את הקובץ'); }
+  }
+  $('sFb').style.color = err ? 'var(--bad)' : 'var(--dim)';
+  $('sFb').textContent = err || (added ? 'נקראו ' + added + ' שאלות מהקובץ - בדקו למטה ולחצו שליחה' : 'לא נמצאו שאלות בקובץ');
   e.target.value = '';
+  renderPrev();
 };
+$('sSample').onclick = () => {
+  const csv = '\uFEFFשאלה,תשובה,תשובה,תשובה,תשובה\nעיר שאירחה את האירוויזיון,ליברפול,מאלמו,תל אביב,באזל\nמשהו שיש בכל מטבח,מקרר,כיור,תנור,מיקרוגל\nלהקה ישראלית,כוורת,משינה,טיפקס\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'shalishoot-questions.csv';
+  document.body.append(a); a.click(); a.remove();
+};
+async function sendItem(it, by) {   // one question; a long answer list goes in parts (a message must stay under 4000 characters)
+  const parts = []; let cur = [];
+  for (const x of it.a) { if (cur.length && JSON.stringify(cur.concat(x)).length > 3000) { parts.push(cur); cur = []; } cur.push(x); }
+  parts.push(cur);
+  const g = Date.now().toString(36) + rid(4);
+  let first = null;
+  for (let i = 0; i < parts.length; i++) {
+    const m = { q: it.q, by, a: parts[i] };
+    if (parts.length > 1) Object.assign(m, { g, p: i, n: parts.length });
+    const k = await post('shqs', m);
+    if (typeof k !== 'string') return null;
+    if (!first) first = k;
+  }
+  return first;
+}
 $('sSend').onclick = async () => {
-  const qs = [...new Set($('sText').value.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length >= 4))];
-  if (!qs.length) { $('sFb').textContent = 'כתבו לפחות שאלה אחת'; return; }
-  if (qs.length > 30) { $('sFb').textContent = 'עד 30 שאלות בכל שליחה'; return; }
+  const items = allItems();
+  if (!items.length) { $('sFb').textContent = 'כתבו או העלו לפחות שאלה אחת'; return; }
+  if (items.length > 50) { $('sFb').textContent = 'עד 50 שאלות בכל שליחה (יש ' + items.length + ')'; return; }
   const by = $('sBy').value.trim().slice(0, 30);
-  $('sSend').disabled = true; $('sFb').textContent = 'שולחים...';
+  $('sSend').disabled = true; $('sFb').style.color = 'var(--dim)';
   let ok = 0;
-  for (const q of qs) {
-    const k = await post('shqs', { q: q.slice(0, 200), by });
-    if (typeof k === 'string') { S.sub.push({ k, q: q.slice(0, 200), t: Date.now() }); ok++; }
+  const left = [];
+  for (const it of items) {
+    $('sFb').textContent = 'שולחים... ' + (ok + 1) + '/' + items.length;
+    const k = await sendItem(it, by);
+    if (k) { S.sub.push({ k, q: it.q, n: it.a.length, t: Date.now() }); ok++; } else left.push(it);
   }
   save();
   $('sSend').disabled = false;
-  if (ok) { $('sText').value = ''; toast('תודה! נשלחו ' + ok + ' שאלות'); }
-  $('sFb').textContent = ok === qs.length ? '' : 'חלק מהשאלות לא נשלחו - בדקו את החיבור ונסו שוב';
-  renderMine();
+  $('sText').value = ''; fileItems = left;
+  if (ok) toast('תודה! נשלחו ' + ok + ' שאלות');
+  $('sFb').textContent = left.length ? left.length + ' שאלות לא נשלחו - בדקו את החיבור ונסו שוב' : '';
+  renderPrev(); renderMine();
 };
 
 function renderHow() {
@@ -1124,6 +1269,35 @@ $('installBtn').onclick = async () => {
     : 'לוחצים על תפריט ⋮ בדפדפן ואז "התקנת אפליקציה" או "הוספה למסך הבית". אם האפשרות לא מופיעה, פותחים את הקישור ב-Chrome. ייתכן שהמשחק כבר מותקן.';
   $('installHelp').hidden = false;
 };
+
+// ---------- "new version" banner ----------
+// version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
+// when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
+const APP_V = 5;
+let updInfo = null, updLater = 0;
+async function checkUpdate() {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (+j.v > APP_V) { updInfo = j; showUpd(); }
+  } catch (e) { /* offline */ }
+}
+function showUpd() {
+  if (!updInfo || updLater === +updInfo.v) return;
+  if (V && !V.over && !V.dead) return;
+  $('updNote').textContent = updInfo.note || '';
+  $('upd').hidden = false;
+}
+$('updGo').onclick = async () => {
+  $('updGo').disabled = true; $('updGo').textContent = 'מעדכנים...';
+  try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) { /* reload anyway */ }
+  location.reload();
+};
+$('updX').onclick = () => { updLater = +updInfo.v; $('upd').hidden = true; setTimeout(() => { updLater = 0; showUpd(); }, 15 * 60000); };
+setTimeout(checkUpdate, 3000);
+setInterval(checkUpdate, 120000);
+addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 
 renderHome();
 flush();
