@@ -133,6 +133,11 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
 .upd small { display: block; font-weight: 600; opacity: .85; }
 .upd button { width: auto; margin: 0; padding: 8px 14px; font-size: 15px; background: #1b2010; color: #f1ead0; border-color: #1b2010; }
 .upd button.x { background: none; color: #1b2010; border: 0; padding: 4px 6px; font-size: 18px; }
+.modesw { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: -6px auto 10px; padding: 8px 14px; border-radius: 99px; background: var(--card); border: 2px solid var(--line); width: fit-content; cursor: pointer; font-weight: 800; }
+.modesw input { width: 20px; height: 20px; accent-color: #5b8bd9; }
+.modesw small { width: 100%; text-align: center; color: var(--dim); font-weight: 400; font-size: 12px; }
+body.haredi .modesw { border-color: #5b8bd9; background: #1d2a3f; }
+body.haredi .daily { border-color: #5b8bd9; }
 .switch { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; cursor: pointer; }
 .switch input { width: 22px; height: 22px; accent-color: #8fcf6a; }
 .lbrow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #3a4325; font-size: 16px; }
@@ -157,6 +162,7 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
 <section id="home" class="screen">
   <h1>שלישות</h1>
   <p class="tag">7 שאלות. תשובה אחת לכל שאלה.<br>תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה.</p>
+  <label class="modesw" id="modeSw"><input type="checkbox" id="hMode"><span>🕍 מוד חרדים</span><small id="hModeNote"></small></label>
   <div class="card daily" id="dailyCard"></div>
   <div class="card duel">
     <div style="font-size:18px;font-weight:800">⚔️ דו-קרב אונליין</div>
@@ -358,6 +364,7 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
 <section id="how" class="screen" hidden>
   <div class="top"><button class="small" data-go="home">→ לבית</button></div>
   <h2>איך משחקים</h2>
+  <p><b>🕍 מוד חרדים:</b> מתג בדף הבית. במוד חרדים השאלות מותאמות (גמרא, פרשת שבוע, הלכה, חסידות, ניגונים ועוד, בלי סרטים, טלוויזיה ומוזיקה כללית), ויש משחק יומי, טבלת אלופים וחדרי דו-קרב נפרדים - שחקנים במוד חרדים משחקים רק עם שחקנים במוד חרדים.</p>
   <p>בכל משחק 7 שאלות, ולכל שאלה יש הרבה תשובות נכונות. כותבים תשובה אחת (בעברית או באנגלית) ויש 25 שניות. תשובה לא נכונה לא נקלטת - אפשר לנסות שוב עד שהזמן נגמר.</p>
   <p>הנקודות מזיזות אתכם בבסיס: מהש״ג 🚧, לשק״ם 🛒, לפודקורט 🍔, לחדרי השומרים 🛏️, ועד הצוללת ⚓.</p>
   <p>המשחק היומי זהה לכולם ומתחלף בחצות. במשחק החופשי אפשר לשחק בלי הגבלה.</p>
@@ -380,6 +387,7 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
 <script src="q-israel3.js" onerror="qRetry(this)"></script>
 <script src="q-world3.js" onerror="qRetry(this)"></script>
 <script src="q-things3.js" onerror="qRetry(this)"></script>
+<script src="q-haredi.js" onerror="qRetry(this)"></script>
 <script src="q-players.js" onerror="qRetry(this)"></script>
 <script src="q-review.js"></script>
 <script>
@@ -471,6 +479,26 @@ const PLAN = [{ from: 1, v: 1, ids: DAILY }, { from: 2, v: 6, ids: [
   'italian-dish', 'eight-thousander', 'us-president', 'fruit', 'japanese-dish', 'pixar-movie', 'europe-country',
   'idf-unit', 'harry-potter-character', 'car-brand', 'il-pm', 'devops-term'] }];
 
+// Haredi mode: the haredi-only questions (haredi: true) + these general ones. Its own daily plan (PLAN_H).
+const H_OK = new Set(['fruit', 'vegetable', 'spice', 'bread', 'cheese', 'color', 'unit', 'tool', 'home-appliance', 'planet', 'element', 'organ',
+  'safari-animal', 'bird', 'europe-country', 'africa-country', 'asia-country', 'south-america-country', 'north-america-country', 'oceania-country',
+  'germany-neighbor', 'spanish-country', 'arab-country', 'us-state', 'europe-capital', 'asia-capital', 'south-america-capital', 'il-city', 'island',
+  'italy-city', 'us-city', 'eight-thousander', 'sea-ocean', 'currency', 'eu-language', 'car-brand', 'instrument', 'us-president', 'il-pm',
+  'il-president', 'france-president', 'uk-pm', 'scientist', 'il-attraction', 'jerusalem-site', 'japanese-dish', 'italian-dish', 'coffee-drink',
+  'pasta', 'il-food', 'il-snack', 'programming-language', 'board-game', 'fast-food', 'holiday-food', 'bible-book', 'bible-king', 'prophet',
+  'tribe', 'plague', 'commandment', 'hebrew-month', 'hebrew-calendar-day', 'zodiac', 'il-nobel']);
+const H_ONLY = ['h-masechet', 'h-parasha', 'h-melacha', 'h-chassidut', 'h-yeshiva', 'h-tefila', 'h-sefer', 'h-bracha', 'h-tashmish',
+  'h-clothing', 'h-shabbat-food', 'h-gadol', 'h-singer'];
+const PLAN_H = [{ from: 1, v: 15, ids: (() => {   // the haredi questions spread evenly among the general ones
+  const gen = PLAN[PLAN.length - 1].ids.filter((id) => H_OK.has(id)), n = gen.length + H_ONLY.length, out = [];
+  let g = 0;
+  for (let i = 0; i < n; i++) {
+    const h = Math.floor((i + 1) * H_ONLY.length / n) - Math.floor(i * H_ONLY.length / n);   // 1 at evenly spaced places
+    out.push(h ? H_ONLY[Math.floor(i * H_ONLY.length / n)] : gen[g++]);
+  }
+  return out.filter(Boolean);
+})() }];
+
 // ---------- save (this phone only) ----------
 const KEY = 'shalishoot-v2' + (new URLSearchParams(location.search).get('profile') || '');
 let S = {};
@@ -480,6 +508,19 @@ if (!Array.isArray(S.pend)) S.pend = [];
 if (!Array.isArray(S.recent)) S.recent = [];
 if (!Array.isArray(S.sub)) S.sub = [];
 if (!S.seen || typeof S.seen !== 'object') S.seen = {};   // question id -> when this phone last showed it   // questions I suggested: { k: database key, q, t }
+const isH = () => S.mode === 'h';
+const MODE_KEYS = ['daily', 'arch', 'lb', 'cur'];
+function setMode(m) {
+  if ((S.mode || 'r') === m) return;
+  S.modeData = S.modeData && typeof S.modeData === 'object' ? S.modeData : {};
+  S.modeData[S.mode || 'r'] = Object.fromEntries(MODE_KEYS.map((k) => [k, S[k]]));
+  const d = S.modeData[m] || {};
+  S.daily = d.daily || {}; S.arch = d.arch || {}; S.lb = d.lb || {}; S.cur = d.cur || null;
+  S.mode = m; save();
+}
+const modePool = () => (isH() ? POOL.filter((id) => (QS[id].haredi || H_OK.has(id))) : POOL.filter((id) => !QS[id].haredi));
+const LB = (x) => (isH() ? 'shlbh-' : 'shlb-') + x;   // leaderboard topics per mode
+const RP = () => (isH() ? 'shvh-' : 'shv-');         // duel / room topics per mode
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window */ } };
 
 // ---------- text matching (Hebrew + English) ----------
@@ -497,7 +538,7 @@ const noPlural = (s) => words(s, (w) => (w.length >= 5 && /(ימ|ות)$/.test(w)
 const pluralH = (s) => words(s, (w) => (w.length >= 5 && /ות$/.test(w) ? w.slice(0, -2) + 'ה' : w));   // בננות = בננה
 // category words around an answer: "חג פסח", "ספר בראשית", "מכת דם", "אליהו הנביא", "נבחרת ברזיל" = the answer itself
 const CAT_PRE = new Set(['חג', 'ספר', 'מגילת', 'שבט', 'מדינת', 'העיר', 'עיר', 'נבחרת', 'קבוצת', 'הנביא', 'הנביאה', 'המלכ', 'המלכה', 'מכת', 'הסרט', 'סרט', 'סדרת', 'הסדרה',
-  'להקת', 'הלהקה', 'מזל', 'יחידת', 'היחידה', 'חטיבת', 'חיל', 'שפת', 'מותג', 'חברת', 'רשת', 'המשחק', 'משחק', 'אות', 'הר', 'נהר', 'האי', 'אי', 'כוכב', 'צום', 'גזע', 'כלב']);
+  'להקת', 'הלהקה', 'מזל', 'יחידת', 'היחידה', 'חטיבת', 'חיל', 'שפת', 'מותג', 'חברת', 'רשת', 'המשחק', 'משחק', 'אות', 'הר', 'נהר', 'האי', 'אי', 'כוכב', 'צום', 'גזע', 'כלב', 'מסכת', 'פרשת', 'פרשה', 'חסידות', 'ישיבת', 'ישיבה', 'תפילת', 'חצר']);
 const CAT_SUF = new Set(['הנביא', 'הנביאה', 'המלכ', 'המלכה']);
 function noCat(s) {
   let w = s.split(' ');
@@ -700,22 +741,28 @@ function israelNow() {
 function todayNo() { const p = israelNow(); return Math.round((Date.UTC(p.year, p.month - 1, p.day) - LAUNCH) / 86400000) + 1; }
 function untilTomorrow() { const p = israelNow(), left = 86400 - (p.hour * 3600 + p.minute * 60 + p.second); return Math.floor(left / 3600) + ':' + String(Math.floor((left % 3600) / 60)).padStart(2, '0'); }
 function dailyIds(d) {
-  const pl = PLAN.filter((x) => x.from <= d).pop();
+  const pl = (isH() ? PLAN_H : PLAN).filter((x) => x.from <= d).pop();
   return Array.from({ length: PER_GAME }, (_, i) => pl.ids[((d - pl.from) * PER_GAME + i) % pl.ids.length]).filter((id) => QS[id]);
 }
 // The version that added a question = the first daily plan that lists it (a phone on an older version lacks it).
-const sinceOf = (id) => { for (const pl of PLAN) if (pl.ids.includes(id)) return pl.v || 1; return 1; };
+const sinceOf = (id) => { for (const pl of PLAN.concat(PLAN_H)) if (pl.ids.includes(id)) return pl.v || 1; return 1; };
 // Free play and online games: questions never seen first (in random order), then the ones seen longest ago - so nothing
 // comes back while there are questions this player (and the other players) have not had. The coming days' daily
 // questions are kept out, as many days as leaves at least half of the questions. maxV = the oldest version in the room.
 function freshPick(n, other, maxV) {
-  const elig = POOL.filter((id) => sinceOf(id) <= (maxV || APP_V));
+  const elig = modePool().filter((id) => sinceOf(id) <= (maxV || APP_V));
   const days = Math.max(1, Math.min(7, Math.floor(elig.length / 2 / PER_GAME)));
   const keep = new Set(Array.from({ length: days }, (_, k) => dailyIds(todayNo() + k)).flat());
   let pool = elig.filter((id) => !keep.has(id));
   if (pool.length < n * 3) pool = elig.slice();
   const last = (id) => Math.max(S.seen[id] || 0, (other && other[id]) || 0);
-  return pool.map((id) => ({ id, k: last(id) || Math.random() })).sort((a, b) => a.k - b.k).slice(0, n).map((x) => x.id);
+  const order = (list) => list.map((id) => ({ id, k: last(id) || Math.random() })).sort((a, b) => a.k - b.k).map((x) => x.id);
+  if (isH()) {   // Haredi mode: at least 2 haredi questions in every game (the ones seen longest ago)
+    const h = order(elig.filter((id) => QS[id].haredi)).slice(0, Math.min(2, n));
+    const rest = order(pool.filter((id) => !h.includes(id))).slice(0, n - h.length);
+    return order(h.concat(rest));
+  }
+  return order(pool).slice(0, n);
 }
 const avOf = (j) => +j.av || (j.pv === 3 ? 9 : j.pv === 2 ? 6 : 5);   // older phones did not send their version
 const markSeen = (id) => { if (QS[id]) { S.seen[id] = Date.now(); save(); } };
@@ -744,14 +791,26 @@ function meter(el, score) {
   el.innerHTML = `<div class="track"><i style="width:${w}%"></i></div>` + PLACES.map((p, k) => `<span class="pl ${k <= i ? 'on' : ''}" title="${esc(p.n)}">${p.icon}</span>`).join('');
 }
 
+function applyMode() {
+  document.body.classList.toggle('haredi', isH());
+  $('hMode').checked = isH();
+  $('hModeNote').textContent = isH() ? 'שאלות מותאמות, משחק יומי, טבלה וחדרים נפרדים' : '';
+}
+$('hMode').onchange = () => {
+  stopTimer();
+  setMode($('hMode').checked ? 'h' : 'r');
+  applyMode(); renderHome();
+  toast(isH() ? '🕍 מוד חרדים פעיל' : 'חזרתם למוד הרגיל');
+};
 function renderHome() {
+  applyMode();
   const d = todayNo(), done = S.daily[d], st = streak();
   $('dailyCard').innerHTML = done
     ? `<div class="num">המשחק היומי #${d} ✔</div><div class="score">${done.score} נק׳</div><div class="sub">הגעתם עד ${PLACES[placeOf(done.score)].icon} ${PLACES[placeOf(done.score)].n}${st > 1 ? ' · 🔥 רצף ' + st + ' ימים' : ''}</div>
        <button id="dShare">📤 שיתוף</button><div class="sub">משחק חדש בעוד ${untilTomorrow()} שעות</div>`
     : S.cur && S.cur.mode === 'daily' && S.cur.day === d
       ? `<div class="num">המשחק היומי #${d}</div><div class="sub">התחלתם - ${S.cur.res.length} מתוך ${PER_GAME} שאלות</div><button class="big" id="dPlay">▶ המשך</button>`
-      : `<div class="num">המשחק היומי #${d}</div><div class="sub">אותן 7 שאלות לכולם היום${st ? ' · 🔥 רצף ' + st : ''}</div><button class="big" id="dPlay">▶ למשחק היומי</button>`;
+      : `<div class="num">המשחק היומי${isH() ? ' 🕍' : ''} #${d}</div><div class="sub">אותן 7 שאלות ${isH() ? 'לכל מי שבמוד חרדים' : 'לכולם'} היום${st ? ' · 🔥 רצף ' + st : ''}</div><button class="big" id="dPlay">▶ למשחק היומי</button>`;
   if ($('dPlay')) $('dPlay').onclick = () => (S.cur && S.cur.mode === 'daily' && S.cur.day === d ? resume() : startGame('daily'));
   if ($('dShare')) $('dShare').onclick = () => share(done, 'daily', d);
   $('freeBest').textContent = S.freeBest ? 'השיא שלך: ' + S.freeBest + ' נק׳' : '';
@@ -892,7 +951,7 @@ function finish() {
 async function share(done, mode, day) {
   const pl = PLACES[placeOf(done.score)];
   const sq = done.res.map((r) => (r.tier >= 0 ? TIERS[r.tier].sq : '⬛')).join('');
-  const text = (mode === 'daily' ? 'שלישות #' + day : mode === 'arch' ? 'שלישות #' + day + ' (ארכיון)' : 'שלישות (חופשי)') + ' 🎖️ ' + done.score + ' נק׳\nהגעתי עד ' + pl.icon + ' ' + pl.n + '\n' + sq + '\n' + location.origin + location.pathname;
+  const text = (mode === 'daily' ? 'שלישות' + (isH() ? ' חרדים' : '') + ' #' + day : mode === 'arch' ? 'שלישות #' + day + ' (ארכיון)' : 'שלישות (חופשי)') + ' 🎖️ ' + done.score + ' נק׳\nהגעתי עד ' + pl.icon + ' ' + pl.n + '\n' + sq + '\n' + location.origin + location.pathname;
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('התוצאה הועתקה'); } catch (e) { prompt('העתיקו:', text); }
 }
@@ -920,7 +979,7 @@ function vsStop() {
 }
 function vsNew(kind, topic) {
   vsStop();
-  V = { kind, topic, code: topic.replace(/^shv-/, ''), msgs: new Map(), keys: [], off: 0, offSet: kind === 'bot', me: kind === 'bot' ? 'me' : S.fb.u,
+  V = { kind, topic, code: topic.replace(/^shvh?-/, ''), msgs: new Map(), keys: [], off: 0, offSet: kind === 'bot', me: kind === 'bot' ? 'me' : S.fb.u,
     view: '', answered: {}, forced: {}, botAt: {}, over: false, players: [], names: {} };
   V.iv = setInterval(vsTick, 200);
   if (kind !== 'bot') vsListen(V);
@@ -1219,7 +1278,7 @@ function vsEnd(left) {
     $('veInvite').hidden = true;
     $('veAgain').textContent = V.kind === 'bot' ? '🤖 עוד משחק נגד הבוט' : two && !isGroup() ? '⚔️ משחק חוזר' : '👥 משחק חוזר לכל החדר';
     show('vsEnd');
-    if (V.kind !== 'bot') { S.pend.push({ tp: 'shlb-vs', m: { r: res, n: vsName() } }); flush(); }
+    if (V.kind !== 'bot') { S.pend.push({ tp: LB('vs'), m: { r: res, n: vsName() } }); flush(); }
     afterGameAd();
     if (typeof showUpd === 'function') setTimeout(showUpd, 1500);
   }
@@ -1250,7 +1309,7 @@ async function vsRematch(code, group) {
   vsQuickTok++;
   showWait('⚔️ משחק חוזר', 'מחברים את כולם לחדר ' + code + '...', '');
   try { await fbTok(); } catch (e) { return vsMsg('אין חיבור לאינטרנט'); }
-  vsNew('online', 'shv-' + code);
+  vsNew('online', RP() + code);
   V.rematch = { group };
 }
 function vsRematchStep(st) {   // first phone in the room hosts it; the others join it
@@ -1274,7 +1333,7 @@ function showWait(title, text, code) {
   $('vwBot').hidden = true; $('vwPlayers').hidden = true; $('vwStart').hidden = true;
   show('vsWait');
 }
-const vsLink = (code) => location.origin + location.pathname + '#vs=' + code;
+const vsLink = (code) => location.origin + location.pathname + (isH() ? '#vsh=' : '#vs=') + code;
 $('vwShare').onclick = async () => {
   const code = $('vwCode').textContent, text = (isGroup() ? '👥 בואו לשחק איתנו בשלישות! קוד החדר: ' : '⚔️ בואו לדו-קרב בשלישות! קוד: ') + code + '\n' + vsLink(code);
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -1287,7 +1346,7 @@ function vsMsg(t) { vsStop(); go('vsHome'); $('vhMsg').textContent = t; }
 async function vsHost(group) {
   try { await fbTok(); } catch (e) { vsMsg('אין חיבור לאינטרנט'); return null; }
   const code = rid(5);
-  vsNew('online', 'shv-' + code);
+  vsNew('online', RP() + code);
   const h = { ty: 'host', name: vsName(), ids: pickIds() };
   if (group) h.mode = 'group';
   vsSend(h);
@@ -1296,7 +1355,7 @@ async function vsHost(group) {
 function vsJoin(code) {   // resolves true when this player is in (a game, or a group room's lobby), false if missing or full
   return new Promise(async (res) => {
     try { await fbTok(); } catch (e) { return res(false); }
-    vsNew('online', 'shv-' + code);
+    vsNew('online', RP() + code);
     const v0 = V, t0 = Date.now();
     let sent = false, done = false, chk = 0;
     const end = (ok) => { if (done) return; done = true; clearInterval(chk); res(ok); };
@@ -1315,7 +1374,7 @@ function vsJoin(code) {   // resolves true when this player is in (a game, or a 
 async function vsJoinFlow(code) {
   vsQuickTok++;
   showWait('⚔️ מצטרפים...', 'מתחברים לחדר ' + code, '');
-  if (!(await vsJoin(code))) vsMsg('החדר ' + code + ' לא נמצא, כבר מלא, או שהמשחק כבר התחיל');
+  if (!(await vsJoin(code))) vsMsg('החדר ' + code + ' לא נמצא, כבר מלא, או שהמשחק כבר התחיל' + (isH() ? ' (אתם במוד חרדים - חדרים רגילים לא נראים כאן)' : ' (אם זה חדר של מוד חרדים - הפעילו את מוד חרדים בדף הבית)'));
 }
 async function vsQuick() {
   const tok = ++vsQuickTok;
@@ -1323,7 +1382,7 @@ async function vsQuick() {
   try { await fbTok(); } catch (e) { return vsMsg('אין חיבור לאינטרנט'); }
   let waits = [];
   try {
-    const r = await fbCall('/t/shvlobby.json?orderBy=%22%24key%22&limitToLast=30');
+    const r = await fbCall('/t/' + (isH() ? 'shvhlobby' : 'shvlobby') + '.json?orderBy=%22%24key%22&limitToLast=30');
     if (r.ok) {
       const j = (await r.json()) || {};
       waits = Object.keys(j).sort().reverse().map((k) => { try { const o = JSON.parse(j[k].m); o.u = j[k].u; o.t = +j[k].t; return o; } catch (e) { return null; } })
@@ -1341,7 +1400,8 @@ async function vsQuick() {
   if (tok !== vsQuickTok) return;
   const code = await vsHost(false);
   if (!code) return;
-  const postWait = () => post('shvlobby', { ty: 'wait', code, name: vsName() });
+  const lobbyTopic = isH() ? 'shvhlobby' : 'shvlobby';
+  const postWait = () => post(lobbyTopic, { ty: 'wait', code, name: vsName() });
   postWait();
   V.lobbyT = setInterval(postWait, 40000);
   showWait('🎲 מחפשים יריב...', 'ממתינים לשחקן נוסף. אפשר גם להזמין חבר עם הקוד:', code);
@@ -1712,7 +1772,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 14;
+const APP_V = 15;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -1760,7 +1820,7 @@ if (!S.lb || typeof S.lb !== 'object') S.lb = {};   // days already posted
 function lbDaily(day, score) {
   if (!S.name || S.lb[day]) return;
   S.lb[day] = 1; save();
-  S.pend.push({ tp: 'shlb-d' + day, m: { s: score, n: S.name } }, { tp: 'shlb-all', m: { d: day, s: score, n: S.name } });
+  S.pend.push({ tp: LB('d' + day), m: { s: score, n: S.name } }, { tp: LB('all'), m: { d: day, s: score, n: S.name } });
   flush();
 }
 function lbBackfill() { for (const [d, r] of Object.entries(S.daily)) if (r && Number.isFinite(+r.score)) lbDaily(+d, +r.score); }
@@ -1779,14 +1839,14 @@ async function renderBoard() {
   ['Day', 'All', 'Vs'].forEach((t) => $('bTab' + t).classList.toggle('on', lbTab === t.toLowerCase()));
   $('bList').innerHTML = '<div class="lbrow"><span class="t">טוענים...</span></div>';
   const tab = lbTab, d = todayNo();
-  const msgs = await lbRead(tab === 'day' ? 'shlb-d' + d : tab === 'all' ? 'shlb-all' : 'shlb-vs');
+  const msgs = await lbRead(tab === 'day' ? LB('d' + d) : tab === 'all' ? LB('all') : LB('vs'));
   if (tab !== lbTab) return;
   if (!msgs) { $('bList').innerHTML = '<div class="lbrow"><span class="t">אין חיבור לאינטרנט</span></div>'; return; }
   const P = new Map();   // uid -> { n, v, extra }
   const nm = (o) => String(o.n || '').slice(0, 16) || 'שחקן';
   if (tab === 'day') {
     for (const o of msgs) if (!P.has(o.u) && Number.isFinite(+o.s)) P.set(o.u, { n: nm(o), v: Math.max(0, Math.min(700, +o.s)) });
-    $('bNote').textContent = 'המשחק היומי #' + d + ' - התוצאה הראשונה של כל שחקן';
+    $('bNote').textContent = 'המשחק היומי #' + d + (isH() ? ' (מוד חרדים)' : '') + ' - התוצאה הראשונה של כל שחקן';
   } else if (tab === 'all') {
     const days = new Set();
     for (const o of msgs) {
@@ -1825,8 +1885,8 @@ $('bSave').onclick = () => {
   if (n.length < 2) return toast('השם קצר מדי');
   S.name = n; save();
   // the board shows each player's latest name, so post it once to every board this player is on
-  S.pend.push({ tp: 'shlb-all', m: { d: 0, s: 0, n } }, { tp: 'shlb-vs', m: { r: 'n', n } });
-  const d = todayNo(); if (S.daily[d]) S.pend.push({ tp: 'shlb-d' + d, m: { s: S.daily[d].score, n } });
+  S.pend.push({ tp: LB('all'), m: { d: 0, s: 0, n } }, { tp: LB('vs'), m: { r: 'n', n } });
+  const d = todayNo(); if (S.daily[d]) S.pend.push({ tp: LB('d' + d), m: { s: S.daily[d].score, n } });
   flush(); toast('השם עודכן'); setTimeout(renderBoard, 800);
 };
 
@@ -1838,7 +1898,7 @@ const ADMINS = {
   'tom vinograd': '394873fd7e3c10e781a8ef0e648ab14b78aa275851b9c8b1654e55bf5374991a',
   'or bareli': '4dc2c180bf362d05bd928bf4cead565a203aa6d017840bf6073bdb87166c90cd',
 };
-const ADS = ['ads/ad-dify.jpg', 'ads/ad-uri-fitness.jpg'];
+const ADS = ['ads/ad-dify.jpg', 'ads/ad-uri-fitness.jpg', 'ads/ad-ori-ai.jpg'];
 let adsOn = S.adsOn !== false, adN = Math.floor(Math.random() * ADS.length);
 const isAdmin = () => !!(S.admin && ADMINS[S.admin.toLowerCase()]);
 async function sha256(t) {
@@ -1883,8 +1943,16 @@ $('adOut').onclick = () => { S.admin = null; save(); renderAdmin(); };
 
 const startApp = () => {
   renderHome(); show('home');
-  const hv = location.hash.match(/vs=([A-Z0-9]{5})/);
-  if (hv) { history.replaceState(null, '', location.pathname + location.search); go('vsHome'); vsJoinFlow(hv[1]); }
+  const hv = location.hash.match(/vs(h?)=([A-Z0-9]{5})/);
+  if (hv) {
+    history.replaceState(null, '', location.pathname + location.search);
+    const want = hv[1] ? 'h' : 'r';
+    if ((S.mode || 'r') !== want) {   // the room is in the other mode: switch (rooms never mix modes)
+      if (!confirm(want === 'h' ? 'החדר הזה במוד חרדים. לעבור למוד חרדים?' : 'החדר הזה במוד הרגיל. לצאת ממוד חרדים?')) { renderHome(); return; }
+      setMode(want); applyMode();
+    }
+    go('vsHome'); vsJoinFlow(hv[2]);
+  }
 };
 flush();
 if (!S.name) askName(startApp); else { lbBackfill(); startApp(); }
