@@ -140,6 +140,29 @@ body.haredi .modesw { border-color: #5b8bd9; background: #1d2a3f; }
 body.haredi .daily { border-color: #5b8bd9; }
 .switch { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; cursor: pointer; }
 .switch input { width: 22px; height: 22px; accent-color: #8fcf6a; }
+.gcard { text-align: right; display: flex; align-items: center; gap: 14px; cursor: pointer; }
+.gcard .gi { font-size: 44px; line-height: 1; }
+.gcard .gt { flex: 1; }
+.gcard .gt b { font-size: 20px; color: var(--khaki); display: block; }
+.gcard .go { font-size: 22px; color: var(--gold); }
+.wgrid { display: grid; gap: 6px; margin: 6px auto 4px; width: min(100%, 330px); }
+.wrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.wc { aspect-ratio: 1; display: grid; place-items: center; font-size: 30px; font-weight: 900; border: 2px solid var(--line); border-radius: 8px; background: #20270f; }
+.wc.f { border-color: var(--dim); animation: pop .12s; }
+.wc.g, .wc.y, .wc.x { animation: flip .45s both; border-color: transparent; color: #fff; }
+.wc.g { background: #4f9a3a; } .wc.y { background: #c79a1e; } .wc.x { background: #3a3f33; }
+@keyframes pop { 50% { transform: scale(1.1); } }
+@keyframes flip { 0% { transform: rotateX(90deg); } 100% { transform: none; } }
+.kb { margin-top: 10px; user-select: none; }
+.kr { display: flex; gap: 5px; margin: 5px 0; justify-content: center; }
+.k { flex: 1 1 0; max-width: 46px; margin: 0; padding: 14px 0; font-size: 20px; border-radius: 8px; border: 0; background: #59633f; color: #fff; }
+.k.wide { max-width: 78px; flex-grow: 1.7; font-size: 15px; }
+.k.g { background: #4f9a3a; } .k.y { background: #c79a1e; } .k.x { background: #2a2f23; color: #8a8a7a; }
+.wst { display: inline-block; width: 24%; } .wst b { display: block; font-size: 24px; color: var(--khaki); } .wst span { font-size: 12px; color: var(--dim); }
+.wdist { margin-top: 10px; text-align: right; }
+.wdr { display: flex; align-items: center; gap: 6px; margin: 3px 0; font-size: 14px; }
+.wdr i { font-style: normal; background: #3a3f33; color: #fff; padding: 2px 6px; border-radius: 4px; text-align: left; font-weight: 700; }
+.wdr i.on { background: #4f9a3a; }
 .lbrow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #3a4325; font-size: 16px; }
 .lbrow:last-child { border: 0; }
 .lbrow .n { width: 34px; text-align: center; font-weight: 900; color: var(--dim); }
@@ -159,8 +182,52 @@ body.haredi .daily { border-color: #5b8bd9; }
 
 <div class="upd" id="upd" hidden><span class="w">🆕 יש גרסה חדשה של המשחק!<small id="updNote"></small></span><button id="updGo">עדכון</button><button class="x" id="updX" title="אחר כך">✕</button></div>
 
-<section id="home" class="screen">
+<section id="hub" class="screen">
   <h1>שלישות</h1>
+  <p class="tag">משחקים צבאיים קטנים. משחק יומי לכולם, ותרגול כמה שרוצים.</p>
+  <label class="modesw"><input type="checkbox" id="hMode2"><span>🕍 מוד חרדים</span><small id="hModeNote2"></small></label>
+  <div class="card gcard" id="gQuiz"><div class="gi">🎖️</div><div class="gt"><b>שלישות</b><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span></div><div class="go">◀</div></div>
+  <div class="card gcard" id="gWordle"><div class="gi">🟩</div><div class="gt"><b id="gWordleT">וורדל צבאי</b><span class="sub" id="gWordleSub"></span></div><div class="go">◀</div></div>
+  <div class="foot">
+    <button id="installBtn" hidden>📲 התקנה</button>
+  </div>
+  <p id="installHelp" hidden></p>
+  <div style="text-align:center"><button class="link" data-go="admin" id="adminLink">🔐 כניסת מנהלים</button></div>
+</section>
+
+<section id="wordle" class="screen" hidden>
+  <div class="top"><button class="small" data-go="hub">→ משחקים</button><span class="pill" id="wdTitle"></span><button class="small" id="wdBoardBtn">🏆</button></div>
+  <h2 id="wdH" style="text-align:center;margin:4px 0"></h2>
+  <div class="tabs2"><button id="wdTabDay" class="on">📅 המילה היומית</button><button id="wdTabPr">♾️ תרגול</button></div>
+  <div class="wgrid" id="wdGrid"></div>
+  <p class="fb" id="wdMsg"></p>
+  <div class="card" id="wdEnd" hidden>
+    <div style="font-size:20px;font-weight:900" id="wdEndTitle"></div>
+    <div class="sub" id="wdEndWord" style="font-size:17px"></div>
+    <div id="wdStats" style="margin-top:10px"></div>
+    <div class="sub" id="wdNext"></div>
+    <div class="row" style="margin-top:8px"><button class="big" id="wdShare">📤 שיתוף</button><button id="wdMore">♾️ לתרגול</button></div>
+  </div>
+  <div class="kb" id="wdKb"></div>
+  <details class="card" style="text-align:right;margin-top:14px"><summary style="font-weight:800;cursor:pointer">❓ איך משחקים</summary>
+    <p>מנחשים מילה של 5 אותיות ב-6 ניסיונות. כל ניחוש חייב להיות מילה אמיתית בעברית. אחרי כל ניחוש המשבצות נצבעות:</p>
+    <p>🟩 האות במילה ובמקום הנכון · 🟨 האות במילה אבל במקום אחר · ⬛ האות לא במילה</p>
+    <p>במוד הרגיל המילה היא מהעולם הצבאי, במוד חרדים - מעולם התורה והקהילה. אותיות סופיות נכתבות כרגילות (מ = ם). המילה היומית זהה לכולם ונכנסת לטבלה; בתרגול אפשר לשחק כמה שרוצים.</p>
+  </details>
+</section>
+
+<section id="wboard" class="screen" hidden>
+  <div class="top"><button class="small" data-go="wordle">→ לוורדל</button><span class="pill" id="wbMe"></span></div>
+  <h2 id="wbTitle">🏆 טבלת וורדל</h2>
+  <div class="tabs2"><button id="wbTabDay" class="on">היום</button><button id="wbTabAll">כל הזמנים</button></div>
+  <p class="note" id="wbNote" style="text-align:right"></p>
+  <div class="list" id="wbList"></div>
+  <p class="note" id="wbName"></p>
+</section>
+
+<section id="home" class="screen" hidden>
+  <div class="top"><button class="small" data-go="hub">→ כל המשחקים</button><span></span></div>
+  <h1 style="margin-top:4px">שלישות</h1>
   <p class="tag">7 שאלות. תשובה אחת לכל שאלה.<br>תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה.</p>
   <label class="modesw" id="modeSw"><input type="checkbox" id="hMode"><span>🕍 מוד חרדים</span><small id="hModeNote"></small></label>
   <div class="card daily" id="dailyCard"></div>
@@ -179,18 +246,15 @@ body.haredi .daily { border-color: #5b8bd9; }
   <div class="foot">
     <button data-go="how">🎖️ איך משחקים</button>
     <button data-go="suggest">💡 הציעו שאלות</button>
-    <button id="installBtn" hidden>📲 התקנה</button>
   </div>
-  <p id="installHelp" hidden></p>
-  <div style="text-align:center"><button class="link" data-go="admin" id="adminLink">🔐 כניסת מנהלים</button></div>
 </section>
 
 <section id="welcome" class="screen" hidden>
   <h1>שלישות</h1>
-  <p class="tag">7 שאלות. תשובה אחת לכל שאלה.<br>תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה.</p>
+  <p class="tag">משחקים צבאיים קטנים: טריוויה של תשובות נדירות, וורדל צבאי ועוד.</p>
   <div class="card">
     <h2 style="margin-top:4px">👋 ברוכים הבאים! איך קוראים לכם?</h2>
-    <p class="sub">השם יופיע בטבלת האלופים ובדו-קרבות</p>
+    <p class="sub">השם יופיע בטבלאות של כל המשחקים ובדו-קרבות</p>
     <input class="ans" id="wName" maxlength="16" dir="auto" placeholder="השם שלכם" autocomplete="nickname">
     <p class="fb" id="wFb"></p>
     <button class="big" id="wGo">✔ יאללה, מתחילים</button>
@@ -207,7 +271,7 @@ body.haredi .daily { border-color: #5b8bd9; }
 </section>
 
 <section id="admin" class="screen" hidden>
-  <div class="top"><button class="small" data-go="home">→ לבית</button></div>
+  <div class="top"><button class="small" data-go="hub">→ למשחקים</button></div>
   <h2>🔐 כניסת מנהלים</h2>
   <div id="adLogin">
     <input class="ans" id="adUser" dir="auto" placeholder="שם משתמש" autocomplete="username">
@@ -393,6 +457,7 @@ body.haredi .daily { border-color: #5b8bd9; }
 <script src="q-more4.js" onerror="qRetry(this)"></script>
 <script src="q-more5.js" onerror="qRetry(this)"></script>
 <script src="q-review.js"></script>
+<script src="wordle-words.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -528,7 +593,20 @@ const PLAN = [{ from: 1, v: 1, ids: DAILY }, { from: 2, v: 6, ids: [
   'pizza-topping', 'superhero', 'home-appliance', 'eu-language', 'olympic-city', 'south-america-capital', 'body-part',
   'italian-dish', 'disney-character', 'eight-thousander', 'us-president', 'fruit', 'terror-figure', 'japanese-dish',
   'pixar-movie', 'europe-country', 'cartoon-series', 'idf-unit', 'servicenow-term', 'harry-potter-character', 'car-brand',
-  'il-pm', 'devops-term', 'world-holiday', 'black-celebrity'] }];
+  'il-pm', 'devops-term', 'world-holiday', 'black-celebrity'] },
+  // version 20: DAILY-ONLY (only: true) - free play and duels never get these while this entry (or a later one) is in use,
+  // so duel players don't know the daily questions. Rotation: add a new only-entry (new questions + some of these);
+  // the ones that leave the daily set go back to free play and duels.
+  { from: 4, v: 20, only: true, ids: [
+  'video-game', 'programming-language', 'simpsons-character', 'kitchen-item', 'il-singer', 'car-brand', 'il-food',
+  'nut-seed', 'vehicle', 'fashion-brand', 'apple-product', 'zodiac', 'soft-drink', 'world-landmark',
+  'il-mountain', 'emotion', 'europe-capital', 'greek-god', 'school-subject', 'sea-animal', 'pizza-topping',
+  'il-tv-show', 'world-holiday', 'pixar-movie', 'black-celebrity', 'uk-city', 'flower', 'tanach-character',
+  'music-genre', 'profession', 'mcu-movie', 'hebrew-month', 'il-snack', 'bible-king', 'terror-figure',
+  'planet', 'candy', 'star-wars-character', 'harry-potter-character', 'river', 'dessert', 'servicenow-term',
+  'il-actor', 'tennis-player', 'olympic-sport', 'pet', 'bible-book', 'shape', 'tech-company',
+  'tribe', 'insect', 'body-part', 'nba-team', 'clothing-item', 'world-writer', 'painter',
+  'hollywood-actor', 'us-state', 'weather', 'instrument', 'il-band', 'disney-character', 'superhero'] }];
 
 // Haredi mode: the haredi-only questions (haredi: true) + these general ones. Its own daily plan (PLAN_H).
 const H_OK = new Set(['fruit', 'vegetable', 'spice', 'bread', 'cheese', 'color', 'unit', 'tool', 'home-appliance', 'planet', 'element', 'organ',
@@ -554,7 +632,16 @@ function spreadH(gen, hOnly) {   // the haredi questions spread evenly among the
 // Past days never change: entry 1 stays on the version-14 plan and the first 13 haredi questions.
 const PLAN_H = [{ from: 1, v: 15, ids: spreadH(PLAN[3].ids.filter((id) => H_OK.has(id)), H_ONLY.slice(0, 13)) },
   { from: 2, v: 18, ids: spreadH(PLAN[4].ids.filter((id) => H_OK.has(id)), H_ONLY) },
-  { from: 3, v: 19, ids: spreadH(PLAN[5].ids.filter((id) => H_OK.has(id)), H_ONLY) }];
+  { from: 3, v: 19, ids: spreadH(PLAN[5].ids.filter((id) => H_OK.has(id)), H_ONLY) },
+  { from: 4, v: 20, only: true, ids: spreadH([
+  'shape', 'asia-country', 'bible-book', 'insect', 'kitchen-item', 'fruit', 'candy',
+  'color', 'world-landmark', 'soft-drink', 'pet', 'tech-company', 'instrument', 'cheese',
+  'spice', 'tanach-character', 'vegetable', 'programming-language', 'emotion', 'safari-animal', 'bread',
+  'sea-animal', 'il-mountain', 'organ', 'bible-king', 'tribe', 'europe-capital', 'car-brand',
+  'profession', 'il-snack', 'weather', 'hebrew-month', 'vehicle', 'dessert', 'school-subject',
+  'body-part', 'home-appliance', 'europe-country', 'flower', 'tool', 'africa-country', 'planet',
+  'us-state', 'zodiac', 'nut-seed', 'pizza-topping', 'clothing-item', 'terror-figure', 'uk-city',
+  'unit', 'river', 'il-food', 'bird', 'element'], ['h-zemer', 'h-gemara-term', 'h-mida', 'h-kashrut', 'h-mitzva', 'h-parasha', 'h-bracha', 'h-gadol', 'h-singer']) }];
 
 // ---------- save (this phone only) ----------
 const KEY = 'shalishoot-v2' + (new URLSearchParams(location.search).get('profile') || '');
@@ -807,8 +894,15 @@ const sinceOf = (id) => { for (const pl of PLAN.concat(PLAN_H)) if (pl.ids.inclu
 // Free play and online games: questions never seen first (in random order), then a random mix from the older half of the
 // seen ones - so nothing comes back while there are questions this player (and the other players) have not had, and seen
 // ones never come back in the same groups. Today's and tomorrow's daily questions are kept out. maxV = the oldest version in the room.
+// The daily-only questions of this mode: the only-entries in use today or starting later.
+function dailyOnly() {
+  const plans = isH() ? PLAN_H : PLAN, d = todayNo(), cur = plans.filter((x) => x.from <= d).pop(), out = new Set();
+  for (const pl of plans) if (pl.only && (pl === cur || pl.from > d)) pl.ids.forEach((id) => out.add(id));
+  return out;
+}
 function freshPick(n, other, maxV) {
-  const elig = modePool().filter((id) => sinceOf(id) <= (maxV || APP_V));
+  const only = dailyOnly();
+  const elig = modePool().filter((id) => sinceOf(id) <= (maxV || APP_V) && !only.has(id));
   const days = Math.max(1, Math.min(2, Math.floor(elig.length / 2 / PER_GAME)));
   const keep = new Set(Array.from({ length: days }, (_, k) => dailyIds(todayNo() + k)).flat());
   let pool = elig.filter((id) => !keep.has(id));
@@ -845,7 +939,7 @@ function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.dai
 // ---------- screens ----------
 function show(id) { document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); }
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
-function go(id) { stopTimer(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); show(id); }
+function go(id) { stopTimer(); if (id === 'hub') renderHub(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); show(id); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
 const placeOf = (score) => { let i = 0; PLACES.forEach((p, k) => { if (score >= p.at) i = k; }); return i; };
 function meter(el, score) {
@@ -856,15 +950,29 @@ function meter(el, score) {
 
 function applyMode() {
   document.body.classList.toggle('haredi', isH());
-  $('hMode').checked = isH();
+  $('hMode').checked = isH(); $('hMode2').checked = isH();
   $('hModeNote').textContent = isH() ? 'שאלות מותאמות, משחק יומי, טבלה וחדרים נפרדים' : '';
+  $('hModeNote2').textContent = isH() ? 'שאלות, מילים, טבלאות וחדרים נפרדים' : '';
 }
-$('hMode').onchange = () => {
+function modeSwitch(on) {
   stopTimer();
-  setMode($('hMode').checked ? 'h' : 'r');
-  applyMode(); renderHome();
+  setMode(on ? 'h' : 'r');
+  applyMode(); renderHome(); renderHub();
   toast(isH() ? '🕍 מוד חרדים פעיל' : 'חזרתם למוד הרגיל');
-};
+}
+$('hMode').onchange = () => modeSwitch($('hMode').checked);
+$('hMode2').onchange = () => modeSwitch($('hMode2').checked);
+function renderHub() {
+  applyMode();
+  const d = todayNo(), w = S.wd && S.wd[isH() ? 'h' : 'r'] && S.wd[isH() ? 'h' : 'r'].days && S.wd[isH() ? 'h' : 'r'].days[d];
+  $('gWordleT').textContent = isH() ? 'וורדל חרדי' : 'וורדל צבאי';
+  $('gWordleSub').textContent = (isH() ? 'מילה מעולם התורה והקהילה' : 'מילה צבאית') + ' של 5 אותיות ב-6 ניסיונות' +
+    (w && w.st ? ' · היום: ' + (w.st === 'win' ? w.g.length + '/6 ✔' : 'X/6') : ' · המילה היומית מחכה');
+  const q = S.daily[d];
+  $('gQuizSub').textContent = '7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.' + (q ? ' · היום: ' + q.score + ' נק׳ ✔' : '');
+}
+$('gQuiz').onclick = () => go('home');
+$('gWordle').onclick = () => go('wordle');
 function renderHome() {
   applyMode();
   const d = todayNo(), done = S.daily[d], st = streak();
@@ -1882,7 +1990,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 19;
+const APP_V = 20;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -2053,7 +2161,8 @@ $('adPreview').onclick = () => showAd(true);
 $('adOut').onclick = () => { S.admin = null; save(); renderAdmin(); };
 
 const startApp = () => {
-  renderHome(); show('home');
+  renderHub(); show('hub');
+  if (/wordle/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('wordle'); }
   const hv = location.hash.match(/vs(h?)=([A-Z0-9]{5})/);
   if (hv) {
     history.replaceState(null, '', location.pathname + location.search);
@@ -2069,6 +2178,7 @@ flush();
 if (!S.name) askName(startApp); else { lbBackfill(); startApp(); }
 addEventListener('online', flush);
 </script>
+<script src="wordle.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
