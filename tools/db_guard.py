@@ -57,7 +57,14 @@ def series(tok, metric, start, aligner, reducer, period):
         t = r.text
         why = ('the Cloud Monitoring API is not enabled for the project' if 'has not been used' in t or 'SERVICE_DISABLED' in t or 'is disabled' in t
                else 'the service account lacks the Monitoring Viewer role' if 'PERMISSION_DENIED' in t or 'permission' in t.lower() else 'unknown')
-        raise RuntimeError(f'Monitoring {r.status_code}: {why}')   # GitHub hides text that looks like the key, so say it in plain words
+        import re
+        try:
+            e = r.json().get('error', {})
+            msg = f"{e.get('status')} | {e.get('message')} | " + ' '.join(str(d.get('reason', '')) for d in e.get('details', []) if isinstance(d, dict))
+        except Exception:
+            msg = t
+        msg = re.sub(r'\d{6,}', '<num>', msg.replace(PROJECT, '<project>'))   # GitHub hides text that looks like the key
+        raise RuntimeError(f'Monitoring {r.status_code}: {why} || {msg[:400]}')
     pts = [p for s in r.json().get('timeSeries', []) for p in s.get('points', [])]
     return [float(p['value'].get('int64Value', p['value'].get('doubleValue', 0))) for p in pts]
 
