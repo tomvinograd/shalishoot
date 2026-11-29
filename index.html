@@ -272,6 +272,13 @@ body.haredi .daily { border-color: #5b8bd9; }
   <div class="chatf" id="chatF"><input class="ans" id="chatIn" maxlength="200" dir="auto" autocomplete="off" placeholder="כתבו הודעה..." enterkeyhint="send"><button class="big" id="chatGo">שלח</button></div>
 </div>
 
+<section id="full" class="screen" hidden>
+  <h1 style="font-size:44px">🪖 האתר מלא</h1>
+  <p class="tag">כרגע מחוברים <b id="fullN">80</b> שחקנים - זה המקסימום, כדי שהאתר יישאר חינמי לכולם.</p>
+  <div class="card"><div style="font-size:18px;font-weight:800">⏳ נכנסים אוטומטית ברגע שמתפנה מקום</div><div class="sub" id="fullNext">בודקים שוב בעוד 30 שניות</div>
+  <button class="big" id="fullTry">🔄 לבדוק עכשיו</button></div>
+</section>
+
 <section id="ext" class="screen xscreen" hidden>
   <div class="xbar"><button class="small" id="xBack">→ משחקים</button><b id="xTitle"></b><button class="small" id="xOut" title="פתיחה בחלון מלא">↗</button></div>
   <div class="xframes" id="xFrames"></div>
@@ -1274,7 +1281,7 @@ setInterval(async () => {   // unread counts on the button while the games page 
 // ---------- inviting a friend who is online to a duel ----------
 // The inviter opens a 1-on-1 room and posts { ty: 'inv', n, code, q: quick rounds, h: Haredi mode } to the friend's inbox
 // /t/shin-<id>; the friend's site (any screen) shows a banner. "Not now" (or already in a duel) answers { ty: 'invno', code, busy }.
-// An invite counts for 2 minutes. Every phone with the site on screen checks its inbox every 8 s (only what is new).
+// An invite counts for 2 minutes. Every phone with the site on screen checks its inbox every 15 s (only what is new).
 const INV = { out: null, in: null, hideT: 0 };
 async function vsInvite(u, n) {
   if (!S.name) return toast('קודם בוחרים שם');
@@ -1319,14 +1326,14 @@ $('invYes').onclick = () => {
 };
 $('invNo').onclick = () => { const x = INV.in; $('invBar').hidden = true; INV.in = null; if (x) post('shin-' + x.u, { ty: 'invno', code: x.code, n: S.name || '' }); };
 $('vhInvOnline').onclick = () => { if (!S.name) return toast('קודם בוחרים שם'); chatOpen('on'); };
-setInterval(() => { if (document.visibilityState === 'visible' && S.fb && S.fb.u) inboxLoad().then(chatUnread); }, 8000);
+setInterval(() => { if (document.visibilityState === 'visible' && S.fb && S.fb.u && !PRES.blocked) inboxLoad().then(chatUnread); }, 15000);
 
 // ---------- who is online, per game ----------
-// Every phone with the site on screen posts { g: game, n: name } to /t/shon-<minute> about every 50 s and when it changes
-// game ('off' when it leaves or the screen goes dark). The games page reads this minute and the one before: a player
-// counts in the game of their latest beat if it is under 100 s old (server time). Players of the other games count only
+// Every phone with the site on screen posts { g: game, n: name } to /t/shon-<minute> about every 80 s and when it changes
+// game ('off' when it leaves or the screen goes dark). The games page reads this minute and the two before: a player
+// counts in the game of their latest beat if it is under 140 s old (server time). Players of the other games count only
 // while they play them through this site.
-var PRES = { g: '', sent: 0, sentG: '', t: 0, people: null };   // var: show() may run before this line
+var PRES = { g: '', sent: 0, sentG: '', t: 0, people: null, blocked: true };   // blocked until siteGate lets this phone in   // var: show() may run before this line
 var QUIZ_SCREENS = new Set(['home', 'play', 'reveal', 'end', 'archive', 'board', 'how', 'suggest', 'vsHome', 'vsWait', 'vsPlay', 'vsRev', 'vsEnd']);
 function presSet(id) {
   if (!PRES || !QUIZ_SCREENS) return;
@@ -1336,9 +1343,9 @@ function presSet(id) {
   $('chatBtn').hidden = id !== 'hub'; if (id !== 'hub' && !$('chatP').hidden) chatClose();
 }
 function presBeat(force) {
-  if (document.visibilityState !== 'visible' || !PRES.g) return;
+  if (document.visibilityState !== 'visible' || !PRES.g || PRES.blocked) return;
   const now = Date.now();
-  if (!force && PRES.g === PRES.sentG && now - PRES.sent < 50000) return;
+  if (!force && PRES.g === PRES.sentG && now - PRES.sent < 80000) return;
   PRES.sent = now; PRES.sentG = PRES.g;
   post('shon-' + Math.floor(now / 60000), { g: PRES.g, n: S.name || '' });
 }
@@ -1346,7 +1353,7 @@ async function presRead() {
   if (!S.fb || !S.fb.u) { try { await fbTok(); } catch (e) { return; } }
   const m = Math.floor(Date.now() / 60000), last = {};
   let maxT = 0;
-  const parts = await Promise.all([m - 1, m].map((k) => fbCall('/t/shon-' + k + '.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+  const parts = await Promise.all([m - 2, m - 1, m].map((k) => fbCall('/t/shon-' + k + '.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)));
   for (const j of parts) {
     if (!j) continue;
     for (const v of Object.values(j)) {
@@ -1356,14 +1363,15 @@ async function presRead() {
       if (!last[v.u] || last[v.u].t < t) last[v.u] = { t, g: o.g, n: typeof o.n === 'string' ? o.n.slice(0, 16) : '' };
     }
   }
-  if (S.fb.u && PRES.g && document.visibilityState === 'visible' && !(last[S.fb.u] && last[S.fb.u].g !== 'off' && maxT - last[S.fb.u].t < 100000)) last[S.fb.u] = { t: maxT || Date.now(), g: PRES.g, n: S.name || '' };   // my own beat not in yet
+  if (S.fb.u && PRES.g && !PRES.blocked && document.visibilityState === 'visible' && !(last[S.fb.u] && last[S.fb.u].g !== 'off' && maxT - last[S.fb.u].t < 140000)) last[S.fb.u] = { t: maxT || Date.now(), g: PRES.g, n: S.name || '' };   // my own beat not in yet
   const n = { all: 0 }, people = [];
   for (const [u, x] of Object.entries(last)) {
-    if (x.g === 'off' || (maxT - x.t >= 100000 && u !== S.fb.u)) continue;
+    if (x.g === 'off' || (maxT - x.t >= 140000 && u !== S.fb.u)) continue;
     n.all++; n[x.g] = (n[x.g] || 0) + 1;
     if (!S.mute.includes(u)) people.push({ u, g: x.g, n: x.n || 'שחקן ללא שם', named: !!x.n });
   }
   PRES.people = people;
+  PRES.others = people.filter((x) => x.u !== S.fb.u).length;
   document.querySelectorAll('[data-on]').forEach((el) => {
     const k = el.dataset.on, c = n[k] || 0;
     el.hidden = false; el.classList.toggle('zero', !c);
@@ -2464,7 +2472,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 32;
+const APP_V = 33;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -2642,7 +2650,31 @@ $('adAds').onchange = () => {
 $('adPreview').onclick = () => showAd(true);
 $('adOut').onclick = () => { S.admin = null; save(); renderAdmin(); };
 
-const startApp = () => {
+// At most SITE_MAX players at once (Firebase's free plan allows 100 live connections - this leaves room). A phone that
+// arrives when SITE_MAX others are on waits on the "full" screen (no beats, nothing read but the online count every 30 s)
+// and comes in by itself when there is room. Players already in are never sent out; admins always come in.
+const SITE_MAX = 80;
+let fullT = 0;
+async function siteGate(then) {
+  clearTimeout(fullT);
+  if (!isAdmin()) {
+    PRES.blocked = true;
+    try { await fbTok(); await presRead(); } catch (e) { /* no answer: let them in */ }
+    if ((PRES.others || 0) >= SITE_MAX) {
+      $('fullN').textContent = PRES.others;
+      show('full');
+      let left = 30;
+      const tick = () => { left--; $('fullNext').textContent = 'בודקים שוב בעוד ' + left + ' שניות'; if (left <= 0) siteGate(then); else fullT = setTimeout(tick, 1000); };
+      fullT = setTimeout(tick, 1000);
+      return;
+    }
+  }
+  PRES.blocked = false;
+  then();
+}
+$('fullTry').onclick = () => siteGate(startApp0);
+const startApp = () => siteGate(startApp0);
+const startApp0 = () => {
   renderHub(); show('hub');
   if (/wordle/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('wordle'); }
   const xg = location.hash.match(/#(think|blocks|bricks)\b/);
