@@ -53,7 +53,8 @@ def series(tok, metric, start, aligner, reducer, period):
         'filter': f'metric.type="firebasedatabase.googleapis.com/{metric}"',
         'interval.startTime': start.strftime('%Y-%m-%dT%H:%M:%SZ'), 'interval.endTime': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         'aggregation.alignmentPeriod': f'{period}s', 'aggregation.perSeriesAligner': aligner, 'aggregation.crossSeriesReducer': reducer})
-    r.raise_for_status()
+    if not r.ok:   # Google says why (API not enabled, missing role...) - print it
+        raise RuntimeError(f'Monitoring {r.status_code}: {r.text[:500]}')
     pts = [p for s in r.json().get('timeSeries', []) for p in s.get('points', [])]
     return [float(p['value'].get('int64Value', p['value'].get('doubleValue', 0))) for p in pts]
 
@@ -77,7 +78,8 @@ def level(dl, st, cn):
 
 def db(tok, method, path, **kw):
     r = requests.request(method, DB + path, params={'access_token': tok, **kw.pop('params', {})}, timeout=60, **kw)
-    r.raise_for_status()
+    if not r.ok:
+        raise RuntimeError(f'Database {method} {path.split("?")[0]} {r.status_code}: {r.text[:300]}')
     return r.json() if r.content else None
 
 
@@ -141,6 +143,10 @@ def main():
         print('GCP_SA_KEY is not set yet - nothing to do (see tools/db_guard.py).')
         return
     tok = google_token(json.loads(sa))
+    try:   # check the database access first, so one run reports both problems
+        print('database admin access: ok,', len(db(tok, 'GET', '/t.json', params={'shallow': 'true'}) or {}), 'topics')
+    except Exception as e:
+        print('database admin access FAILED:', e)
     dl, st, cn = usage(tok)
     lv = level(dl, st, cn)
     print(f'downloaded this month {dl / 1024 ** 3:.3f} GB ({dl / FREE_DL:.1%}), stored {st / 1024 ** 2:.1f} MB ({st / FREE_ST:.1%}), connections {int(cn)} -> {lv}')
