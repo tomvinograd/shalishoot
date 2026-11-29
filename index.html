@@ -389,6 +389,7 @@ body.haredi .daily { border-color: #5b8bd9; }
 <script src="q-things3.js" onerror="qRetry(this)"></script>
 <script src="q-haredi.js" onerror="qRetry(this)"></script>
 <script src="q-players.js" onerror="qRetry(this)"></script>
+<script src="q-more4.js" onerror="qRetry(this)"></script>
 <script src="q-review.js"></script>
 <script>
 'use strict';
@@ -477,7 +478,29 @@ const PLAN = [{ from: 1, v: 1, ids: DAILY }, { from: 2, v: 6, ids: [
   'world-cup-winner', 'dinosaur', 'bond-actor', 'color', 'eurovision-winner-country', 'olympic-host', 'commandment',
   'tool', 'hebrew-month', 'north-america-country', 'home-appliance', 'eu-language', 'olympic-city', 'south-america-capital',
   'italian-dish', 'eight-thousander', 'us-president', 'fruit', 'japanese-dish', 'pixar-movie', 'europe-country',
-  'idf-unit', 'harry-potter-character', 'car-brand', 'il-pm', 'devops-term'] }];
+  'idf-unit', 'harry-potter-character', 'car-brand', 'il-pm', 'devops-term'] },
+  // version 18: 21 more general questions (cities, rivers, professions, nature, food, Bible figures, cartoons...)
+  { from: 2, v: 18, ids: [
+  'il-olympic-medal', 'instrument', 'pasta', 'il-singer', 'video-game', 'nba-team', 'tanach-character',
+  'tarantino-movie', 'il-band', 'africa-country', 'asia-capital', 'mcu-movie', 'il-tv-show', 'uk-city',
+  'il-song', 'game-console', 'zodiac', 'friends-character', 'il-food', 'france-city', 'bible-book',
+  'plague', 'il-snack', 'beer-brand', 'simpsons-character', 'uk-pm', 'germany-city', 'ballon-dor',
+  'il-football-club', 'element', 'vegetable', 'dreamworks-movie', 'spain-city', 'kids-song', 'jerusalem-site',
+  'asia-country', 'oceania-country', 'il-attraction', 'bond-movie', 'river', 'ball-sport', 'social-app',
+  'il-media', 'got-character', 'hebrew-calendar-day', 'car-part', 'holiday-food', 'currency', 'greek-god',
+  'il-nobel', 'spanish-country', 'disney-animated', 'computer-part', 'coffee-drink', 'f1-champion', 'arab-country',
+  'lotr-character', 'europe-capital', 'italy-city', 'profession', 'germany-neighbor', 'programming-language', 'winter-olympic-sport',
+  'us-city', 'planet', 'room-house', 'mario-character', 'il-eurovision', 'island', 'greek-letter',
+  'shakespeare-play', 'safari-animal', 'flower', 'france-president', 'star-wars-character', 'organ', 'bird',
+  'us-state', 'tree', 'disney-villain', 'apple-product', 'dog-breed', 'sea-ocean', 'il-president',
+  'scientist', 'fish', 'ucl-winner', 'olympic-sport', 'batman-actor', 'spice', 'nolan-movie',
+  'dessert', 'prophet', 'tribe', 'bread', 'beatles-member', 'spielberg-movie', 'cheese',
+  'language', 'fast-food', 'south-america-country', 'composer', 'board-game', 'bible-king', 'il-city',
+  'music-genre', 'unit', 'world-cup-winner', 'dinosaur', 'bond-actor', 'color', 'alcohol',
+  'eurovision-winner-country', 'olympic-host', 'commandment', 'tool', 'hebrew-month', 'north-america-country', 'superhero',
+  'home-appliance', 'eu-language', 'olympic-city', 'south-america-capital', 'italian-dish', 'disney-character', 'eight-thousander',
+  'us-president', 'fruit', 'japanese-dish', 'pixar-movie', 'europe-country', 'cartoon-series', 'idf-unit',
+  'harry-potter-character', 'car-brand', 'il-pm', 'devops-term', 'world-holiday'] }];
 
 // Haredi mode: the haredi-only questions (haredi: true) + these general ones. Its own daily plan (PLAN_H).
 const H_OK = new Set(['fruit', 'vegetable', 'spice', 'bread', 'cheese', 'color', 'unit', 'tool', 'home-appliance', 'planet', 'element', 'organ',
@@ -486,18 +509,22 @@ const H_OK = new Set(['fruit', 'vegetable', 'spice', 'bread', 'cheese', 'color',
   'italy-city', 'us-city', 'eight-thousander', 'sea-ocean', 'currency', 'eu-language', 'car-brand', 'instrument', 'us-president', 'il-pm',
   'il-president', 'france-president', 'uk-pm', 'scientist', 'il-attraction', 'jerusalem-site', 'japanese-dish', 'italian-dish', 'coffee-drink',
   'pasta', 'il-food', 'il-snack', 'programming-language', 'board-game', 'fast-food', 'holiday-food', 'bible-book', 'bible-king', 'prophet',
-  'tribe', 'plague', 'commandment', 'hebrew-month', 'hebrew-calendar-day', 'zodiac', 'il-nobel']);
+  'tribe', 'plague', 'commandment', 'hebrew-month', 'hebrew-calendar-day', 'zodiac', 'il-nobel',
+  'tanach-character', 'uk-city', 'france-city', 'germany-city', 'spain-city', 'river', 'car-part', 'computer-part', 'profession', 'room-house', 'flower', 'tree', 'fish', 'dessert', 'language']);
 const H_ONLY = ['h-masechet', 'h-parasha', 'h-melacha', 'h-chassidut', 'h-yeshiva', 'h-tefila', 'h-sefer', 'h-bracha', 'h-tashmish',
-  'h-clothing', 'h-shabbat-food', 'h-gadol', 'h-singer'];
-const PLAN_H = [{ from: 1, v: 15, ids: (() => {   // the haredi questions spread evenly among the general ones
-  const gen = PLAN[PLAN.length - 1].ids.filter((id) => H_OK.has(id)), n = gen.length + H_ONLY.length, out = [];
+  'h-clothing', 'h-shabbat-food', 'h-gadol', 'h-singer', 'h-zemer', 'h-gemara-term', 'h-mida', 'h-kashrut', 'h-mitzva'];
+function spreadH(gen, hOnly) {   // the haredi questions spread evenly among the general ones
+  const n = gen.length + hOnly.length, out = [];
   let g = 0;
   for (let i = 0; i < n; i++) {
-    const h = Math.floor((i + 1) * H_ONLY.length / n) - Math.floor(i * H_ONLY.length / n);   // 1 at evenly spaced places
-    out.push(h ? H_ONLY[Math.floor(i * H_ONLY.length / n)] : gen[g++]);
+    const h = Math.floor((i + 1) * hOnly.length / n) - Math.floor(i * hOnly.length / n);   // 1 at evenly spaced places
+    out.push(h ? hOnly[Math.floor(i * hOnly.length / n)] : gen[g++]);
   }
   return out.filter(Boolean);
-})() }];
+}
+// Past days never change: entry 1 stays on the version-14 plan and the first 13 haredi questions.
+const PLAN_H = [{ from: 1, v: 15, ids: spreadH(PLAN[3].ids.filter((id) => H_OK.has(id)), H_ONLY.slice(0, 13)) },
+  { from: 2, v: 18, ids: spreadH(PLAN[4].ids.filter((id) => H_OK.has(id)), H_ONLY) }];
 
 // ---------- save (this phone only) ----------
 const KEY = 'shalishoot-v2' + (new URLSearchParams(location.search).get('profile') || '');
@@ -1773,7 +1800,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 17;
+const APP_V = 18;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
