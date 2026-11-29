@@ -181,6 +181,16 @@ body.haredi .daily { border-color: #5b8bd9; }
 .cm.me { align-self: flex-end; background: #4a5a26; border-radius: 14px 4px 14px 14px; }
 .cm .cn { display: flex; gap: 8px; align-items: baseline; font-size: 12px; color: var(--gold); font-weight: 800; }
 .cm .cn small { color: var(--dim); font-weight: 400; } .cm .cn button { width: auto; margin: 0 0 0 auto; padding: 0 4px; border: 0; background: none; color: var(--dim); font-size: 12px; }
+#chatP .tabs2 button { font-size: 14px; padding: 8px 2px; white-space: nowrap; }
+.cpl { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid #3a4325; cursor: default; }
+.cpl[data-open] { cursor: pointer; }
+.cpl > i { width: 9px; height: 9px; border-radius: 50%; background: #7bd35a; flex: 0 0 auto; }
+.cpl .t { flex: 1; min-width: 0; font-weight: 700; } .cpl .t small { display: block; color: var(--dim); font-weight: 400; font-size: 12px; }
+.cpl .go { color: var(--gold); } .cpl button { width: auto; margin: 0; }
+.cnew { background: #d9452b; color: #fff; border-radius: 99px; padding: 1px 8px; font-size: 12px; }
+.cdmh { display: flex; align-items: center; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid #3a4325; margin-bottom: 4px; }
+.cdmh b { color: var(--khaki); }
+.siteon .gon[data-on="all"] { cursor: pointer; }
 .chatf { display: flex; gap: 8px; padding: 8px 10px; border-top: 2px solid var(--line); }
 .chatf input { flex: 1; margin: 0; } .chatf button { width: auto; margin: 0; }
 .gsec { display: flex; align-items: center; gap: 10px; margin: 20px 2px 6px; color: var(--gold); font-weight: 900; font-size: 15px; letter-spacing: 3px; }
@@ -247,9 +257,10 @@ body.haredi .daily { border-color: #5b8bd9; }
 <button class="chatbtn" id="chatBtn" title="צ'אט" hidden>💬<b id="chatN" hidden></b></button>
 <div class="chatp" id="chatP" hidden>
   <div class="chath"><b id="chatT">💬 הצ'אט של שלישות</b><button class="small" id="chatX">✕</button></div>
+  <div class="tabs2" style="margin:8px 10px 0"><button id="chatTab-g" class="on">💬 כללי</button><button id="chatTab-dms">✉️ פרטי<span id="chatTabDmN"></span></button><button id="chatTab-on">🟢 מחוברים<span id="chatOnN"></span></button></div>
   <div class="chatl" id="chatL"></div>
   <p class="note" id="chatNote" style="margin:0 12px 4px;text-align:right"></p>
-  <div class="chatf"><input class="ans" id="chatIn" maxlength="200" dir="auto" autocomplete="off" placeholder="כתבו הודעה..." enterkeyhint="send"><button class="big" id="chatGo">שלח</button></div>
+  <div class="chatf" id="chatF"><input class="ans" id="chatIn" maxlength="200" dir="auto" autocomplete="off" placeholder="כתבו הודעה..." enterkeyhint="send"><button class="big" id="chatGo">שלח</button></div>
 </div>
 
 <section id="ext" class="screen xscreen" hidden>
@@ -1035,114 +1046,213 @@ function renderHub() {
   $('gQuizSub').textContent = '7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.' + (q ? ' · היום: ' + q.score + ' נק׳ ✔' : '');
 }
 $('gQuiz').onclick = () => go('home');
-// ---------- chat ----------
-// One room per mode: /t/shchat (Haredi mode /t/shchath). Messages { ty: 'msg', n: name, x: text (200 max) }; an admin
-// hides one for everyone with { ty: 'hide', k: <message key> } (the phones trust a hide only from an admin's name - a
-// light lock, like the admin login). A player can mute someone on their own phone (S.mute). The button shows unread.
+// ---------- chat: the general room, personal chats, who is online ----------
+// General room per mode: /t/shchat (Haredi mode /t/shchath), messages { ty: 'msg', n: name, x: text (200 max) }; an
+// admin hides one for everyone with { ty: 'hide', n: admin name, k2: message key } (trusted by the admin's name - a light
+// lock, like the admin login). Personal chat between players a and b: /t/shdm-<a>_<b> (ids sorted), same messages; every
+// personal message also goes to the other player's inbox /t/shin-<id> as { ty: 'dm', n, x } so they see it is waiting.
+// Not secret: the database is open to every player of the site, so personal chats are private from the game's screens
+// only. A player can mute someone on their own phone (S.mute): their messages and personal chats disappear.
 if (!Array.isArray(S.mute)) S.mute = [];
-const CHAT = { msgs: new Map(), keys: [], es: null, poll: 0, lastSend: 0, topic: '' };
+if (!S.dms || typeof S.dms !== 'object') S.dms = {};   // other player's id -> { n: name, last: newest message time, seen: read up to }
 const chatTopic = () => (isH() ? 'shchath' : 'shchat');
-function chatTake(k, m) {
-  if (!m || typeof m.m !== 'string' || CHAT.msgs.has(k)) return;
-  let o; try { o = JSON.parse(m.m); } catch (e) { return; }
-  if (!o || typeof o !== 'object') return;
-  o.u = m.u; o.t = +m.t || 0; o.k = k;
-  CHAT.msgs.set(k, o); CHAT.keys.push(k);
+const dmTopic = (u) => 'shdm-' + [S.fb.u, u].sort().join('_');
+const GAME_NAME = { quiz: 'שלישות', wordle: 'וורדל', think: 'משחקי חשיבה', blocks: 'דו-קרב בלוקים', bricks: 'שוברים רטרו', hub: 'בדף המשחקים' };
+const CHAT = { view: 'g', rooms: {}, poll: 0, lastSend: 0, inbox: { lastKey: '', loaded: false } };
+function chatRoom(topic) {
+  if (!CHAT.rooms[topic]) CHAT.rooms[topic] = { topic, msgs: new Map(), keys: [], lastKey: '', es: null };
+  return CHAT.rooms[topic];
 }
-async function chatLoad() {
-  if (CHAT.topic !== chatTopic()) { CHAT.msgs.clear(); CHAT.keys = []; CHAT.topic = chatTopic(); if (CHAT.es) { CHAT.es.close(); CHAT.es = null; } }
+function roomTake(R, k, m) {
+  if (!m || typeof m.m !== 'string' || R.msgs.has(k)) return false;
+  let o; try { o = JSON.parse(m.m); } catch (e) { return false; }
+  if (!o || typeof o !== 'object') return false;
+  o.u = m.u; o.t = +m.t || 0; o.k = k;
+  R.msgs.set(k, o); R.keys.push(k); if (k > R.lastKey) R.lastKey = k;
+  return true;
+}
+async function roomLoad(R) {   // only the messages after the last one this phone has
   try {
     await fbTok();
-    const r = await fbCall('/t/' + CHAT.topic + '.json?orderBy=%22%24key%22&limitToLast=120');
+    const q = R.lastKey ? '&startAt=%22' + encodeURIComponent(R.lastKey) + '%22' : '&limitToLast=120';
+    const r = await fbCall('/t/' + R.topic + '.json?orderBy=%22%24key%22' + q);
     if (!r.ok) return false;
     const j = (await r.json()) || {};
-    Object.keys(j).sort().forEach((k) => chatTake(k, j[k]));
-    CHAT.keys.sort();
+    let got = false;
+    for (const k of Object.keys(j).sort()) got = roomTake(R, k, j[k]) || got;
+    if (got) R.keys.sort();
     return true;
   } catch (e) { return false; }
 }
-function chatList() {
+async function inboxLoad() {   // who wrote to me personally
+  const I = CHAT.inbox;
+  if (!S.fb.u) return;
+  try {
+    const q = I.lastKey ? '&startAt=%22' + encodeURIComponent(I.lastKey) + '%22' : '&limitToLast=200';
+    const r = await fbCall('/t/shin-' + S.fb.u + '.json?orderBy=%22%24key%22' + q);
+    if (!r.ok) return;
+    const j = (await r.json()) || {};
+    for (const k of Object.keys(j).sort()) {
+      if (k <= I.lastKey) continue;
+      I.lastKey = k;
+      let o; try { o = JSON.parse(j[k].m); } catch (e) { continue; }
+      const u = j[k].u, t = +j[k].t || 0;
+      if (!o || o.ty !== 'dm' || !u || u === S.fb.u) continue;
+      const d = S.dms[u] || (S.dms[u] = { n: '', last: 0, seen: 0 });
+      d.n = String(o.n || d.n || 'שחקן').slice(0, 16); d.last = Math.max(d.last, t);
+    }
+    I.loaded = true; save();
+  } catch (e) { /* next time */ }
+}
+function roomList(R) {
   const hidden = new Set(), out = [];
-  for (const k of CHAT.keys) { const o = CHAT.msgs.get(k); if (o.ty === 'hide' && ADMIN_NAMES.has(String(o.n || '').toLowerCase())) hidden.add(o.k2); }
-  for (const k of CHAT.keys) { const o = CHAT.msgs.get(k); if (o.ty === 'msg' && typeof o.x === 'string' && o.x.trim() && !hidden.has(k) && !S.mute.includes(o.u)) out.push(o); }
+  for (const k of R.keys) { const o = R.msgs.get(k); if (o.ty === 'hide' && ADMIN_NAMES.has(String(o.n || '').toLowerCase())) hidden.add(o.k2); }
+  for (const k of R.keys) { const o = R.msgs.get(k); if (o.ty === 'msg' && typeof o.x === 'string' && o.x.trim() && !hidden.has(k) && !S.mute.includes(o.u)) out.push(o); }
   return out.slice(-80);
 }
-function chatUnread() {
-  const seen = (S.chatSeen || {})[chatTopic()] || 0, n = chatList().filter((o) => o.t > seen && o.u !== S.fb.u).length;
-  $('chatN').hidden = !n || !$('chatP').hidden; $('chatN').textContent = n > 9 ? '9+' : n;
+const dmUnread = () => Object.entries(S.dms).filter(([u, d]) => d.last > (d.seen || 0) && !S.mute.includes(u)).length;
+function generalUnread() {
+  const seen = (S.chatSeen || {})[chatTopic()] || 0;
+  return roomList(chatRoom(chatTopic())).filter((o) => o.t > seen && o.u !== S.fb.u).length;
 }
+function chatUnread() {
+  const n = generalUnread() + dmUnread();
+  $('chatN').hidden = !n || !$('chatP').hidden; $('chatN').textContent = n > 9 ? '9+' : n;
+  const d = dmUnread(); $('chatTabDmN').textContent = d ? ' (' + d + ')' : '';
+}
+const tm = (t) => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
 function chatRender(stick) {
-  const L = $('chatL'), atEnd = stick || L.scrollHeight - L.scrollTop - L.clientHeight < 60, admin = isAdmin();
-  const tm = (t) => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
-  const list = chatList();
-  L.innerHTML = list.map((o) => `<div class="cm ${o.u === S.fb.u ? 'me' : ''}"><div class="cn">${esc(String(o.n || 'שחקן').slice(0, 16))}<small>${tm(o.t)}</small>` +
-    (o.u !== S.fb.u ? `<button data-mute="${esc(o.u)}" title="השתקה">🔇</button>` : '') + (admin ? `<button data-hide="${esc(o.k)}" title="הסתרה לכולם">🗑️</button>` : '') +
-    `</div>${esc(o.x.slice(0, 200))}</div>`).join('') || '<p class="note">עוד אין הודעות - כתבו ראשונים! 👋</p>';
-  if (atEnd) L.scrollTop = L.scrollHeight;
+  const L = $('chatL'), atEnd = stick || L.scrollHeight - L.scrollTop - L.clientHeight < 60, v = CHAT.view;
+  ['g', 'dms', 'on'].forEach((x) => $('chatTab-' + x).classList.toggle('on', v === x || (x === 'dms' && v.startsWith('dm:'))));
   $('chatT').textContent = isH() ? "💬 הצ'אט של מוד חרדים" : "💬 הצ'אט של שלישות";
-  $('chatNote').textContent = S.name ? '' : 'כדי לכתוב צריך שם - בוחרים אותו בכניסה הראשונה';
-  if (!$('chatP').hidden && list.length) { S.chatSeen = S.chatSeen || {}; S.chatSeen[chatTopic()] = Math.max(...list.map((o) => o.t)); save(); }
+  const writing = v === 'g' || v.startsWith('dm:');
+  $('chatF').hidden = !writing;
+  $('chatNote').textContent = writing && !S.name ? 'כדי לכתוב צריך שם - בוחרים אותו בכניסה הראשונה' : '';
+  $('chatOnN').textContent = PRES.people ? ' (' + PRES.people.length + ')' : '';
+  if (v === 'on') {
+    const ppl = (PRES.people || []).slice().sort((a, b) => (b.u === S.fb.u) - (a.u === S.fb.u) || a.n.localeCompare(b.n, 'he'));
+    L.innerHTML = ppl.length ? ppl.map((x) => `<div class="cpl"><i></i><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}<small>${esc(GAME_NAME[x.g] || '')}</small></span>` +
+      (x.u !== S.fb.u && x.named ? `<button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️ הודעה</button>` : '') + '</div>').join('') +
+      '<p class="note">רק מי שבחר/ה שם יכול/ה לקבל הודעה פרטית</p>' : '<p class="note">טוענים...</p>';
+    return chatUnread();
+  }
+  if (v === 'dms') {
+    const list = Object.entries(S.dms).filter(([u]) => !S.mute.includes(u)).sort((a, b) => b[1].last - a[1].last);
+    L.innerHTML = list.length ? list.map(([u, d]) => `<div class="cpl" data-open="${esc(u)}"><span class="t">${esc(d.n || 'שחקן')}<small>${d.last ? tm(d.last) : ''}</small></span>` +
+      (d.last > (d.seen || 0) ? '<b class="cnew">חדש</b>' : '') + '<span class="go">◀</span></div>').join('')
+      : '<p class="note">אין עדיין שיחות פרטיות. פותחים שיחה מהרשימה "🟢 מחוברים", או ב-✉️ ליד הודעה בצ\'אט הכללי.</p>';
+    return chatUnread();
+  }
+  const dmU = v.startsWith('dm:') ? v.slice(3) : '', R = chatRoom(dmU ? dmTopic(dmU) : chatTopic()), admin = isAdmin() && !dmU;
+  const list = roomList(R);
+  L.innerHTML = (dmU ? `<div class="cdmh"><button class="small" data-back="1">→ שיחות</button><b>✉️ ${esc((S.dms[dmU] || {}).n || 'שחקן')}</b></div>` : '') +
+    (list.map((o) => `<div class="cm ${o.u === S.fb.u ? 'me' : ''}"><div class="cn">${esc(String(o.n || 'שחקן').slice(0, 16))}<small>${tm(o.t)}</small>` +
+      (o.u !== S.fb.u && !dmU ? `<button data-dm="${esc(o.u)}" data-n="${esc(String(o.n || 'שחקן').slice(0, 16))}" title="הודעה פרטית">✉️</button>` : '') +
+      (o.u !== S.fb.u ? `<button data-mute="${esc(o.u)}" title="השתקה">🔇</button>` : '') + (admin ? `<button data-hide="${esc(o.k)}" title="הסתרה לכולם">🗑️</button>` : '') +
+      `</div>${esc(o.x.slice(0, 200))}</div>`).join('') || `<p class="note">${dmU ? 'כתבו את ההודעה הראשונה 👋' : 'עוד אין הודעות - כתבו ראשונים! 👋'}</p>`);
+  if (atEnd) L.scrollTop = L.scrollHeight;
+  if (list.length) {
+    const newest = Math.max(...list.map((o) => o.t));
+    if (dmU) { const d = S.dms[dmU] || (S.dms[dmU] = { n: '', last: 0, seen: 0 }); d.seen = Math.max(d.seen || 0, newest, d.last); d.last = Math.max(d.last, newest); }
+    else { S.chatSeen = S.chatSeen || {}; S.chatSeen[chatTopic()] = newest; }
+    save();
+  }
   chatUnread();
 }
-function chatStream() {
-  if (CHAT.es || !window.EventSource || window.SHAL_FETCH) return;
+function roomStream(R) {
+  if (R.es || !window.EventSource || window.SHAL_FETCH) return;
   fbTok().then((tok) => {
-    if ($('chatP').hidden) return;
-    const es = CHAT.es = new EventSource(FB.db + '/t/' + CHAT.topic + '.json?auth=' + encodeURIComponent(tok) + '&orderBy=%22%24key%22&limitToLast=1');
+    if ($('chatP').hidden || R.es) return;
+    const es = R.es = new EventSource(FB.db + '/t/' + R.topic + '.json?auth=' + encodeURIComponent(tok) + '&orderBy=%22%24key%22&limitToLast=1');
     const on = (e) => {
       try {
         const d = JSON.parse(e.data);
         if (!d || !d.data) return;
-        if (d.path === '/') Object.keys(d.data).forEach((k) => chatTake(k, d.data[k])); else chatTake(d.path.slice(1).split('/')[0], d.data);
-        CHAT.keys.sort(); chatRender(false);
+        let got = false;
+        if (d.path === '/') Object.keys(d.data).forEach((k) => { got = roomTake(R, k, d.data[k]) || got; }); else got = roomTake(R, d.path.slice(1).split('/')[0], d.data);
+        if (got) { R.keys.sort(); if (chatCurTopic() === R.topic) chatRender(false); }
       } catch (x) { /* skip */ }
     };
     es.addEventListener('put', on); es.addEventListener('patch', on);
-    es.onerror = () => { es.close(); if (CHAT.es === es) CHAT.es = null; };
+    es.onerror = () => { es.close(); if (R.es === es) R.es = null; };
   }).catch(() => {});
 }
-async function chatOpen() {
-  $('chatP').hidden = false; $('chatN').hidden = true;
-  $('chatL').innerHTML = '<p class="note">טוענים...</p>';
-  await chatLoad(); chatRender(true); chatStream();
-  clearInterval(CHAT.poll);
-  CHAT.poll = setInterval(async () => { if ($('chatP').hidden) return; if (await chatLoad()) chatRender(false); }, window.SHAL_FETCH ? 1500 : 8000);
+function roomsStop() { for (const R of Object.values(CHAT.rooms)) if (R.es) { R.es.close(); R.es = null; } }
+const chatCurTopic = () => (CHAT.view === 'g' ? chatTopic() : CHAT.view.startsWith('dm:') ? dmTopic(CHAT.view.slice(3)) : '');
+async function chatShow(view) {
+  CHAT.view = view;
+  roomsStop();
+  const topic = chatCurTopic();
+  chatRender(true);
+  if (view === 'on') presRead().then(() => { if (CHAT.view === 'on') chatRender(false); });
+  if (view === 'dms') inboxLoad().then(() => { if (CHAT.view === 'dms') chatRender(false); });
+  if (topic) { const R = chatRoom(topic); await roomLoad(R); if (chatCurTopic() === topic) { chatRender(true); roomStream(R); } }
 }
-function chatClose() { $('chatP').hidden = true; clearInterval(CHAT.poll); if (CHAT.es) { CHAT.es.close(); CHAT.es = null; } chatUnread(); }
+function chatOpen(view) {
+  $('chatP').hidden = false; $('chatN').hidden = true;
+  chatShow(view || CHAT.view || 'g');
+  clearInterval(CHAT.poll);
+  CHAT.poll = setInterval(async () => {   // the live stream brings new messages; this is the backup, and keeps the lists fresh
+    if ($('chatP').hidden) return;
+    const topic = chatCurTopic();
+    if (topic && await roomLoad(chatRoom(topic)) && chatCurTopic() === topic) chatRender(false);
+    await inboxLoad(); if (CHAT.view === 'dms') chatRender(false); else chatUnread();
+  }, window.SHAL_FETCH ? 1500 : 12000);
+}
+function chatClose() { $('chatP').hidden = true; clearInterval(CHAT.poll); roomsStop(); chatUnread(); }
+function chatDm(u, n) {
+  if (!S.name) return toast('קודם בוחרים שם');
+  const d = S.dms[u] || (S.dms[u] = { n: '', last: 0, seen: 0 });
+  if (n) d.n = String(n).slice(0, 16);
+  save();
+  if ($('chatP').hidden) chatOpen('dm:' + u); else chatShow('dm:' + u);
+}
 async function chatSend() {
   const x = $('chatIn').value.replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!x) return;
   if (!S.name) return toast('קודם בוחרים שם');
   if (Date.now() - CHAT.lastSend < 3000) return toast('רגע, לאט לאט 🙂');
+  const topic = chatCurTopic(), dmU = CHAT.view.startsWith('dm:') ? CHAT.view.slice(3) : '';
+  if (!topic) return;
   CHAT.lastSend = Date.now(); $('chatIn').value = '';
-  const k = await post(chatTopic(), { ty: 'msg', n: S.name, x });
+  const k = await post(topic, { ty: 'msg', n: S.name, x });
   if (!k) { toast('ההודעה לא נשלחה - בדקו את האינטרנט'); $('chatIn').value = x; return; }
-  if (typeof k === 'string') chatTake(k, { u: S.fb.u, t: Date.now(), m: JSON.stringify({ ty: 'msg', n: S.name, x }) });
-  CHAT.keys.sort(); chatRender(true);
+  if (dmU) post('shin-' + dmU, { ty: 'dm', n: S.name, x: x.slice(0, 60) });
+  const R = chatRoom(topic);
+  if (typeof k === 'string') roomTake(R, k, { u: S.fb.u, t: Date.now(), m: JSON.stringify({ ty: 'msg', n: S.name, x }) });
+  R.keys.sort(); if (chatCurTopic() === topic) chatRender(true);
 }
 $('chatBtn').onclick = () => ($('chatP').hidden ? chatOpen() : chatClose());
 $('chatX').onclick = chatClose;
 $('chatGo').onclick = chatSend;
+['g', 'dms', 'on'].forEach((x) => { $('chatTab-' + x).onclick = () => chatShow(x); });
 $('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('chatL').addEventListener('click', (e) => {
-  const m = e.target.closest('[data-mute]'), h = e.target.closest('[data-hide]');
-  if (m && confirm('להשתיק את השחקן הזה? ההודעות שלו לא יוצגו אצלכם.')) { S.mute.push(m.dataset.mute); save(); chatRender(false); }
-  if (h && isAdmin() && confirm('להסתיר את ההודעה לכולם?')) post(chatTopic(), { ty: 'hide', n: S.admin, k2: h.dataset.hide }).then(() => chatLoad().then(() => chatRender(false)));
+  const m = e.target.closest('[data-mute]'), h = e.target.closest('[data-hide]'), dm = e.target.closest('[data-dm]'), op = e.target.closest('[data-open]'), bk = e.target.closest('[data-back]');
+  if (dm) return chatDm(dm.dataset.dm, dm.dataset.n);
+  if (op) return chatShow('dm:' + op.dataset.open);
+  if (bk) return chatShow('dms');
+  if (m && confirm('להשתיק את השחקן הזה? ההודעות שלו (גם הפרטיות) לא יוצגו אצלכם.')) { S.mute.push(m.dataset.mute); save(); chatRender(false); }
+  if (h && isAdmin() && confirm('להסתיר את ההודעה לכולם?')) post(chatTopic(), { ty: 'hide', n: S.admin, k2: h.dataset.hide }).then(() => roomLoad(chatRoom(chatTopic())).then(() => chatRender(false)));
 });
-setInterval(async () => { if (!$('hub').hidden && $('chatP').hidden && document.visibilityState === 'visible' && await chatLoad()) chatUnread(); }, 30000);
+document.querySelector('[data-on="all"]').addEventListener('click', () => chatOpen('on'));
+setInterval(async () => {   // unread counts on the button while the games page is open
+  if ($('hub').hidden || !$('chatP').hidden || document.visibilityState !== 'visible') return;
+  await roomLoad(chatRoom(chatTopic())); await inboxLoad(); chatUnread();
+}, 30000);
 
 // ---------- who is online, per game ----------
-// Every phone with the site on screen posts { g: game } to /t/shon-<minute> about every 50 s and when it changes game
-// ('off' when it leaves or the screen goes dark). The games page reads this minute and the 2 before it: a player counts
-// in the game of their latest beat if it is under 100 s old (server time). Players of the other games count only while
-// they play them through this site. No names - only the anonymous player id.
-var PRES = { g: '', sent: 0, sentG: '', t: 0 };   // var: show() may run before this line
+// Every phone with the site on screen posts { g: game, n: name } to /t/shon-<minute> about every 50 s and when it changes
+// game ('off' when it leaves or the screen goes dark). The games page reads this minute and the one before: a player
+// counts in the game of their latest beat if it is under 100 s old (server time). Players of the other games count only
+// while they play them through this site.
+var PRES = { g: '', sent: 0, sentG: '', t: 0, people: null };   // var: show() may run before this line
 var QUIZ_SCREENS = new Set(['home', 'play', 'reveal', 'end', 'archive', 'board', 'how', 'suggest', 'vsHome', 'vsWait', 'vsPlay', 'vsRev', 'vsEnd']);
 function presSet(id) {
   if (!PRES || !QUIZ_SCREENS) return;
   PRES.g = id === 'ext' ? extOn || 'hub' : id === 'wordle' || id === 'wboard' ? 'wordle' : QUIZ_SCREENS.has(id) ? 'quiz' : 'hub';
   presBeat(false);
-  if (id === 'hub') { presRead(); if (CHAT.topic !== chatTopic() || !CHAT.keys.length) chatLoad().then(chatUnread); }
+  if (id === 'hub') { presRead(); if (!chatRoom(chatTopic()).keys.length) roomLoad(chatRoom(chatTopic())).then(() => inboxLoad()).then(chatUnread); }
   $('chatBtn').hidden = id !== 'hub'; if (id !== 'hub' && !$('chatP').hidden) chatClose();
 }
 function presBeat(force) {
@@ -1150,34 +1260,38 @@ function presBeat(force) {
   const now = Date.now();
   if (!force && PRES.g === PRES.sentG && now - PRES.sent < 50000) return;
   PRES.sent = now; PRES.sentG = PRES.g;
-  post('shon-' + Math.floor(now / 60000), { g: PRES.g });
+  post('shon-' + Math.floor(now / 60000), { g: PRES.g, n: S.name || '' });
 }
 async function presRead() {
   if (!S.fb || !S.fb.u) { try { await fbTok(); } catch (e) { return; } }
   const m = Math.floor(Date.now() / 60000), last = {};
   let maxT = 0;
-  const parts = await Promise.all([m - 2, m - 1, m, m + 1].map((k) => fbCall('/t/shon-' + k + '.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+  const parts = await Promise.all([m - 1, m].map((k) => fbCall('/t/shon-' + k + '.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)));
   for (const j of parts) {
     if (!j) continue;
     for (const v of Object.values(j)) {
       let o; try { o = JSON.parse(v.m); } catch (e) { continue; }
       const t = +v.t || 0; if (t > maxT) maxT = t;
       if (!v.u || !o || typeof o.g !== 'string') continue;
-      if (!last[v.u] || last[v.u].t < t) last[v.u] = { t, g: o.g };
+      if (!last[v.u] || last[v.u].t < t) last[v.u] = { t, g: o.g, n: typeof o.n === 'string' ? o.n.slice(0, 16) : '' };
     }
   }
-  const n = { all: 0 };
-  for (const x of Object.values(last)) if (x.g !== 'off' && maxT - x.t < 100000) { n.all++; n[x.g] = (n[x.g] || 0) + 1; }
-  if (S.fb.u && PRES.g && document.visibilityState === 'visible' && !(last[S.fb.u] && last[S.fb.u].g !== 'off' && maxT - last[S.fb.u].t < 100000)) {   // my own beat not in yet
-    n.all++; n[PRES.g] = (n[PRES.g] || 0) + 1;
+  if (S.fb.u && PRES.g && document.visibilityState === 'visible' && !(last[S.fb.u] && last[S.fb.u].g !== 'off' && maxT - last[S.fb.u].t < 100000)) last[S.fb.u] = { t: maxT || Date.now(), g: PRES.g, n: S.name || '' };   // my own beat not in yet
+  const n = { all: 0 }, people = [];
+  for (const [u, x] of Object.entries(last)) {
+    if (x.g === 'off' || (maxT - x.t >= 100000 && u !== S.fb.u)) continue;
+    n.all++; n[x.g] = (n[x.g] || 0) + 1;
+    if (!S.mute.includes(u)) people.push({ u, g: x.g, n: x.n || 'שחקן ללא שם', named: !!x.n });
   }
+  PRES.people = people;
   document.querySelectorAll('[data-on]').forEach((el) => {
     const k = el.dataset.on, c = n[k] || 0;
     el.hidden = false; el.classList.toggle('zero', !c);
-    el.lastElementChild.textContent = k === 'all' ? (c === 1 ? 'מחובר/ת אחד/ת באתר עכשיו' : c + ' מחוברים באתר עכשיו') : c ? (c === 1 ? 'מחובר/ת אחד/ת עכשיו' : c + ' מחוברים עכשיו') : 'אף אחד לא מחובר כרגע';
+    el.lastElementChild.textContent = k === 'all' ? (c === 1 ? 'מחובר/ת אחד/ת באתר עכשיו' : c + ' מחוברים באתר עכשיו') + ' · מי? 👥' : c ? (c === 1 ? 'מחובר/ת אחד/ת עכשיו' : c + ' מחוברים עכשיו') : 'אף אחד לא מחובר כרגע';
   });
+  if (!$('chatP').hidden && CHAT.view === 'on') chatRender(false);
 }
-setInterval(() => { presBeat(false); if (!$('hub').hidden && document.visibilityState === 'visible') presRead(); }, 15000);
+setInterval(() => { presBeat(false); if (!$('hub').hidden && document.visibilityState === 'visible') presRead(); }, 20000);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { presBeat(true); if (!$('hub').hidden) presRead(); }
   else if (PRES.sentG) { PRES.sentG = ''; post('shon-' + Math.floor(Date.now() / 60000), { g: 'off' }); }
@@ -1377,6 +1491,7 @@ const rid = (n) => Array.from({ length: n }, () => VS.ABC[Math.floor(Math.random
 const vsName = () => (S.name || '').trim() || 'שחקן ' + (S.fb.u || 'xyz').slice(-3).toUpperCase();
 const pickIds = () => freshPick(PER_GAME, null, 1);   // host.ids: only for very old phones; others get start.ids
 if (!S.vs || typeof S.vs !== 'object') S.vs = { w: 0, l: 0, d: 0 };
+S.vsFast = false;   // quick rounds: off whenever the site opens (Tom)
 
 function vsStop() {
   if (!V) return;
@@ -2247,7 +2362,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 28;
+const APP_V = 29;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
