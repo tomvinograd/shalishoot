@@ -163,6 +163,12 @@ body.haredi .daily { border-color: #5b8bd9; }
 .wdr { display: flex; align-items: center; gap: 6px; margin: 3px 0; font-size: 14px; }
 .wdr i { font-style: normal; background: #3a3f33; color: #fff; padding: 2px 6px; border-radius: 4px; text-align: left; font-weight: 700; }
 .wdr i.on { background: #4f9a3a; }
+.gsec { margin: 18px 4px 4px; color: var(--dim); font-weight: 800; font-size: 15px; }
+.screen.xscreen { position: fixed; inset: 0; max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; animation: none; z-index: 5; background: var(--bg); }
+.xbar { display: flex; align-items: center; gap: 8px; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; border-bottom: 2px solid var(--line); background: var(--card); }
+.xbar b { flex: 1; text-align: center; color: var(--khaki); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xframes { flex: 1; position: relative; }
+.xframes iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
 .lbrow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #3a4325; font-size: 16px; }
 .lbrow:last-child { border: 0; }
 .lbrow .n { width: 34px; text-align: center; font-weight: 900; color: var(--dim); }
@@ -188,11 +194,20 @@ body.haredi .daily { border-color: #5b8bd9; }
   <label class="modesw"><input type="checkbox" id="hMode2"><span>🕍 מוד חרדים</span><small id="hModeNote2"></small></label>
   <div class="card gcard" id="gQuiz"><div class="gi">🎖️</div><div class="gt"><b>שלישות</b><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gWordle"><div class="gi">🟩</div><div class="gt"><b id="gWordleT">וורדל צבאי</b><span class="sub" id="gWordleSub"></span></div><div class="go">◀</div></div>
+  <div class="gsec">🕹️ עוד משחקים</div>
+  <div class="card gcard" data-ext="think"><div class="gi">🧠</div><div class="gt"><b>משחקי חשיבה</b><span class="sub">סודוקו ועוד משחקי זיכרון וחשיבה, אימון יומי ומרוץ סודוקו נגד חבר</span></div><div class="go">◀</div></div>
+  <div class="card gcard" data-ext="blocks"><div class="gi">🧱</div><div class="gt"><b>דו-קרב בלוקים</b><span class="sub">טטריס לשניים על טלפון אחד: 30 שניות לתור, קומבו ומתקפות</span></div><div class="go">◀</div></div>
+  <div class="card gcard" data-ext="bricks"><div class="gi">🏓</div><div class="gt"><b>שוברים רטרו</b><span class="sub">שוברים לבנים עם כדור ומחבט - מסע שלבים, ואפשר לפוצץ אימוג'ים ותמונות שלכם</span></div><div class="go">◀</div></div>
   <div class="foot">
     <button id="installBtn" hidden>📲 התקנה</button>
   </div>
   <p id="installHelp" hidden></p>
   <div style="text-align:center"><button class="link" data-go="admin" id="adminLink">🔐 כניסת מנהלים</button></div>
+</section>
+
+<section id="ext" class="screen xscreen" hidden>
+  <div class="xbar"><button class="small" id="xBack">→ משחקים</button><b id="xTitle"></b><button class="small" id="xOut" title="פתיחה בחלון מלא">↗</button></div>
+  <div class="xframes" id="xFrames"></div>
 </section>
 
 <section id="wordle" class="screen" hidden>
@@ -972,6 +987,29 @@ function renderHub() {
   $('gQuizSub').textContent = '7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.' + (q ? ' · היום: ' + q.score + ' נק׳ ✔' : '');
 }
 $('gQuiz').onclick = () => go('home');
+// ---------- the other games (their own sites on the same domain, each updates itself) ----------
+// Shown inside this page in a frame, so the installed app stays one app. A frame stays loaded (and keeps its game)
+// while the player is back on the games page; each game saves on its own.
+const EXT = {
+  think: { n: '🧠 משחקי חשיבה', url: 'https://tomvinograd.github.io/glimmer-isle-play/sudoku/game.html' },
+  blocks: { n: '🧱 דו-קרב בלוקים', url: 'https://tomvinograd.github.io/block-duel/' },
+  bricks: { n: '🏓 שוברים רטרו', url: 'https://tomvinograd.github.io/retro-brick-breaker/' },
+};
+let extOn = '';
+function openExt(id) {
+  const g = EXT[id];
+  if (!g) return;
+  if (id === 'think') { try { if (!localStorage.getItem('sudoku.save.v1')) localStorage.setItem('sudoku.save.v1', JSON.stringify({ opts: { lang: 'he' } })); } catch (e) { /* no storage */ } }   // a new player starts in Hebrew
+  let f = document.getElementById('xf-' + id);
+  if (!f) { f = document.createElement('iframe'); f.id = 'xf-' + id; f.src = g.url; f.allow = 'fullscreen; autoplay; clipboard-write; web-share'; $('xFrames').append(f); }
+  for (const x of $('xFrames').children) x.hidden = x !== f;
+  extOn = id; $('xTitle').textContent = g.n;
+  show('ext');
+  setTimeout(() => { try { f.focus(); } catch (e) { /* ok */ } }, 50);
+}
+document.querySelectorAll('[data-ext]').forEach((c) => { c.onclick = () => openExt(c.dataset.ext); });
+$('xBack').onclick = () => { extOn = ''; go('hub'); };
+$('xOut').onclick = () => { if (EXT[extOn]) location.href = EXT[extOn].url; };
 $('gWordle').onclick = () => go('wordle');
 function renderHome() {
   applyMode();
@@ -1990,7 +2028,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 22;
+const APP_V = 23;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -2163,6 +2201,8 @@ $('adOut').onclick = () => { S.admin = null; save(); renderAdmin(); };
 const startApp = () => {
   renderHub(); show('hub');
   if (/wordle/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('wordle'); }
+  const xg = location.hash.match(/#(think|blocks|bricks)\b/);
+  if (xg) { history.replaceState(null, '', location.pathname + location.search); openExt(xg[1]); }
   const hv = location.hash.match(/vs(h?)=([A-Z0-9]{5})/);
   if (hv) {
     history.replaceState(null, '', location.pathname + location.search);
