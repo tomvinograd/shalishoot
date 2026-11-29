@@ -89,6 +89,10 @@ button.link { background: none; border: 0; color: var(--dim); text-decoration: u
 .rank svg { width: 46px; height: 46px; flex: none; }
 .rank .w { flex: 1; } .rank b { font-size: 18px; } .rank small { display: block; color: var(--dim); }
 .rank .p { font-weight: 900; color: var(--good); font-size: 18px; }
+textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
+.filebtn { display: block; text-align: center; margin: 8px 0; padding: 12px; border: 2px dashed var(--line); border-radius: 14px; color: var(--dim); cursor: pointer; font-weight: 700; }
+.list button.it { width: 100%; margin: 0; border: 0; border-bottom: 1px solid #3a4325; border-radius: 0; background: none; text-align: right; font-weight: 600; padding: 10px 0; }
+.list .st { font-size: 13px; white-space: nowrap; }
 .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #000c; color: #fff; padding: 10px 18px; border-radius: 99px; font-weight: 700; z-index: 9; }
 </style>
 </head>
@@ -98,6 +102,7 @@ button.link { background: none; border: 0; color: var(--dim); text-decoration: u
   <h1>שלישות</h1>
   <p class="tag">7 שאלות. תשובה אחת לכל שאלה.<br>תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה.</p>
   <div class="card daily" id="dailyCard"></div>
+  <button id="archBtn">📚 ארכיון המשחקים היומיים</button>
   <div class="card">
     <div style="font-size:18px;font-weight:800">♾️ משחק חופשי</div>
     <div class="sub">7 שאלות אקראיות, כמה פעמים שרוצים</div>
@@ -105,7 +110,8 @@ button.link { background: none; border: 0; color: var(--dim); text-decoration: u
     <div class="sub" id="freeBest"></div>
   </div>
   <div class="foot">
-    <button data-go="how">🎖️ דרגות ואיך משחקים</button>
+    <button data-go="how">🎖️ איך משחקים</button>
+    <button data-go="suggest">💡 הציעו שאלות</button>
     <button id="installBtn" hidden>📲 התקנה</button>
   </div>
   <p id="installHelp" hidden></p>
@@ -115,6 +121,7 @@ button.link { background: none; border: 0; color: var(--dim); text-decoration: u
   <div class="top"><span class="pill" id="pNum"></span><span class="pill">נקודות: <b id="pScore">0</b></span></div>
   <div class="meter" id="pMeter"></div>
   <div class="ask" id="pAsk"></div>
+  <p class="note" id="pBy" hidden></p>
   <div class="timer" id="pTimer"><i></i></div>
   <input class="ans" id="pIn" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="40" dir="auto" placeholder="התשובה שלך">
   <p class="fb" id="pFb"></p>
@@ -148,6 +155,27 @@ button.link { background: none; border: 0; color: var(--dim); text-decoration: u
   <button id="eAgain"></button>
 </section>
 
+<section id="archive" class="screen" hidden>
+  <div class="top"><button class="small" data-go="home">→ לבית</button></div>
+  <h2>ארכיון המשחקים היומיים</h2>
+  <p class="note" style="text-align:right">משחקים של ימים קודמים. אפשר לשחק כל יום פעם אחת.</p>
+  <div class="list" id="archList"></div>
+</section>
+
+<section id="suggest" class="screen" hidden>
+  <div class="top"><button class="small" data-go="home">→ לבית</button></div>
+  <h2>💡 הציעו שאלות למשחק</h2>
+  <p>שאלה טובה היא שאלה שיש לה הרבה תשובות נכונות, וחלקן מפתיעות. למשל: "זמר ישראלי שזכה בפרס ישראל" או "עיר שאירחה את האירוויזיון".</p>
+  <p class="note" style="text-align:right">Claude יבדוק כל שאלה, יכתוב את כל התשובות הנכונות ויקבע להן דרגות - ויוסיף אותה למשחק.</p>
+  <textarea class="ans" id="sText" rows="5" maxlength="3000" dir="auto" placeholder="שאלה אחת בכל שורה"></textarea>
+  <label class="filebtn">📄 או העלו קובץ טקסט (שאלה בכל שורה)<input type="file" id="sFile" accept=".txt,.csv,text/plain,text/csv" multiple hidden></label>
+  <input class="ans" id="sBy" maxlength="30" dir="auto" placeholder="השם שלכם (לא חובה - לקרדיט)" style="margin-top:8px">
+  <p class="fb" id="sFb" style="color:var(--dim)"></p>
+  <button class="big" id="sSend">📨 שליחה</button>
+  <h2 id="sMineH" hidden>השאלות ששלחתם</h2>
+  <div class="list" id="sMine"></div>
+</section>
+
 <section id="how" class="screen" hidden>
   <div class="top"><button class="small" data-go="home">→ לבית</button></div>
   <h2>איך משחקים</h2>
@@ -165,6 +193,8 @@ button.link { background: none; border: 0; color: var(--dim); text-decoration: u
 <script src="q-places.js"></script>
 <script src="q-culture.js"></script>
 <script src="q-general.js"></script>
+<script src="q-players.js"></script>
+<script src="q-review.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -192,7 +222,9 @@ const PLACES = [   // the score meter of one game
 // Hybrid rarity: share = (players who gave it + K x Claude's share) / (players + K).
 // No players: Claude's estimate only; 10 players: half and half; 100 players: ~90% the players.
 const K = 10;
-// The daily game: day 1 = 29 Nov 2026 (Israel time); day d plays DAILY[(7(d-1) + i) mod length].
+// The daily game: day 1 = 29 Nov 2026 (Israel time). Day d plays from the last PLAN entry with from <= d:
+// ids[(7(d - from) + i) mod ids.length]. Past days never change: to add questions, add a NEW entry
+// starting tomorrow or later (with the longer list) - never edit an entry whose days have begun.
 const LAUNCH = Date.UTC(2026, 10, 29);
 const DAILY = ['us-president', 'fruit', 'pixar-movie', 'europe-country', 'harry-potter-character', 'car-brand', 'il-pm',
   'instrument', 'nba-team', 'africa-country', 'mcu-movie', 'zodiac', 'bible-book', 'simpsons-character',
@@ -200,14 +232,16 @@ const DAILY = ['us-president', 'fruit', 'pixar-movie', 'europe-country', 'harry-
   'disney-animated', 'f1-champion', 'europe-capital', 'programming-language', 'planet', 'il-eurovision', 'shakespeare-play',
   'star-wars-character', 'us-state', 'apple-product', 'il-president', 'olympic-sport', 'nolan-movie', 'tribe',
   'spielberg-movie', 'south-america-country', 'bible-king', 'world-cup-winner', 'bond-actor', 'olympic-host', 'hebrew-month'];
+const PLAN = [{ from: 1, ids: DAILY }];
 
 // ---------- save (this phone only) ----------
 const KEY = 'shalishoot-v2';
 let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
-for (const k of ['daily', 'ans', 'fb']) if (!S[k] || typeof S[k] !== 'object') S[k] = {};
+for (const k of ['daily', 'arch', 'ans', 'fb']) if (!S[k] || typeof S[k] !== 'object') S[k] = {};
 if (!Array.isArray(S.pend)) S.pend = [];
 if (!Array.isArray(S.recent)) S.recent = [];
+if (!Array.isArray(S.sub)) S.sub = [];   // questions I suggested: { k: database key, q, t }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window */ } };
 
 // ---------- text matching (Hebrew + English) ----------
@@ -305,7 +339,8 @@ async function post(topic, obj) {
   try {
     await fbTok();
     const r = await fbCall('/t/' + topic + '.json', { method: 'POST', body: JSON.stringify({ u: S.fb.u, t: { '.sv': 'timestamp' }, m: JSON.stringify(obj) }) });
-    return r.ok;
+    if (!r.ok) return false;
+    try { const j = await r.json(); return (j && j.name) || true; } catch (e) { return true; }
   } catch (e) { return false; }
 }
 async function readTopic(topic) {
@@ -392,13 +427,17 @@ function israelNow() {
 }
 function todayNo() { const p = israelNow(); return Math.round((Date.UTC(p.year, p.month - 1, p.day) - LAUNCH) / 86400000) + 1; }
 function untilTomorrow() { const p = israelNow(), left = 86400 - (p.hour * 3600 + p.minute * 60 + p.second); return Math.floor(left / 3600) + ':' + String(Math.floor((left % 3600) / 60)).padStart(2, '0'); }
-const dailyIds = (d) => Array.from({ length: PER_GAME }, (_, i) => DAILY[((d - 1) * PER_GAME + i) % DAILY.length]).filter((id) => QS[id]);
+function dailyIds(d) {
+  const pl = PLAN.filter((x) => x.from <= d).pop();
+  return Array.from({ length: PER_GAME }, (_, i) => pl.ids[((d - pl.from) * PER_GAME + i) % pl.ids.length]).filter((id) => QS[id]);
+}
+const dayDate = (d) => { const t = new Date(LAUNCH + (d - 1) * 86400000); return t.getUTCDate() + '/' + (t.getUTCMonth() + 1); };
 function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.daily[d]) { n++; d--; } return n; }
 
 // ---------- screens ----------
 function show(id) { document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); }
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
-function go(id) { stopTimer(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); show(id); }
+function go(id) { stopTimer(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') renderMine(); show(id); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
 const placeOf = (score) => { let i = 0; PLACES.forEach((p, k) => { if (score >= p.at) i = k; }); return i; };
 function meter(el, score) {
@@ -418,14 +457,17 @@ function renderHome() {
   if ($('dPlay')) $('dPlay').onclick = () => (S.cur && S.cur.mode === 'daily' && S.cur.day === d ? resume() : startGame('daily'));
   if ($('dShare')) $('dShare').onclick = () => share(done, 'daily', d);
   $('freeBest').textContent = S.freeBest ? 'השיא שלך: ' + S.freeBest + ' נק׳' : '';
+  $('archBtn').hidden = d <= 1;
 }
+$('archBtn').onclick = () => go('archive');
 $('freeBtn').onclick = () => startGame('free');
 
 // ---------- a game ----------
 let G = null, timer = null, tEnd = 0;
-function startGame(mode) {
+function startGame(mode, day) {
   let ids;
-  if (mode === 'daily') ids = dailyIds(todayNo());
+  if (mode === 'arch') ids = dailyIds(day);
+  else if (mode === 'daily') ids = dailyIds(todayNo());
   else {
     const today = new Set(dailyIds(todayNo())), recent = new Set(S.recent);
     const pick = (pool) => pool.sort(() => Math.random() - 0.5);
@@ -433,7 +475,7 @@ function startGame(mode) {
     if (ids.length < PER_GAME) ids = ids.concat(pick(POOL.filter((id) => !ids.includes(id) && !today.has(id))).slice(0, PER_GAME - ids.length));
     S.recent = S.recent.concat(ids).slice(-28);
   }
-  S.cur = { mode, day: todayNo(), ids, res: [] };
+  S.cur = { mode, day: mode === 'arch' ? day : todayNo(), ids, res: [] };
   save();
   ids.forEach((id) => loadStats(QS[id]));   // read the other players' answers in the background
   resume();
@@ -444,10 +486,11 @@ function ask() {
   const i = G.res.length, q = QS[G.ids[i]];
   if (!q) { G.res.push({ id: G.ids[i], miss: true, pts: 0 }); save(); return i + 1 < G.ids.length ? ask() : finish(); }
   loadStats(q);
-  $('pNum').textContent = (G.mode === 'daily' ? 'יומי #' + G.day + ' · ' : 'חופשי · ') + 'שאלה ' + (i + 1) + '/' + G.ids.length;
+  $('pNum').textContent = (G.mode === 'daily' ? 'יומי #' + G.day + ' · ' : G.mode === 'arch' ? 'ארכיון #' + G.day + ' · ' : 'חופשי · ') + 'שאלה ' + (i + 1) + '/' + G.ids.length;
   $('pScore').textContent = gameScore();
   meter($('pMeter'), gameScore());
   $('pAsk').textContent = q.q;
+  $('pBy').hidden = !q.src; $('pBy').textContent = q.src ? '💡 שאלה שהציע/ה ' + (q.by || 'שחקן/ית') : '';
   $('pIn').value = ''; $('pFb').textContent = ''; $('pClaim').hidden = true; $('pGo').disabled = false;
   G.lastWrong = '';
   show('play');
@@ -534,29 +577,104 @@ function reveal(q, r, st) {
 function finish() {
   const score = gameScore(), mode = G.mode;
   if (mode === 'daily' && !S.daily[G.day]) S.daily[G.day] = { score, res: G.res.map((r) => ({ id: r.id, a: r.a, tier: r.miss ? -1 : r.tier, pts: r.pts })) };
+  if (mode === 'arch' && !S.arch[G.day]) S.arch[G.day] = { score, res: G.res.map((r) => ({ id: r.id, a: r.a, tier: r.miss ? -1 : r.tier, pts: r.pts })) };
   if (mode === 'free') S.freeBest = Math.max(S.freeBest || 0, score);
-  const done = mode === 'daily' ? S.daily[G.day] : { score, res: G.res.map((r) => ({ id: r.id, a: r.a, tier: r.miss ? -1 : r.tier, pts: r.pts })) };
+  const done = mode === 'daily' ? S.daily[G.day] : mode === 'arch' ? S.arch[G.day] : { score, res: G.res.map((r) => ({ id: r.id, a: r.a, tier: r.miss ? -1 : r.tier, pts: r.pts })) };
   const day = G.day;
   S.cur = null; G = null; save();
-  $('eMode').textContent = mode === 'daily' ? 'המשחק היומי #' + day : 'משחק חופשי';
+  $('eMode').textContent = mode === 'daily' ? 'המשחק היומי #' + day : mode === 'arch' ? 'ארכיון: יום #' + day : 'משחק חופשי';
   $('eTotal').textContent = done.score;
   meter($('eMeter'), done.score);
   const pl = PLACES[placeOf(done.score)];
   $('ePlace').textContent = 'הגעתם עד ' + pl.icon + ' ' + pl.n + (placeOf(done.score) === PLACES.length - 1 ? '!' : '');
   $('eList').innerHTML = done.res.map((r) => `<div class="it">${badge(r.tier)}<span class="t">${esc(r.a || '—')}<small>${esc(QS[r.id] ? QS[r.id].q : '')}</small></span><span class="p">+${r.pts}</span></div>`).join('');
   $('eShare').onclick = () => share(done, mode, day);
-  $('eAgain').textContent = mode === 'daily' ? '♾️ למשחק חופשי' : '♾️ עוד משחק חופשי';
-  $('eAgain').onclick = () => startGame('free');
+  $('eAgain').textContent = mode === 'arch' ? '📚 חזרה לארכיון' : mode === 'daily' ? '♾️ למשחק חופשי' : '♾️ עוד משחק חופשי';
+  $('eAgain').onclick = () => (mode === 'arch' ? go('archive') : startGame('free'));
   show('end');
 }
 
 async function share(done, mode, day) {
   const pl = PLACES[placeOf(done.score)];
   const sq = done.res.map((r) => (r.tier >= 0 ? TIERS[r.tier].sq : '⬛')).join('');
-  const text = (mode === 'daily' ? 'שלישות #' + day : 'שלישות (חופשי)') + ' 🎖️ ' + done.score + ' נק׳\nהגעתי עד ' + pl.icon + ' ' + pl.n + '\n' + sq + '\n' + location.origin + location.pathname;
+  const text = (mode === 'daily' ? 'שלישות #' + day : mode === 'arch' ? 'שלישות #' + day + ' (ארכיון)' : 'שלישות (חופשי)') + ' 🎖️ ' + done.score + ' נק׳\nהגעתי עד ' + pl.icon + ' ' + pl.n + '\n' + sq + '\n' + location.origin + location.pathname;
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('התוצאה הועתקה'); } catch (e) { prompt('העתיקו:', text); }
 }
+
+// ---------- archive of past daily games ----------
+function renderArchive() {
+  const today = todayNo(), rows = [];
+  for (let d = today - 1; d >= 1; d--) {
+    const own = S.daily[d] || S.arch[d], cur = S.cur && S.cur.mode === 'arch' && S.cur.day === d;
+    const topics = dailyIds(d).slice(0, 3).map((id) => QS[id].q).join(' · ');
+    rows.push(`<button class="it" data-d="${d}"><span class="t">יום #${d} · ${dayDate(d)}<small>${esc(topics)}...</small></span>` +
+      `<span class="st" style="color:${own ? 'var(--good)' : 'var(--gold)'}">${own ? own.score + ' נק׳' + (S.daily[d] ? '' : ' 📚') : cur ? '▶ המשך' : '▶ לשחק'}</span></button>`);
+  }
+  $('archList').innerHTML = rows.join('') || '<div class="it">עוד אין ימים קודמים - המשחק התחיל היום</div>';
+  $('archList').querySelectorAll('button[data-d]').forEach((b) => {
+    const d = +b.dataset.d;
+    b.onclick = () => {
+      const own = S.daily[d] || S.arch[d];
+      if (own) { showResult(own, S.daily[d] ? 'daily' : 'arch', d); return; }
+      if (S.cur && S.cur.mode === 'arch' && S.cur.day === d) resume(); else startGame('arch', d);
+    };
+  });
+}
+function showResult(done, mode, day) {   // a finished game's results, opened from the archive
+  $('eMode').textContent = (mode === 'daily' ? 'המשחק היומי #' : 'ארכיון: יום #') + day;
+  $('eTotal').textContent = done.score;
+  meter($('eMeter'), done.score);
+  const pl = PLACES[placeOf(done.score)];
+  $('ePlace').textContent = 'הגעתם עד ' + pl.icon + ' ' + pl.n;
+  $('eList').innerHTML = done.res.map((r) => `<div class="it">${badge(r.tier)}<span class="t">${esc(r.a || '—')}<small>${esc(QS[r.id] ? QS[r.id].q : '')}</small></span><span class="p">+${r.pts}</span></div>`).join('');
+  $('eShare').onclick = () => share(done, mode, day);
+  $('eAgain').textContent = '📚 חזרה לארכיון';
+  $('eAgain').onclick = () => go('archive');
+  show('end');
+}
+
+// ---------- players suggest questions (Claude writes the answers and adds them) ----------
+// Each question is one message under /t/shqs. A question added to the game carries src: [<message key>],
+// and window.QREVIEW (q-review.js) holds { <message key>: 'why it was not added' } for the ones that were not.
+const addedBy = {};
+for (const q of window.Q) for (const k of q.src || []) addedBy[k] = q;
+function renderMine() {
+  $('sMineH').hidden = !S.sub.length;
+  $('sMine').innerHTML = S.sub.slice().reverse().map((x) => {
+    const q = addedBy[x.k], no = (window.QREVIEW || {})[x.k];
+    const st = q ? '<span class="st" style="color:var(--good)">✔ נוספה למשחק</span>' : no ? '<span class="st" style="color:var(--bad)">✖ לא נוספה</span>' : '<span class="st">⏳ ממתינה ל-Claude</span>';
+    return `<div class="it"><span class="t">${esc(x.q)}${no ? '<small>' + esc(no) + '</small>' : q && q.q !== x.q ? '<small>במשחק: ' + esc(q.q) + '</small>' : ''}</span>${st}</div>`;
+  }).join('');
+}
+$('sFile').onchange = async (e) => {
+  let added = 0;
+  for (const f of e.target.files) {
+    if (f.size > 200000 || (!/\.(txt|csv)$/i.test(f.name) && !/^text\//.test(f.type))) { $('sFb').textContent = 'אפשר להעלות רק קובץ טקסט (.txt או .csv)'; continue; }
+    const lines = (await f.text()).split(/\r?\n/).map((l) => l.split(/[,\t]/)[0].replace(/^["'\s]+|["'\s]+$/g, '')).filter((l) => l.length >= 4);
+    $('sText').value = ($('sText').value.trim() ? $('sText').value.trim() + '\n' : '') + lines.join('\n');
+    added += lines.length;
+  }
+  if (added) $('sFb').textContent = 'נוספו ' + added + ' שאלות מהקובץ - בדקו ולחצו שליחה';
+  e.target.value = '';
+};
+$('sSend').onclick = async () => {
+  const qs = [...new Set($('sText').value.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length >= 4))];
+  if (!qs.length) { $('sFb').textContent = 'כתבו לפחות שאלה אחת'; return; }
+  if (qs.length > 30) { $('sFb').textContent = 'עד 30 שאלות בכל שליחה'; return; }
+  const by = $('sBy').value.trim().slice(0, 30);
+  $('sSend').disabled = true; $('sFb').textContent = 'שולחים...';
+  let ok = 0;
+  for (const q of qs) {
+    const k = await post('shqs', { q: q.slice(0, 200), by });
+    if (typeof k === 'string') { S.sub.push({ k, q: q.slice(0, 200), t: Date.now() }); ok++; }
+  }
+  save();
+  $('sSend').disabled = false;
+  if (ok) { $('sText').value = ''; toast('תודה! נשלחו ' + ok + ' שאלות'); }
+  $('sFb').textContent = ok === qs.length ? '' : 'חלק מהשאלות לא נשלחו - בדקו את החיבור ונסו שוב';
+  renderMine();
+};
 
 function renderHow() {
   $('rankList').innerHTML = TIERS.map((t, i) => {
