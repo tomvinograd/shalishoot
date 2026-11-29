@@ -94,6 +94,10 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
 .list button.it { width: 100%; margin: 0; border: 0; border-bottom: 1px solid #3a4325; border-radius: 0; background: none; text-align: right; font-weight: 600; padding: 10px 0; }
 .list .st { font-size: 13px; white-space: nowrap; }
 .duel { border-color: #c0392b; }
+.vchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.vchip { background: var(--card); border: 2px solid var(--line); border-radius: 99px; padding: 5px 11px; font-size: 14px; color: var(--dim); }
+.vchip b { color: var(--khaki); }
+.vchip.me { border-color: var(--gold); color: var(--text); }
 .vboard { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
 .vbx { flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 8px; text-align: center; min-width: 0; }
 .vbx.me { border-color: var(--gold); }
@@ -142,7 +146,7 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
   <div class="card daily" id="dailyCard"></div>
   <div class="card duel">
     <div style="font-size:18px;font-weight:800">⚔️ דו-קרב אונליין</div>
-    <div class="sub">אותן 7 שאלות, באותו זמן, נגד שחקן אחר</div>
+    <div class="sub">אותן 7 שאלות באותו זמן - אחד על אחד או חדר של עד 8</div>
     <button class="big" id="duelBtn">⚔️ לדו-קרב</button>
   </div>
   <button id="archBtn">📚 ארכיון המשחקים היומיים</button>
@@ -201,11 +205,12 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
 <section id="vsHome" class="screen" hidden>
   <div class="top"><button class="small" data-go="home">→ לבית</button><span class="pill" id="vhStats"></span></div>
   <h2>⚔️ דו-קרב אונליין</h2>
-  <p>שניכם מקבלים את אותן 7 שאלות בזמן אמת, 25 שניות לכל שאלה. תשובה נדירה = יותר נקודות. עניתם את אותה תשובה? כל אחד מקבל חצי.</p>
+  <p>כולם מקבלים את אותן 7 שאלות בזמן אמת, 25 שניות לכל שאלה. תשובה נדירה = יותר נקודות. כמה שחקנים ענו אותה תשובה? הנקודות מתחלקות ביניהם.</p>
   <input class="ans" id="vhName" maxlength="16" dir="auto" placeholder="השם שלכם במשחק">
   <p class="fb" id="vhMsg"></p>
   <button class="big" id="vhQuick">🎲 מצאו לי יריב</button>
-  <button id="vhInvite">👥 הזמינו חבר</button>
+  <button id="vhInvite">🤝 הזמינו חבר לדו-קרב</button>
+  <button id="vhGroup">👥 חדר קבוצתי (עד 8 שחקנים)</button>
   <div class="row"><input class="ans" id="vhCode" maxlength="5" dir="ltr" placeholder="קוד מחבר" style="text-align:center;text-transform:uppercase"><button id="vhJoin" style="margin:0">הצטרפות</button></div>
   <button id="vhBot">🤖 תרגול נגד הבוט</button>
 </section>
@@ -217,6 +222,8 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
   <div class="code" id="vwCode" hidden></div>
   <button class="big" id="vwShare" hidden>📤 שליחת הזמנה</button>
   <p class="note" id="vwHint"></p>
+  <div class="list" id="vwPlayers" hidden></div>
+  <button class="big" id="vwStart" hidden></button>
   <button id="vwBot" hidden>🤖 אין יריב? שחקו נגד הבוט</button>
 </section>
 
@@ -748,13 +755,14 @@ async function share(done, mode, day) {
   try { await navigator.clipboard.writeText(text); toast('התוצאה הועתקה'); } catch (e) { prompt('העתיקו:', text); }
 }
 
-// ---------- ⚔️ online duel ----------
-// A room is /t/shv-<code>: host {ty:'host', name, ids}, guest {ty:'join', name}, host {ty:'start', at, g, gname},
-// answers {ty:'ans', i, a, tier, pts} (with who: <uid> when a player marks a silent opponent as gone),
-// {ty:'next', code} = rematch invite. Question i starts at start.at, or REVEAL ms after both answers of i-1
-// (server times), so both phones run the same schedule. Quick match: waiting players post {ty:'wait', code, name}
-// to /t/shvlobby. The bot game runs the same engine with local messages.
-const VS = { SEC: 25, REVEAL: 6000, ABC: 'ACDEFHJKMNPRTUVWXY3479' };
+// ---------- ⚔️ online duel and 👥 group rooms ----------
+// A room is /t/shv-<code>. Host {ty:'host', name, ids, mode?:'group'}; players {ty:'join', name, pv, seen};
+// host {ty:'start', at, ids, g, gname} (1-on-1: starts on the first join) or {ty:'start', at, ids, players:[{u, n}]}
+// (group: the host presses start, 2-8 players). Answers {ty:'ans', i, a, tier, pts} (who: <uid> when a player marks a
+// silent one as gone), {ty:'next', code} = rematch invite. Question i starts at start.at, or REVEAL ms after the last
+// answer of i-1 (server times), so every phone runs the same schedule. The same answer from k players = points / k.
+// Quick match: waiting players post {ty:'wait', code, name} to /t/shvlobby. The bot game runs the same engine locally.
+const VS = { SEC: 25, REVEAL: 6000, MAX: 8, ABC: 'ACDEFHJKMNPRTUVWXY3479' };
 let V = null, vsQuickTok = 0;
 const rid = (n) => Array.from({ length: n }, () => VS.ABC[Math.floor(Math.random() * VS.ABC.length)]).join('');
 const vsName = () => (S.name || '').trim() || 'שחקן ' + (S.fb.u || 'xyz').slice(-3).toUpperCase();
@@ -770,7 +778,8 @@ function vsStop() {
 }
 function vsNew(kind, topic) {
   vsStop();
-  V = { kind, topic, msgs: new Map(), keys: [], off: 0, offSet: kind === 'bot', me: kind === 'bot' ? 'me' : S.fb.u, view: '', answered: {}, forced: {}, botAt: {}, over: false };
+  V = { kind, topic, code: topic.replace(/^shv-/, ''), msgs: new Map(), keys: [], off: 0, offSet: kind === 'bot', me: kind === 'bot' ? 'me' : S.fb.u,
+    view: '', answered: {}, forced: {}, botAt: {}, over: false, players: [], names: {} };
   V.iv = setInterval(vsTick, 200);
   if (kind !== 'bot') vsListen(V);
   return V;
@@ -823,6 +832,7 @@ async function vsSend(o) {
   return false;
 }
 const vsNow = () => Date.now() + (V ? V.off : 0);
+const nm16 = (x) => String(x || '').slice(0, 16);
 function vsState() {
   const L = V.keys.map((k) => V.msgs.get(k));
   const host = L.find((m) => m.ty === 'host');
@@ -834,67 +844,114 @@ function vsState() {
     ans[m.i] = ans[m.i] || {};
     if (!ans[m.i][who]) ans[m.i][who] = m;   // the first answer of each player counts
   }
-  return { L, host, start, ans };
+  const joins = [], seenU = new Set(host ? [host.u] : []);
+  for (const m of L) if (m.ty === 'join' && !seenU.has(m.u)) { seenU.add(m.u); joins.push(m); }
+  return { L, host, start, ans, joins };
 }
+const isGroup = () => !!(V && V.st && V.st.host && V.st.host.mode === 'group');
 function vsTick() {
   if (!V || V.dead) return;
   const st = V.st = vsState(), { host, start, ans } = st;
   if (!host) return;
   if (!start) {
-    if (V.me === host.u && V.offSet && !V.starting) {   // the host starts the game when a player joins
-      const j = st.L.find((m) => m.ty === 'join' && m.u !== host.u);
-      if (j) {
-        V.starting = true;
-        const st0 = { ty: 'start', at: vsNow() + 3000, g: j.u, gname: String(j.name || '').slice(0, 16) };
-        if (j.pv === 2) st0.ids = freshPick(PER_GAME, seenFromDuel(j.seen));   // new to both players (older guests use host.ids)
-        vsSend(st0);
-      }
+    if (host.mode === 'group') return vsLobby(st);
+    if (V.me === host.u && V.offSet && !V.starting && st.joins.length) {   // 1-on-1: start when a player joins
+      const j = st.joins[0];
+      V.starting = true;
+      const st0 = { ty: 'start', at: vsNow() + 3000, g: j.u, gname: nm16(j.name) };
+      if (j.pv >= 2) st0.ids = freshPick(PER_GAME, seenFromDuel(j.seen));   // new to both players (older guests use host.ids)
+      vsSend(st0);
     }
     return;
   }
-  if (V.me !== host.u && start.g !== V.me) { if (V.onFull) { const f = V.onFull; V.onFull = null; f(); } return; }
+  // who plays
+  if (Array.isArray(start.players) && start.players.length) {
+    V.players = start.players.slice(0, VS.MAX).map((p) => String(p && p.u || '')).filter(Boolean);
+    V.names = Object.fromEntries(start.players.slice(0, VS.MAX).map((p) => [String(p && p.u || ''), nm16(p && p.n)]));
+  } else {
+    V.players = [host.u, start.g];
+    V.names = { [host.u]: nm16(host.name), [start.g]: nm16(start.gname) };
+  }
+  if (!V.players.includes(V.me)) { if (V.onFull) { const f = V.onFull; V.onFull = null; f(); } else if (!V.over) { V.over = true; vsMsg('המשחק בחדר הזה כבר התחיל'); } return; }
   if (V.onStart) { const f = V.onStart; V.onStart = null; f(); }
   if (V.lobbyT) { clearInterval(V.lobbyT); V.lobbyT = 0; }
   V.ids = (Array.isArray(start.ids) && start.ids.length ? start.ids : Array.isArray(host.ids) ? host.ids : []).slice(0, PER_GAME);
-  V.opp = V.me === host.u ? start.g : host.u;
-  V.names = { [host.u]: String(host.name || '').slice(0, 16), [start.g]: String(start.gname || '').slice(0, 16) };
+  V.opps = V.players.filter((u) => u !== V.me);
   if (V.over) return vsEnd();
-  const now = vsNow();
-  let i = 0, at = +start.at || 0, gone = 0;
-  while (i < V.ids.length && ans[i] && ans[i][V.me] && ans[i][V.opp]) {
-    const om = ans[i][V.opp];
-    gone = om.left && om.u !== V.opp ? gone + 1 : 0;
-    at = Math.max(ans[i][V.me].t, om.t) + VS.REVEAL;
+  const now = vsNow(), n = V.ids.length;
+  let i = 0, at = +start.at || 0;
+  const gone = Object.fromEntries(V.players.map((u) => [u, 0]));   // questions in a row a player was marked as gone
+  while (i < n && ans[i] && V.players.every((u) => ans[i][u])) {
+    for (const u of V.players) { const m = ans[i][u]; gone[u] = m.left && m.u !== u ? gone[u] + 1 : 0; }
+    at = Math.max(...V.players.map((u) => ans[i][u].t)) + VS.REVEAL;
     i++;
   }
-  if (gone >= 2) return vsEnd(true);
-  if (i >= V.ids.length && now >= at) return vsEnd();
+  V.gone = gone;
+  if (V.opps.every((u) => gone[u] >= 2)) return vsEnd(true);   // everyone else left
+  if (i >= n && now >= at) return vsEnd();
   if (now < at) return i > 0 ? vsShowRev(i - 1, at) : vsShowCount(at);
   vsShowQ(i, at);
   const dl = at + VS.SEC * 1000;
   if (!(ans[i] && ans[i][V.me]) && now > dl + 300 && !V.answered[i]) vsAnswer(i, null, true);
-  if (V.kind === 'bot') vsBot(i, at, ans);
-  else if (!(ans[i] && ans[i][V.opp]) && now > dl + 8000 && !V.forced[i]) {   // the opponent went silent
-    V.forced[i] = 1;
-    vsSend({ ty: 'ans', i, who: V.opp, a: null, pts: 0, tier: -1, left: 1 });
+  if (V.kind === 'bot') return vsBot(i, at, ans);
+  for (const u of V.opps) {   // players who went silent: gone ones at once, others 8 s after the time is up
+    if ((ans[i] && ans[i][u]) || V.forced[i + ':' + u]) continue;
+    if (gone[u] >= 2 || now > dl + 8000) { V.forced[i + ':' + u] = 1; vsSend({ ty: 'ans', i, who: u, a: null, pts: 0, tier: -1, left: 1 }); }
   }
 }
-function vsPts(j, uid) {
-  const a = V.st.ans[j] || {}, m = a[uid], o = a[uid === V.me ? V.opp : V.me];
-  if (!m || !o || !m.a) return 0;
+function vsPts(j, uid) {   // points of uid in question j; an answer shared by k players gives each 1/k
+  const a = V.st.ans[j] || {}, m = a[uid];
+  if (!m || !m.a || !V.players.every((u) => a[u])) return 0;
   const p = Math.max(0, Math.min(100, Math.round(+m.pts || 0)));
-  return o.a && o.a === m.a ? Math.round(p / 2) : p;
+  const k = V.players.filter((u) => a[u].a === m.a).length;
+  return Math.round(p / Math.max(1, k));
 }
-const vsScore = (uid, upto) => { let n = 0; for (let j = 0; j < upto; j++) n += vsPts(j, uid); return n; };
+const vsScore = (uid, upto) => { let s = 0; for (let j = 0; j < upto; j++) s += vsPts(j, uid); return s; };
 const vsTier = (m) => (m && m.a && Number.isInteger(m.tier) && TIERS[m.tier] ? m.tier : -1);
-function vsBoard(id, upto) {
-  const box = (uid, me) => `<div class="vbx ${me ? 'me' : ''}"><div class="nm">${esc(V.names[uid] || '')}${me ? ' (אתם)' : ''}</div><div class="sc">${vsScore(uid, upto)}</div></div>`;
-  $(id).innerHTML = box(V.me, true) + '<div class="vs">⚔️</div>' + box(V.opp, false);
+const MEDAL = ['🥇', '🥈', '🥉'];
+function vsRanked(upto) {   // [{ u, s, place }] best first; equal scores share a place
+  const r = V.players.map((u) => ({ u, s: vsScore(u, upto) })).sort((a, b) => b.s - a.s);
+  r.forEach((x, k) => { x.place = k && x.s === r[k - 1].s ? r[k - 1].place : k + 1; });
+  return r;
 }
+function vsBoard(id, upto) {
+  if (V.players.length === 2) {
+    const opp = V.opps[0];
+    const box = (uid, me) => `<div class="vbx ${me ? 'me' : ''}"><div class="nm">${esc(V.names[uid] || '')}${me ? ' (אתם)' : ''}</div><div class="sc">${vsScore(uid, upto)}</div></div>`;
+    $(id).className = 'vboard';
+    $(id).innerHTML = box(V.me, true) + '<div class="vs">⚔️</div>' + box(opp, false);
+    return;
+  }
+  $(id).className = 'vchips';
+  $(id).innerHTML = vsRanked(upto).map((x) => `<span class="vchip ${x.u === V.me ? 'me' : ''}">${upto ? MEDAL[x.place - 1] || x.place + '.' : ''} ${esc(V.names[x.u] || '')} <b>${x.s}</b></span>`).join('');
+}
+function vsLobby(st) {   // a group room before the start: who is in, the host's start button
+  const lobby = [st.host].concat(st.joins).slice(0, VS.MAX), inIt = lobby.some((m) => m.u === V.me), host = st.host.u === V.me;
+  const sig = lobby.map((m) => m.u).join() + inIt + host;
+  if (V.view === 'lobby' && V.lobbySig === sig) return;
+  V.view = 'lobby'; V.lobbySig = sig;
+  if (!inIt && st.joins.some((m) => m.u === V.me)) { V.over = true; vsMsg('החדר מלא (' + VS.MAX + ' שחקנים)'); return; }
+  showWait('👥 חדר קבוצתי', host ? 'שלחו את הקישור או את הקוד לכל מי שמשחק. כשכולם בפנים - התחילו.' : 'אתם בחדר! ממתינים שהמארח/ת יתחיל/תתחיל את המשחק.', V.code);
+  $('vwPlayers').hidden = false;
+  $('vwPlayers').innerHTML = `<div class="it"><span class="t"><b>בחדר: ${lobby.length}/${VS.MAX}</b></span></div>` +
+    lobby.map((m, k) => `<div class="it"><span class="t">${k ? '🎮' : '👑'} ${esc(nm16(m.name))}${m.u === V.me ? ' (אתם)' : ''}</span></div>`).join('');
+  $('vwStart').hidden = !host;
+  $('vwStart').disabled = lobby.length < 2;
+  $('vwStart').textContent = lobby.length < 2 ? 'ממתינים לשחקן נוסף...' : '▶ התחלת המשחק (' + lobby.length + ' שחקנים)';
+}
+$('vwStart').onclick = () => {
+  if (!V || !V.st || V.starting || !V.st.host || V.st.host.u !== V.me) return;
+  const lobby = [V.st.host].concat(V.st.joins).slice(0, VS.MAX);
+  if (lobby.length < 2) return;
+  const seen = {};   // questions new to everyone in the room
+  for (const m of V.st.joins.slice(0, VS.MAX - 1)) for (const [id, t] of Object.entries(seenFromDuel(m.seen))) seen[id] = Math.max(seen[id] || 0, t);
+  V.starting = true; $('vwStart').disabled = true;
+  vsSend({ ty: 'start', at: vsNow() + 3500, ids: freshPick(PER_GAME, seen), players: lobby.map((m) => ({ u: m.u, n: nm16(m.name) })) });
+};
 function vsShowCount(at) {
   if (V.view !== 'c') {
     V.view = 'c';
-    showWait('⚔️ ' + V.names[V.me] + ' נגד ' + V.names[V.opp], '', '');
+    showWait(V.players.length === 2 ? '⚔️ ' + V.names[V.me] + ' נגד ' + V.names[V.opps[0]] : '👥 ' + V.players.length + ' שחקנים: ' + V.players.map((u) => V.names[u]).join(', '), '', '');
   }
   $('vwText').textContent = 'מתחילים בעוד ' + Math.max(1, Math.ceil((at - vsNow()) / 1000)) + '...';
 }
@@ -913,11 +970,20 @@ function vsShowQ(i, at) {
   const left = Math.max(0, dl - now);
   $('vqTimer').firstElementChild.style.width = (left / (VS.SEC * 1000)) * 100 + '%';
   $('vqTimer').classList.toggle('low', left < 6000);
-  const a = V.st.ans[i] || {}, on = V.names[V.opp];
-  $('vqOpp').textContent = a[V.opp] ? '✔ ' + on + ' כבר ענה/תה' : '⏳ ' + on + ' חושב/ת...';
+  const a = V.st.ans[i] || {};
+  let wait;
+  if (V.opps.length === 1) {
+    const on = V.names[V.opps[0]];
+    $('vqOpp').textContent = a[V.opps[0]] ? '✔ ' + on + ' כבר ענה/תה' : '⏳ ' + on + ' חושב/ת...';
+    wait = on;
+  } else {
+    const done = V.players.filter((u) => a[u]).length, think = V.opps.filter((u) => !a[u]).map((u) => V.names[u]);
+    $('vqOpp').textContent = '✔ ענו ' + done + '/' + V.players.length + (think.length ? ' · ⏳ ' + think.join(', ') : '');
+    wait = 'שאר השחקנים';
+  }
   if (a[V.me]) {
     $('vqIn').disabled = true; $('vqGo').disabled = true; $('vqFb').style.color = 'var(--dim)';
-    $('vqFb').textContent = a[V.me].a ? 'עניתם: ' + a[V.me].a + ' · ממתינים ל' + on : 'הזמן נגמר · ממתינים ל' + on;
+    $('vqFb').textContent = a[V.me].a ? 'עניתם: ' + a[V.me].a + ' · ממתינים ל' + wait : 'הזמן נגמר · ממתינים ל' + wait;
   }
 }
 $('vqIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vqGo').click(); } });
@@ -972,12 +1038,16 @@ function vsShowRev(i, at) {
     const q = QS[V.ids[i]], a = V.st.ans[i];
     vsBoard('vrBoard', i + 1);
     $('vrQ').textContent = 'שאלה ' + (i + 1) + ': ' + (q ? q.q : '');
-    const row = (uid) => {
-      const m = a[uid], t = vsTier(m);
-      return `<div class="it">${badge(t)}<span class="t">${esc(V.names[uid])}<small>${m.a ? esc(m.a) + ' · ' + TIERS[t].n : m.left ? 'התנתק/ה' : m.to ? 'נגמר הזמן' : 'בלי תשובה'}</small></span><span class="p">+${vsPts(i, uid)}</span></div>`;
-    };
-    $('vrList').innerHTML = row(V.me) + row(V.opp);
-    $('vrSame').hidden = !(a[V.me].a && a[V.me].a === a[V.opp].a);
+    const order = [V.me].concat(V.opps.slice().sort((x, y) => vsPts(i, y) - vsPts(i, x)));
+    let shared = false;
+    $('vrList').innerHTML = order.map((uid) => {
+      const m = a[uid], t = vsTier(m), k = m.a ? V.players.filter((u) => a[u].a === m.a).length : 0;
+      if (k > 1) shared = true;
+      const what = m.a ? esc(m.a) + ' · ' + TIERS[t].n + (k > 1 ? ' · 🤝 ' + (k === 2 ? 'חצי' : '1/' + k) : '') : m.left ? 'התנתק/ה' : m.to ? 'נגמר הזמן' : 'בלי תשובה';
+      return `<div class="it">${badge(t)}<span class="t">${esc(V.names[uid])}${uid === V.me ? ' (אתם)' : ''}<small>${what}</small></span><span class="p">+${vsPts(i, uid)}</span></div>`;
+    }).join('');
+    $('vrSame').hidden = !shared;
+    $('vrSame').textContent = V.players.length === 2 ? '🤝 אותה תשובה! חצי נקודות לכל אחד' : '🤝 תשובה משותפת - הנקודות מתחלקות בין מי שענה אותה';
     show('vsRev');
   }
   const n = Math.max(1, Math.ceil((at - vsNow()) / 1000));
@@ -986,18 +1056,22 @@ function vsShowRev(i, at) {
 function vsEnd(left) {
   if (!V.over) {
     V.over = true;
-    const n = V.ids.length, me = vsScore(V.me, n), op = vsScore(V.opp, n);
-    const res = left || me > op ? 'w' : me < op ? 'l' : 'd';
+    const n = V.ids.length, rk = vsRanked(n), mine = rk.find((x) => x.u === V.me), firsts = rk.filter((x) => x.place === 1).length;
+    const res = left || (mine.place === 1 && firsts === 1) ? 'w' : mine.place === 1 ? 'd' : 'l';
     S.vs[res]++; save();
-    $('veTitle').textContent = left ? '🏆 ' + V.names[V.opp] + ' התנתק/ה - ניצחתם!' : res === 'w' ? '🏆 ניצחתם!' : res === 'l' ? '😅 הפסדתם הפעם' : '🤝 תיקו!';
+    const two = V.players.length === 2;
+    $('veTitle').textContent = left ? '🏆 ' + (two ? V.names[V.opps[0]] + ' התנתק/ה' : 'כל השאר התנתקו') + ' - ניצחתם!'
+      : res === 'w' ? '🏆 ניצחתם!' : res === 'd' ? '🤝 תיקו' + (two ? '!' : ' במקום הראשון!')
+        : two ? '😅 הפסדתם הפעם' : (MEDAL[mine.place - 1] || '🎖️') + ' מקום ' + mine.place + ' מתוך ' + V.players.length;
     vsBoard('veBoard', n);
     $('veList').innerHTML = V.ids.map((id, j) => {
-      const a = V.st.ans[j] || {}, mm = a[V.me], om = a[V.opp];
-      if (!mm || !om) return '';
-      return `<div class="it">${badge(vsTier(mm))}<span class="t">${esc(mm.a || '—')} · ${esc(om.a || '—')}<small>${esc(QS[id] ? QS[id].q : '')}</small></span><span class="p">${vsPts(j, V.me)}:${vsPts(j, V.opp)}</span></div>`;
+      const a = V.st.ans[j] || {}, mm = a[V.me];
+      if (!mm || !V.players.every((u) => a[u])) return '';
+      const others = V.opps.map((u) => (a[u].a || '—')).join(' · ');
+      return `<div class="it">${badge(vsTier(mm))}<span class="t">${esc(mm.a || '—')}<small>${esc(QS[id] ? QS[id].q : '')}${two ? '' : ' · אחרים: ' + esc(others)}</small></span><span class="p">${two ? vsPts(j, V.me) + ':' + vsPts(j, V.opps[0]) : '+' + vsPts(j, V.me)}</span></div>`;
     }).join('');
     $('veInvite').hidden = true;
-    $('veAgain').textContent = V.kind === 'bot' ? '🤖 עוד משחק נגד הבוט' : '⚔️ משחק חוזר';
+    $('veAgain').textContent = V.kind === 'bot' ? '🤖 עוד משחק נגד הבוט' : two && !isGroup() ? '⚔️ משחק חוזר' : '👥 משחק חוזר לכל החדר';
     show('vsEnd');
     if (typeof showUpd === 'function') setTimeout(showUpd, 1500);
   }
@@ -1005,7 +1079,7 @@ function vsEnd(left) {
   if (nx && !V.nxShown) {
     V.nxShown = nx.code;
     $('veInvite').hidden = false;
-    $('veInvite').textContent = '⚔️ ' + V.names[V.opp] + ' מזמין/ה למשחק חוזר - הצטרפו!';
+    $('veInvite').textContent = '⚔️ ' + (V.names[nx.u] || 'שחקן') + ' מזמין/ה למשחק חוזר - הצטרפו!';
   }
 }
 $('veInvite').onclick = () => { if (V && V.nxShown) vsJoinFlow(V.nxShown); };
@@ -1013,25 +1087,25 @@ $('veAgain').onclick = async () => {
   if (!V) return;
   if (V.kind === 'bot') return vsBotGame();
   if (V.nxShown) return vsJoinFlow(V.nxShown);
-  const oldTopic = V.topic, opp = V.names[V.opp];
-  const code = await vsHost();
+  const oldTopic = V.topic, group = isGroup() || V.players.length > 2, opp = V.names[V.opps[0]];
+  const code = await vsHost(group);
   if (!code) return;
   post(oldTopic, { ty: 'next', code });
-  showWait('⚔️ משחק חוזר', 'ממתינים ש' + opp + ' יצטרף/תצטרף...', code);
+  if (!group) showWait('⚔️ משחק חוזר', 'ממתינים ש' + opp + ' יצטרף/תצטרף...', code);
 };
 $('veHome').onclick = () => { vsStop(); go('home'); };
-$('vqQuit').onclick = () => { if (confirm('לפרוש מהדו-קרב?')) { vsStop(); go('vsHome'); } };
+$('vqQuit').onclick = () => { if (confirm('לפרוש מהמשחק?')) { vsStop(); go('vsHome'); } };
 
 function showWait(title, text, code) {
   $('vwTitle').textContent = title; $('vwText').textContent = text;
   $('vwCode').hidden = !code; $('vwCode').textContent = code || '';
-  $('vwShare').hidden = !code; $('vwHint').textContent = code ? 'החבר פותח את הקישור, או מקליד את הקוד בדו-קרב ← "קוד מחבר"' : '';
-  $('vwBot').hidden = true;
+  $('vwShare').hidden = !code; $('vwHint').textContent = code ? 'פותחים את הקישור, או מקלידים את הקוד בדו-קרב ← "קוד מחבר"' : '';
+  $('vwBot').hidden = true; $('vwPlayers').hidden = true; $('vwStart').hidden = true;
   show('vsWait');
 }
 const vsLink = (code) => location.origin + location.pathname + '#vs=' + code;
 $('vwShare').onclick = async () => {
-  const code = $('vwCode').textContent, text = '⚔️ בואו לדו-קרב בשלישות! קוד: ' + code + '\n' + vsLink(code);
+  const code = $('vwCode').textContent, text = (isGroup() ? '👥 בואו לשחק איתנו בשלישות! קוד החדר: ' : '⚔️ בואו לדו-קרב בשלישות! קוד: ') + code + '\n' + vsLink(code);
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('ההזמנה הועתקה'); } catch (e) { prompt('העתיקו:', text); }
 };
@@ -1039,28 +1113,30 @@ $('vwBack').onclick = () => { vsQuickTok++; vsStop(); go('vsHome'); };
 $('vwBot').onclick = () => { vsQuickTok++; vsBotGame(); };
 function vsMsg(t) { vsStop(); go('vsHome'); $('vhMsg').textContent = t; }
 
-async function vsHost() {
+async function vsHost(group) {
   try { await fbTok(); } catch (e) { vsMsg('אין חיבור לאינטרנט'); return null; }
   const code = rid(5);
   vsNew('online', 'shv-' + code);
-  V.code = code;
-  vsSend({ ty: 'host', name: vsName(), ids: pickIds() });
+  const h = { ty: 'host', name: vsName(), ids: pickIds() };
+  if (group) h.mode = 'group';
+  vsSend(h);
   return code;
 }
-function vsJoin(code) {   // resolves true when this player is in the game, false if the room is missing or full
+function vsJoin(code) {   // resolves true when this player is in (a game, or a group room's lobby), false if missing or full
   return new Promise(async (res) => {
     try { await fbTok(); } catch (e) { return res(false); }
     vsNew('online', 'shv-' + code);
     const v0 = V, t0 = Date.now();
-    let sent = false, done = false;
+    let sent = false, done = false, chk = 0;
     const end = (ok) => { if (done) return; done = true; clearInterval(chk); res(ok); };
     v0.onFull = () => end(false);
     v0.onStart = () => end(true);
-    const chk = setInterval(() => {
+    chk = setInterval(() => {
       if (v0 !== V || v0.dead) return end(false);
       const st = vsState();
       if (st.host && st.host.u === v0.me) return end(false);
-      if (st.host && !sent && !st.start) { sent = true; vsSend({ ty: 'join', name: vsName(), pv: 2, seen: seenForDuel() }); }
+      if (st.host && !sent && !st.start) { sent = true; vsSend({ ty: 'join', name: vsName(), pv: 3, seen: seenForDuel() }); }
+      if (sent && st.host && st.host.mode === 'group' && !st.start && st.joins.some((m) => m.u === v0.me)) return end(true);   // in the lobby
       if (Date.now() - t0 > 8000 && !st.start) end(false);
     }, 200);
   });
@@ -1088,11 +1164,11 @@ async function vsQuick() {
     if (tok !== vsQuickTok) return;
     if (tried.has(w.code)) continue;
     tried.add(w.code);
-    showWait('🎲 מחפשים יריב...', 'מנסים להצטרף ל' + String(w.name || '').slice(0, 16), '');
+    showWait('🎲 מחפשים יריב...', 'מנסים להצטרף ל' + nm16(w.name), '');
     if (await vsJoin(w.code)) return;
   }
   if (tok !== vsQuickTok) return;
-  const code = await vsHost();
+  const code = await vsHost(false);
   if (!code) return;
   const postWait = () => post('shvlobby', { ty: 'wait', code, name: vsName() });
   postWait();
@@ -1112,7 +1188,8 @@ function renderVsHome() {
 }
 $('vhName').oninput = () => { S.name = $('vhName').value.trim().slice(0, 16); save(); };
 $('vhQuick').onclick = () => { $('vhMsg').textContent = ''; vsQuick(); };
-$('vhInvite').onclick = async () => { $('vhMsg').textContent = ''; vsQuickTok++; const code = await vsHost(); if (code) showWait('👥 הזמינו חבר', 'שלחו לחבר את הקישור או את הקוד:', code); };
+$('vhInvite').onclick = async () => { $('vhMsg').textContent = ''; vsQuickTok++; const code = await vsHost(false); if (code) showWait('👥 הזמינו חבר', 'שלחו לחבר את הקישור או את הקוד:', code); };
+$('vhGroup').onclick = async () => { $('vhMsg').textContent = ''; vsQuickTok++; await vsHost(true); };
 $('vhJoin').onclick = () => { const c = $('vhCode').value.trim().toUpperCase(); if (/^[A-Z0-9]{5}$/.test(c)) vsJoinFlow(c); else $('vhMsg').textContent = 'הקוד הוא 5 תווים'; };
 $('vhBot').onclick = () => { $('vhMsg').textContent = ''; vsBotGame(); };
 $('duelBtn').onclick = () => go('vsHome');
@@ -1443,7 +1520,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 8;
+const APP_V = 9;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
