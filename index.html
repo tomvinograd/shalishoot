@@ -1773,7 +1773,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 16;
+const APP_V = 17;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
