@@ -169,6 +169,20 @@ body.haredi .daily { border-color: #5b8bd9; }
 .gon.zero { color: var(--dim); } .gon.zero i { background: #6d7158; animation: none; }
 @keyframes gonp { 70% { box-shadow: 0 0 0 7px rgba(123, 211, 90, 0); } 100% { box-shadow: 0 0 0 0 rgba(123, 211, 90, 0); } }
 .siteon { text-align: center; margin: -4px 0 8px; } .siteon .gon { margin: 0; }
+.chatbtn { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 20; width: 58px; height: 58px; margin: 0; padding: 0; border-radius: 50%;
+  font-size: 26px; background: linear-gradient(160deg, #4f5d2b, #2c3617); border: 2px solid var(--gold); box-shadow: 0 4px 0 #0e1207, 0 6px 16px #000a; }
+.chatbtn b { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 99px; background: #d9452b; color: #fff; font-size: 13px; line-height: 22px; }
+.chatp { position: fixed; inset: auto 0 0 0; z-index: 30; max-width: 560px; margin: 0 auto; height: min(78vh, 620px); display: flex; flex-direction: column;
+  background: var(--bg); border: 2px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -10px 40px #000c; padding-bottom: env(safe-area-inset-bottom); }
+.chath { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 2px solid var(--line); background: var(--card); border-radius: 16px 16px 0 0; }
+.chath b { flex: 1; color: var(--khaki); font-size: 17px; }
+.chatl { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.cm { max-width: 85%; align-self: flex-start; background: var(--card2); border-radius: 4px 14px 14px 14px; padding: 6px 10px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.cm.me { align-self: flex-end; background: #4a5a26; border-radius: 14px 4px 14px 14px; }
+.cm .cn { display: flex; gap: 8px; align-items: baseline; font-size: 12px; color: var(--gold); font-weight: 800; }
+.cm .cn small { color: var(--dim); font-weight: 400; } .cm .cn button { width: auto; margin: 0 0 0 auto; padding: 0 4px; border: 0; background: none; color: var(--dim); font-size: 12px; }
+.chatf { display: flex; gap: 8px; padding: 8px 10px; border-top: 2px solid var(--line); }
+.chatf input { flex: 1; margin: 0; } .chatf button { width: auto; margin: 0; }
 .gsec { display: flex; align-items: center; gap: 10px; margin: 20px 2px 6px; color: var(--gold); font-weight: 900; font-size: 15px; letter-spacing: 3px; }
 .gsec::before, .gsec::after { content: ''; flex: 1; height: 8px; border-radius: 2px; opacity: .55;
   background: repeating-linear-gradient(-45deg, var(--gold) 0 8px, #1b2010 8px 16px); }
@@ -229,6 +243,14 @@ body.haredi .daily { border-color: #5b8bd9; }
   <p id="installHelp" hidden></p>
   <div style="text-align:center"><button class="link" data-go="admin" id="adminLink">🔐 כניסת מנהלים</button></div>
 </section>
+
+<button class="chatbtn" id="chatBtn" title="צ'אט" hidden>💬<b id="chatN" hidden></b></button>
+<div class="chatp" id="chatP" hidden>
+  <div class="chath"><b id="chatT">💬 הצ'אט של שלישות</b><button class="small" id="chatX">✕</button></div>
+  <div class="chatl" id="chatL"></div>
+  <p class="note" id="chatNote" style="margin:0 12px 4px;text-align:right"></p>
+  <div class="chatf"><input class="ans" id="chatIn" maxlength="200" dir="auto" autocomplete="off" placeholder="כתבו הודעה..." enterkeyhint="send"><button class="big" id="chatGo">שלח</button></div>
+</div>
 
 <section id="ext" class="screen xscreen" hidden>
   <div class="xbar"><button class="small" id="xBack">→ משחקים</button><b id="xTitle"></b><button class="small" id="xOut" title="פתיחה בחלון מלא">↗</button></div>
@@ -1013,6 +1035,102 @@ function renderHub() {
   $('gQuizSub').textContent = '7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.' + (q ? ' · היום: ' + q.score + ' נק׳ ✔' : '');
 }
 $('gQuiz').onclick = () => go('home');
+// ---------- chat ----------
+// One room per mode: /t/shchat (Haredi mode /t/shchath). Messages { ty: 'msg', n: name, x: text (200 max) }; an admin
+// hides one for everyone with { ty: 'hide', k: <message key> } (the phones trust a hide only from an admin's name - a
+// light lock, like the admin login). A player can mute someone on their own phone (S.mute). The button shows unread.
+if (!Array.isArray(S.mute)) S.mute = [];
+const CHAT = { msgs: new Map(), keys: [], es: null, poll: 0, lastSend: 0, topic: '' };
+const chatTopic = () => (isH() ? 'shchath' : 'shchat');
+function chatTake(k, m) {
+  if (!m || typeof m.m !== 'string' || CHAT.msgs.has(k)) return;
+  let o; try { o = JSON.parse(m.m); } catch (e) { return; }
+  if (!o || typeof o !== 'object') return;
+  o.u = m.u; o.t = +m.t || 0; o.k = k;
+  CHAT.msgs.set(k, o); CHAT.keys.push(k);
+}
+async function chatLoad() {
+  if (CHAT.topic !== chatTopic()) { CHAT.msgs.clear(); CHAT.keys = []; CHAT.topic = chatTopic(); if (CHAT.es) { CHAT.es.close(); CHAT.es = null; } }
+  try {
+    await fbTok();
+    const r = await fbCall('/t/' + CHAT.topic + '.json?orderBy=%22%24key%22&limitToLast=120');
+    if (!r.ok) return false;
+    const j = (await r.json()) || {};
+    Object.keys(j).sort().forEach((k) => chatTake(k, j[k]));
+    CHAT.keys.sort();
+    return true;
+  } catch (e) { return false; }
+}
+function chatList() {
+  const hidden = new Set(), out = [];
+  for (const k of CHAT.keys) { const o = CHAT.msgs.get(k); if (o.ty === 'hide' && ADMIN_NAMES.has(String(o.n || '').toLowerCase())) hidden.add(o.k2); }
+  for (const k of CHAT.keys) { const o = CHAT.msgs.get(k); if (o.ty === 'msg' && typeof o.x === 'string' && o.x.trim() && !hidden.has(k) && !S.mute.includes(o.u)) out.push(o); }
+  return out.slice(-80);
+}
+function chatUnread() {
+  const seen = (S.chatSeen || {})[chatTopic()] || 0, n = chatList().filter((o) => o.t > seen && o.u !== S.fb.u).length;
+  $('chatN').hidden = !n || !$('chatP').hidden; $('chatN').textContent = n > 9 ? '9+' : n;
+}
+function chatRender(stick) {
+  const L = $('chatL'), atEnd = stick || L.scrollHeight - L.scrollTop - L.clientHeight < 60, admin = isAdmin();
+  const tm = (t) => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const list = chatList();
+  L.innerHTML = list.map((o) => `<div class="cm ${o.u === S.fb.u ? 'me' : ''}"><div class="cn">${esc(String(o.n || 'שחקן').slice(0, 16))}<small>${tm(o.t)}</small>` +
+    (o.u !== S.fb.u ? `<button data-mute="${esc(o.u)}" title="השתקה">🔇</button>` : '') + (admin ? `<button data-hide="${esc(o.k)}" title="הסתרה לכולם">🗑️</button>` : '') +
+    `</div>${esc(o.x.slice(0, 200))}</div>`).join('') || '<p class="note">עוד אין הודעות - כתבו ראשונים! 👋</p>';
+  if (atEnd) L.scrollTop = L.scrollHeight;
+  $('chatT').textContent = isH() ? "💬 הצ'אט של מוד חרדים" : "💬 הצ'אט של שלישות";
+  $('chatNote').textContent = S.name ? '' : 'כדי לכתוב צריך שם - בוחרים אותו בכניסה הראשונה';
+  if (!$('chatP').hidden && list.length) { S.chatSeen = S.chatSeen || {}; S.chatSeen[chatTopic()] = Math.max(...list.map((o) => o.t)); save(); }
+  chatUnread();
+}
+function chatStream() {
+  if (CHAT.es || !window.EventSource || window.SHAL_FETCH) return;
+  fbTok().then((tok) => {
+    if ($('chatP').hidden) return;
+    const es = CHAT.es = new EventSource(FB.db + '/t/' + CHAT.topic + '.json?auth=' + encodeURIComponent(tok) + '&orderBy=%22%24key%22&limitToLast=1');
+    const on = (e) => {
+      try {
+        const d = JSON.parse(e.data);
+        if (!d || !d.data) return;
+        if (d.path === '/') Object.keys(d.data).forEach((k) => chatTake(k, d.data[k])); else chatTake(d.path.slice(1).split('/')[0], d.data);
+        CHAT.keys.sort(); chatRender(false);
+      } catch (x) { /* skip */ }
+    };
+    es.addEventListener('put', on); es.addEventListener('patch', on);
+    es.onerror = () => { es.close(); if (CHAT.es === es) CHAT.es = null; };
+  }).catch(() => {});
+}
+async function chatOpen() {
+  $('chatP').hidden = false; $('chatN').hidden = true;
+  $('chatL').innerHTML = '<p class="note">טוענים...</p>';
+  await chatLoad(); chatRender(true); chatStream();
+  clearInterval(CHAT.poll);
+  CHAT.poll = setInterval(async () => { if ($('chatP').hidden) return; if (await chatLoad()) chatRender(false); }, window.SHAL_FETCH ? 1500 : 8000);
+}
+function chatClose() { $('chatP').hidden = true; clearInterval(CHAT.poll); if (CHAT.es) { CHAT.es.close(); CHAT.es = null; } chatUnread(); }
+async function chatSend() {
+  const x = $('chatIn').value.replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!x) return;
+  if (!S.name) return toast('קודם בוחרים שם');
+  if (Date.now() - CHAT.lastSend < 3000) return toast('רגע, לאט לאט 🙂');
+  CHAT.lastSend = Date.now(); $('chatIn').value = '';
+  const k = await post(chatTopic(), { ty: 'msg', n: S.name, x });
+  if (!k) { toast('ההודעה לא נשלחה - בדקו את האינטרנט'); $('chatIn').value = x; return; }
+  if (typeof k === 'string') chatTake(k, { u: S.fb.u, t: Date.now(), m: JSON.stringify({ ty: 'msg', n: S.name, x }) });
+  CHAT.keys.sort(); chatRender(true);
+}
+$('chatBtn').onclick = () => ($('chatP').hidden ? chatOpen() : chatClose());
+$('chatX').onclick = chatClose;
+$('chatGo').onclick = chatSend;
+$('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); chatSend(); } });
+$('chatL').addEventListener('click', (e) => {
+  const m = e.target.closest('[data-mute]'), h = e.target.closest('[data-hide]');
+  if (m && confirm('להשתיק את השחקן הזה? ההודעות שלו לא יוצגו אצלכם.')) { S.mute.push(m.dataset.mute); save(); chatRender(false); }
+  if (h && isAdmin() && confirm('להסתיר את ההודעה לכולם?')) post(chatTopic(), { ty: 'hide', n: S.admin, k2: h.dataset.hide }).then(() => chatLoad().then(() => chatRender(false)));
+});
+setInterval(async () => { if (!$('hub').hidden && $('chatP').hidden && document.visibilityState === 'visible' && await chatLoad()) chatUnread(); }, 30000);
+
 // ---------- who is online, per game ----------
 // Every phone with the site on screen posts { g: game } to /t/shon-<minute> about every 50 s and when it changes game
 // ('off' when it leaves or the screen goes dark). The games page reads this minute and the 2 before it: a player counts
@@ -1024,7 +1142,8 @@ function presSet(id) {
   if (!PRES || !QUIZ_SCREENS) return;
   PRES.g = id === 'ext' ? extOn || 'hub' : id === 'wordle' || id === 'wboard' ? 'wordle' : QUIZ_SCREENS.has(id) ? 'quiz' : 'hub';
   presBeat(false);
-  if (id === 'hub') presRead();
+  if (id === 'hub') { presRead(); if (CHAT.topic !== chatTopic() || !CHAT.keys.length) chatLoad().then(chatUnread); }
+  $('chatBtn').hidden = id !== 'hub'; if (id !== 'hub' && !$('chatP').hidden) chatClose();
 }
 function presBeat(force) {
   if (document.visibilityState !== 'visible' || !PRES.g) return;
@@ -2128,7 +2247,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 26;
+const APP_V = 27;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -2258,6 +2377,7 @@ const ADMINS = {
 const ADS = ['ads/ad-dify.jpg', 'ads/ad-uri-fitness.jpg', 'ads/ad-ori-ai.jpg', 'ads/ad-pe-harabe.jpg', 'ads/ad-uri-course.jpg', 'ads/ad-uri-tikshuv.jpg'];
 let adsOn = S.adsOn !== false, adN = Math.floor(Math.random() * ADS.length);
 const isAdmin = () => !!(S.admin && ADMINS[S.admin.toLowerCase()]);
+const ADMIN_NAMES = new Set(Object.keys(ADMINS));
 async function sha256(t) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
