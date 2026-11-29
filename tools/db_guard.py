@@ -54,7 +54,10 @@ def series(tok, metric, start, aligner, reducer, period):
         'interval.startTime': start.strftime('%Y-%m-%dT%H:%M:%SZ'), 'interval.endTime': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         'aggregation.alignmentPeriod': f'{period}s', 'aggregation.perSeriesAligner': aligner, 'aggregation.crossSeriesReducer': reducer})
     if not r.ok:   # Google says why (API not enabled, missing role...) - print it
-        raise RuntimeError(f'Monitoring {r.status_code}: {r.text[:500]}')
+        t = r.text
+        why = ('the Cloud Monitoring API is not enabled for the project' if 'has not been used' in t or 'SERVICE_DISABLED' in t or 'is disabled' in t
+               else 'the service account lacks the Monitoring Viewer role' if 'PERMISSION_DENIED' in t or 'permission' in t.lower() else 'unknown')
+        raise RuntimeError(f'Monitoring {r.status_code}: {why}')   # GitHub hides text that looks like the key, so say it in plain words
     pts = [p for s in r.json().get('timeSeries', []) for p in s.get('points', [])]
     return [float(p['value'].get('int64Value', p['value'].get('doubleValue', 0))) for p in pts]
 
