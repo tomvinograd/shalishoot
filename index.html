@@ -11,195 +11,219 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root {
-  --bg: #1b2010; --card: #2a3219; --card2: #343d20; --line: #55613a; --text: #f1ead0; --dim: #b9b393;
-  --khaki: #e7d9a8; --brass: #d08a3c; --good: #8fcf6a; --bad: #e0705a;
-}
+:root { --bg: #1b2010; --card: #2a3219; --card2: #343d20; --line: #55613a; --text: #f1ead0; --dim: #b9b393; --khaki: #e7d9a8; --good: #8fcf6a; --bad: #e0705a; --gold: #e8c35a; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; min-height: 100%; }
 body {
-  background: var(--bg); color: var(--text);
-  font-family: "Segoe UI", "Arial Hebrew", Arial, system-ui, sans-serif;
-  background-image:
-    radial-gradient(ellipse 120px 70px at 12% 18%, #222a14 60%, transparent 61%),
-    radial-gradient(ellipse 160px 90px at 85% 30%, #232b13 60%, transparent 61%),
-    radial-gradient(ellipse 140px 80px at 30% 70%, #20270f 60%, transparent 61%),
-    radial-gradient(ellipse 110px 70px at 75% 85%, #242c16 60%, transparent 61%);
-  background-attachment: fixed;
-  overscroll-behavior: none;
+  background: var(--bg); color: var(--text); font-family: "Segoe UI", "Arial Hebrew", Arial, system-ui, sans-serif;
+  background-image: radial-gradient(ellipse 120px 70px at 12% 18%, #222a14 60%, transparent 61%), radial-gradient(ellipse 160px 90px at 85% 30%, #232b13 60%, transparent 61%),
+    radial-gradient(ellipse 140px 80px at 30% 70%, #20270f 60%, transparent 61%), radial-gradient(ellipse 110px 70px at 75% 85%, #242c16 60%, transparent 61%);
+  background-attachment: fixed; overscroll-behavior: none;
 }
-.screen { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); min-height: 100%; animation: in .25s ease; }
+.screen { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); animation: in .25s ease; }
 @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 [hidden] { display: none !important; }
-h1 { margin: 22px 0 4px; text-align: center; font-size: 54px; font-weight: 900; letter-spacing: 2px; color: var(--khaki); text-shadow: 0 3px 0 #0e1208, 0 0 24px rgba(231, 217, 168, .18); }
-.tag { text-align: center; color: var(--dim); margin: 0 0 18px; font-size: 15px; }
+h1 { margin: 20px 0 2px; text-align: center; font-size: 56px; font-weight: 900; letter-spacing: 2px; color: var(--khaki); text-shadow: 0 3px 0 #0e1208, 0 0 24px rgba(231, 217, 168, .18); }
+.tag { text-align: center; color: var(--dim); margin: 0 0 16px; font-size: 15px; line-height: 1.5; }
 h2 { font-size: 20px; margin: 18px 0 10px; color: var(--khaki); }
 p { line-height: 1.55; }
-button {
-  font: inherit; color: var(--text); background: var(--card2); border: 2px solid var(--line); border-radius: 14px;
-  padding: 12px 16px; font-size: 17px; font-weight: 700; cursor: pointer; width: 100%; margin: 6px 0;
-}
+button { font: inherit; color: var(--text); background: var(--card2); border: 2px solid var(--line); border-radius: 14px; padding: 12px 16px; font-size: 17px; font-weight: 700; cursor: pointer; width: 100%; margin: 6px 0; }
 button:active { transform: scale(.98); }
-button.big { background: linear-gradient(#6b7a33, #4e5a24); border-color: #a3b15e; font-size: 20px; padding: 15px; box-shadow: 0 4px 0 #2b3214; }
+button.big { background: linear-gradient(#6b7a33, #4e5a24); border-color: #a3b15e; font-size: 21px; padding: 16px; box-shadow: 0 4px 0 #2b3214; }
 button.small { width: auto; padding: 8px 12px; font-size: 15px; margin: 0; }
-button:disabled { opacity: .55; }
-.row { display: flex; gap: 8px; }
-.row > * { flex: 1; }
-.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-.top .title { font-size: 20px; font-weight: 800; color: var(--khaki); }
+button.link { background: none; border: 0; color: var(--dim); text-decoration: underline; font-size: 14px; font-weight: 400; padding: 6px; width: auto; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .pill { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; font-size: 14px; color: var(--dim); white-space: nowrap; }
 .pill b { color: var(--khaki); }
+.card { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 16px; margin: 10px 0; text-align: center; }
+.card .sub { color: var(--dim); font-size: 14px; margin-top: 4px; }
+.daily { border-color: var(--gold); }
+.daily .num { font-size: 15px; color: var(--gold); font-weight: 800; }
+.daily .score { font-size: 34px; font-weight: 900; color: var(--khaki); margin: 4px 0; }
+.foot { display: flex; gap: 8px; margin-top: 12px; }
+.foot button { flex: 1; font-size: 15px; padding: 10px; background: var(--card); }
+#installHelp { color: var(--dim); font-size: 14px; text-align: center; }
 
-/* the route of stations */
-.route { position: relative; margin: 8px 0 14px; }
-.route::before { content: ""; position: absolute; top: 30px; bottom: 30px; right: 39px; border-right: 4px dashed #4a5530; }
-.st { position: relative; display: flex; align-items: center; gap: 14px; text-align: right; background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 12px 14px; margin: 10px 0; width: 100%; }
-.st .ic { flex: none; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: #1b2010; border: 3px solid var(--c, #888); z-index: 1; }
-.st .tx { flex: 1; min-width: 0; }
-.st .nm { font-size: 19px; font-weight: 800; }
-.st .sb { font-size: 13px; color: var(--dim); margin-top: 1px; font-weight: 400; }
-.bar { height: 8px; background: #151a0c; border-radius: 9px; overflow: hidden; margin-top: 7px; }
-.bar i { display: block; height: 100%; background: var(--c, var(--good)); border-radius: 9px; transition: width .5s; }
-.st.locked { opacity: .5; }
-.st.locked .ic { filter: grayscale(1); }
-.st .lk { font-size: 22px; }
-.st.here { border-color: var(--c); box-shadow: 0 0 0 3px rgba(255, 255, 255, .05), 0 0 18px -4px var(--c); }
-
-/* questions of a station */
-.q { display: flex; align-items: center; gap: 12px; text-align: right; background: var(--card); padding: 14px; border-radius: 16px; margin: 9px 0; font-weight: 600; }
-.q .qt { flex: 1; font-size: 16px; }
-.q .sc { font-size: 15px; color: var(--dim); white-space: nowrap; }
-.q.done { border-color: #6f8a3f; }
-.q.done .sc { color: var(--good); font-weight: 800; }
-.hero { text-align: center; background: var(--card); border: 2px solid var(--c, var(--line)); border-radius: 20px; padding: 16px; margin: 8px 0 14px; }
-.hero .big-ic { font-size: 44px; }
-.hero .need { color: var(--dim); font-size: 14px; margin-top: 6px; }
+/* places meter: gate -> submarine */
+.meter { position: relative; display: flex; justify-content: space-between; align-items: center; margin: 6px 4px 14px; }
+.meter .track { position: absolute; right: 16px; left: 16px; top: 50%; height: 6px; margin-top: -3px; background: #141909; border-radius: 6px; overflow: hidden; }
+.meter .track i { position: absolute; top: 0; bottom: 0; right: 0; background: linear-gradient(270deg, #c9a227, #8fcf6a); border-radius: 6px; transition: width .6s; }
+.meter .pl { position: relative; z-index: 1; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; background: #1b2010; border: 2px solid #4a5530; filter: grayscale(1); opacity: .55; transition: all .4s; }
+.meter .pl.on { filter: none; opacity: 1; border-color: var(--gold); box-shadow: 0 0 12px -2px var(--gold); }
+.meter.big .pl { width: 50px; height: 50px; font-size: 25px; }
+.placeName { text-align: center; font-weight: 800; color: var(--gold); margin: -6px 0 8px; font-size: 15px; }
 
 /* play */
-.ask { background: linear-gradient(#3a4422, #2a3219); border: 2px solid var(--c, var(--line)); border-radius: 20px; padding: 22px 16px; margin: 6px 0 16px; text-align: center; font-size: 24px; font-weight: 800; line-height: 1.35; }
-.ask small { display: block; font-size: 14px; color: var(--dim); font-weight: 400; margin-bottom: 8px; }
-.ans { display: block; width: 100%; font: inherit; font-size: 19px; padding: 14px 16px; margin: 8px 0; border-radius: 14px; border: 2px solid var(--line); background: #141909; color: var(--text); outline: none; }
+.ask { background: linear-gradient(#3a4422, #2a3219); border: 2px solid var(--line); border-radius: 20px; padding: 22px 16px; margin: 6px 0 12px; text-align: center; font-size: 25px; font-weight: 800; line-height: 1.35; }
+.timer { height: 10px; background: #141909; border-radius: 9px; overflow: hidden; margin: 6px 0 12px; }
+.timer i { display: block; height: 100%; width: 100%; background: var(--good); border-radius: 9px; }
+.timer.low i { background: var(--bad); }
+.ans { display: block; width: 100%; font: inherit; font-size: 21px; padding: 15px 16px; border-radius: 14px; border: 2px solid var(--line); background: #141909; color: var(--text); outline: none; text-align: right; }
 .ans:focus { border-color: var(--khaki); }
-.hint { text-align: center; color: var(--dim); font-size: 14px; margin: 4px 0 10px; }
+.fb { min-height: 26px; text-align: center; margin: 8px 0 2px; font-weight: 700; color: var(--bad); }
+.row { display: flex; gap: 8px; } .row > * { flex: 1; }
 .shake { animation: shake .35s; }
-@keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+@keyframes shake { 25% { transform: translateX(-7px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-3px); } }
 
-/* result */
-.res { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 16px; padding: 10px 12px; margin: 9px 0; animation: pop .4s backwards; }
-.res:nth-child(2) { animation-delay: .25s; } .res:nth-child(3) { animation-delay: .5s; }
-@keyframes pop { from { opacity: 0; transform: scale(.85); } }
-.res svg { flex: none; width: 54px; height: 54px; }
-.res .w { flex: 1; min-width: 0; }
-.res .a { font-size: 19px; font-weight: 800; overflow-wrap: anywhere; }
-.res .r { font-size: 14px; color: var(--dim); margin-top: 2px; }
-.res .rk { font-weight: 800; }
-.res .p { direction: ltr; unicode-bidi: isolate; font-size: 22px; font-weight: 900; color: var(--good); }
-.res.zero .p { color: var(--bad); }
-.total { text-align: center; font-size: 22px; font-weight: 900; margin: 12px 0 4px; color: var(--khaki); }
-.note { text-align: center; color: var(--dim); font-size: 13px; margin: 2px 0 12px; }
-.promo { text-align: center; font-size: 22px; font-weight: 900; padding: 16px; border-radius: 18px; background: linear-gradient(#7a5a1c, #4d3a10); border: 2px solid #e8c35a; margin: 10px 0; animation: pop .5s .7s backwards; }
-.common { background: var(--card); border-radius: 16px; padding: 6px 12px; margin: 10px 0; }
-.common div { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #3a4325; font-size: 15px; }
-.common div:last-child { border: 0; }
-.common svg { width: 30px; height: 30px; flex: none; }
-.common span { flex: 1; }
-.common em { font-style: normal; color: var(--dim); font-size: 13px; }
-
-/* ranks page */
+/* one answer's result */
+.verdict { text-align: center; padding: 14px 10px 6px; animation: pop .45s backwards; }
+@keyframes pop { from { opacity: 0; transform: scale(.8); } }
+.verdict svg { width: 96px; height: 96px; }
+.verdict .rk { font-size: 30px; font-weight: 900; margin-top: 4px; }
+.verdict .an { font-size: 20px; font-weight: 800; margin-top: 6px; overflow-wrap: anywhere; }
+.verdict .sh { color: var(--dim); margin-top: 2px; }
+.verdict .pt { direction: ltr; unicode-bidi: isolate; font-size: 34px; font-weight: 900; color: var(--good); margin-top: 6px; }
+.verdict.miss .pt { color: var(--bad); }
+.list { background: var(--card); border-radius: 16px; padding: 6px 12px; margin: 8px 0; }
+.list .it { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #3a4325; font-size: 15px; }
+.list .it:last-child { border: 0; }
+.list svg { width: 32px; height: 32px; flex: none; }
+.list .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.list .t small { display: block; color: var(--dim); font-size: 12px; }
+.list em { font-style: normal; color: var(--dim); font-size: 13px; white-space: nowrap; }
+.list .p { direction: ltr; unicode-bidi: isolate; font-weight: 900; color: var(--good); }
+.lbl { color: var(--dim); font-size: 14px; margin: 12px 4px 0; }
+.note { text-align: center; color: var(--dim); font-size: 13px; margin: 6px 0; }
+.total { text-align: center; font-size: 46px; font-weight: 900; color: var(--khaki); margin: 4px 0 0; }
 .rank { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 14px; padding: 8px 12px; margin: 7px 0; }
 .rank svg { width: 46px; height: 46px; flex: none; }
 .rank .w { flex: 1; } .rank b { font-size: 18px; } .rank small { display: block; color: var(--dim); }
 .rank .p { font-weight: 900; color: var(--good); font-size: 18px; }
-.foot { display: flex; gap: 8px; margin-top: 10px; }
-.foot button { flex: 1; font-size: 15px; padding: 10px; background: var(--card); }
-#installHelp { color: var(--dim); font-size: 14px; text-align: center; }
-.done-all { text-align: center; font-size: 18px; font-weight: 800; color: #e8c35a; margin: 6px 0; }
+.toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #000c; color: #fff; padding: 10px 18px; border-radius: 99px; font-weight: 700; z-index: 9; }
 </style>
 </head>
 <body>
 
 <section id="home" class="screen">
   <h1>שלישות</h1>
-  <p class="tag">המסע בבסיס: מהש״ג עד הצוללת.<br>תשובה נדירה = דרגה גבוהה.</p>
-  <div class="top"><span class="pill">סה״כ: <b id="homeTotal">0</b> נק׳</span><span class="pill" id="homeRank"></span></div>
-  <div class="route" id="route"></div>
-  <p class="done-all" id="doneAll" hidden></p>
+  <p class="tag">7 שאלות. תשובה אחת לכל שאלה.<br>תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה.</p>
+  <div class="card daily" id="dailyCard"></div>
+  <div class="card">
+    <div style="font-size:18px;font-weight:800">♾️ משחק חופשי</div>
+    <div class="sub">7 שאלות אקראיות, כמה פעמים שרוצים</div>
+    <button id="freeBtn">▶ שחקו</button>
+    <div class="sub" id="freeBest"></div>
+  </div>
   <div class="foot">
-    <button data-go="ranks">🎖️ טבלת הדרגות</button>
+    <button data-go="how">🎖️ דרגות ואיך משחקים</button>
     <button id="installBtn" hidden>📲 התקנה</button>
   </div>
   <p id="installHelp" hidden></p>
 </section>
 
-<section id="station" class="screen" hidden>
-  <div class="top"><button class="small" data-go="home">→ למסלול</button><span class="pill" id="stTotal"></span></div>
-  <div class="hero" id="stHero"></div>
-  <div id="qs"></div>
-</section>
-
 <section id="play" class="screen" hidden>
-  <div class="top"><button class="small" id="playBack">→ לתחנה</button><span class="pill" id="playWhere"></span></div>
-  <div class="ask" id="ask"></div>
-  <input class="ans" id="a0" autocomplete="off" enterkeyhint="next" placeholder="תשובה ראשונה" maxlength="40">
-  <input class="ans" id="a1" autocomplete="off" enterkeyhint="next" placeholder="תשובה שנייה" maxlength="40">
-  <input class="ans" id="a2" autocomplete="off" enterkeyhint="send" placeholder="תשובה שלישית" maxlength="40">
-  <p class="hint">עד 3 תשובות. ככל שפחות שחקנים חושבים עליה - הדרגה גבוהה יותר.</p>
-  <button class="big" id="submitBtn">📨 הגשה</button>
+  <div class="top"><span class="pill" id="pNum"></span><span class="pill">נקודות: <b id="pScore">0</b></span></div>
+  <div class="meter" id="pMeter"></div>
+  <div class="ask" id="pAsk"></div>
+  <div class="timer" id="pTimer"><i></i></div>
+  <input class="ans" id="pIn" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="40" dir="auto" placeholder="התשובה שלך">
+  <p class="fb" id="pFb"></p>
+  <div class="row"><button class="big" id="pGo">✔ בדיקה</button></div>
+  <div class="row"><button id="pSkip">🏳️ ויתור</button></div>
+  <div style="text-align:center"><button class="link" id="pClaim" hidden>התשובה שלי נכונה? דווחו לנו</button></div>
 </section>
 
-<section id="result" class="screen" hidden>
-  <div class="top"><span class="title" id="resQ"></span></div>
-  <div id="resList"></div>
-  <p class="total" id="resTotal"></p>
-  <p class="note" id="resNote"></p>
-  <div id="resPromo"></div>
-  <h2 id="commonH">התשובות הכי נפוצות כאן</h2>
-  <div class="common" id="common"></div>
-  <button class="big" id="nextBtn"></button>
-  <button id="resBack">→ לתחנה</button>
+<section id="reveal" class="screen" hidden>
+  <div class="top"><span class="pill" id="rNum"></span><span class="pill">נקודות: <b id="rScore">0</b></span></div>
+  <div class="meter" id="rMeter"></div>
+  <div class="placeName" id="rPlace"></div>
+  <div style="text-align:center;color:var(--dim);font-size:15px" id="rQ"></div>
+  <div class="verdict" id="rV"></div>
+  <p class="note" id="rNote"></p>
+  <div class="lbl">התשובות הכי נפוצות</div>
+  <div class="list" id="rCommon"></div>
+  <div class="lbl">תשובה נדירה שאפשר היה לתת</div>
+  <div class="list" id="rRare"></div>
+  <button class="big" id="rNext"></button>
 </section>
 
-<section id="ranks" class="screen" hidden>
-  <div class="top"><button class="small" data-go="home">→ למסלול</button></div>
-  <h2>טבלת הדרגות</h2>
-  <p>כל תשובה מקבלת דרגה לפי כמה היא נדירה: כמה מהשחקנים כתבו אותה.</p>
+<section id="end" class="screen" hidden>
+  <div class="top"><span class="pill" id="eMode"></span><button class="small" data-go="home">→ לבית</button></div>
+  <p class="total" id="eTotal"></p>
+  <p class="note" style="margin-top:0">נקודות</p>
+  <div class="meter big" id="eMeter"></div>
+  <div class="placeName" id="ePlace"></div>
+  <div class="list" id="eList"></div>
+  <button class="big" id="eShare">📤 שיתוף התוצאה</button>
+  <button id="eAgain"></button>
+</section>
+
+<section id="how" class="screen" hidden>
+  <div class="top"><button class="small" data-go="home">→ לבית</button></div>
+  <h2>איך משחקים</h2>
+  <p>בכל משחק 7 שאלות, ולכל שאלה יש הרבה תשובות נכונות. כותבים תשובה אחת (בעברית או באנגלית) ויש 25 שניות. תשובה לא נכונה לא נקלטת - אפשר לנסות שוב עד שהזמן נגמר.</p>
+  <p>הנקודות מזיזות אתכם בבסיס: מהש״ג 🚧, לשק״ם 🛒, לפודקורט 🍔, לחדרי השומרים 🛏️, ועד הצוללת ⚓.</p>
+  <p>המשחק היומי זהה לכולם ומתחלף בחצות. במשחק החופשי אפשר לשחק בלי הגבלה.</p>
+  <h2>הדרגות</h2>
+  <p>הדרגה נקבעת לפי כמה מהשחקנים נתנו את אותה תשובה:</p>
   <div id="rankList"></div>
   <h2>איך יודעים כמה תשובה נדירה?</h2>
-  <p>לפני שמישהו שיחק, Claude (בינה מלאכותית) כתב לכל שאלה רשימת תשובות והעריך כמה אנשים יכתבו כל אחת. כל שחקן שעונה מוסיף את התשובות שלו למאגר המשותף. בהתחלה הדרגה נקבעת בעיקר לפי ההערכה של Claude, וככל שיותר אנשים משחקים - לפי מה שהשחקנים באמת כתבו.</p>
-  <p>תשובה ש-Claude לא חשב עליה מקבלת קודם 15 נקודות ("בבדיקה"). כששחקנים נוספים כותבים אותה, היא מקבלת דרגה אמיתית - ואם היא עדיין נדירה, הנקודות שלך עולות.</p>
+  <p>Claude (בינה מלאכותית) כתב לכל שאלה את כל התשובות הנכונות והעריך כמה שחקנים יבחרו כל אחת. כל מי שעונה מוסיף את התשובה שלו למאגר המשותף. כשעוד אין שחקנים, הדרגה לפי ההערכה של Claude. ככל שיותר אנשים עונים, הקובע הוא מה שהשחקנים באמת ענו: אחרי 10 שחקנים חצי-חצי, אחרי 100 שחקנים כמעט רק השחקנים.</p>
 </section>
 
-<script src="data.js"></script>
+<script src="q-people.js"></script>
+<script src="q-places.js"></script>
+<script src="q-culture.js"></script>
+<script src="q-general.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-const sum = (a) => a.reduce((x, y) => x + y, 0);
+
+// ---------- rules ----------
+const SECONDS = 25, PER_GAME = 7;
+const TIERS = [   // army ranks; min = share of players who gave that answer
+  { n: 'טוראי', min: 0.12, pts: 10, sq: '⬜' },
+  { n: 'רב״ט', min: 0.07, pts: 20, sq: '🟫' },
+  { n: 'סמל', min: 0.04, pts: 30, sq: '🟩' },
+  { n: 'סגן', min: 0.025, pts: 45, sq: '🟦' },
+  { n: 'סרן', min: 0.015, pts: 60, sq: '🟨' },
+  { n: 'רס״ן', min: 0.008, pts: 75, sq: '🟧' },
+  { n: 'אל״ם', min: 0.003, pts: 90, sq: '🟥' },
+  { n: 'רא״ל', min: 0, pts: 100, sq: '🟪' },
+];
+const PLACES = [   // the score meter of one game
+  { n: 'הש״ג', icon: '🚧', at: 0 },
+  { n: 'השק״ם', icon: '🛒', at: 80 },
+  { n: 'הפודקורט', icon: '🍔', at: 180 },
+  { n: 'חדרי השומרים', icon: '🛏️', at: 300 },
+  { n: 'הצוללת', icon: '⚓', at: 450 },
+];
+// Hybrid rarity: share = (players who gave it + K x Claude's share) / (players + K).
+// No players: Claude's estimate only; 10 players: half and half; 100 players: ~90% the players.
+const K = 10;
+// The daily game: day 1 = 29 Nov 2026 (Israel time); day d plays DAILY[(7(d-1) + i) mod length].
+const LAUNCH = Date.UTC(2026, 10, 29);
+const DAILY = ['us-president', 'fruit', 'pixar-movie', 'europe-country', 'harry-potter-character', 'car-brand', 'il-pm',
+  'instrument', 'nba-team', 'africa-country', 'mcu-movie', 'zodiac', 'bible-book', 'simpsons-character',
+  'ballon-dor', 'vegetable', 'asia-country', 'bond-movie', 'social-app', 'hebrew-calendar-day', 'greek-god',
+  'disney-animated', 'f1-champion', 'europe-capital', 'programming-language', 'planet', 'il-eurovision', 'shakespeare-play',
+  'star-wars-character', 'us-state', 'apple-product', 'il-president', 'olympic-sport', 'nolan-movie', 'tribe',
+  'spielberg-movie', 'south-america-country', 'bible-king', 'world-cup-winner', 'bond-actor', 'olympic-host', 'hebrew-month'];
 
 // ---------- save (this phone only) ----------
-const KEY = 'shalishoot-v1';
+const KEY = 'shalishoot-v2';
 let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
-if (!S.done || typeof S.done !== 'object') S.done = {};   // question id -> { best, a: [texts], nw }
-if (!Array.isArray(S.pend)) S.pend = [];                  // answers waiting to reach the database
-if (!S.fb || typeof S.fb !== 'object') S.fb = {};         // anonymous account: refresh token + uid
+for (const k of ['daily', 'ans', 'fb']) if (!S[k] || typeof S[k] !== 'object') S[k] = {};
+if (!Array.isArray(S.pend)) S.pend = [];
+if (!Array.isArray(S.recent)) S.recent = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window */ } };
 
-// ---------- text matching (Hebrew-friendly) ----------
+// ---------- text matching (Hebrew + English) ----------
 const FINALS = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
 function norm(s) {
-  return String(s || '').toLowerCase()
-    .replace(/[֑-ׇ]/g, '')                 // niqqud
-    .replace(/[׳״'"`]/g, '')                         // geresh / gershayim: צ׳יפס = ציפס, ש״ג = שג
-    .replace(/[.,!?;:()\[\]{}\-_/\\+*&%$#@~^|<>=]/g, ' ')
-    .replace(/[ךםןףץ]/g, (c) => FINALS[c])
-    .replace(/\s+/g, ' ').trim();
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')   // é -> e
+    .replace(/[֑-ׇ]/g, '').replace(/[׳״'"`’]/g, '')
+    .replace(/[.,!?;:()\[\]{}\-_/\\*&%$@~^|<>=]/g, ' ')
+    .replace(/[ךםןףץ]/g, (c) => FINALS[c]).replace(/\s+/g, ' ').trim()
+    .replace(/^the /, '');
 }
 const words = (s, f) => s.split(' ').map(f).join(' ');
-const noHe = (s) => words(s, (w) => (w.length >= 4 && w[0] === 'ה' ? w.slice(1) : w));          // "הטבח" = "טבח"
-const noPlural = (s) => words(s, (w) => (w.length >= 5 && /(ימ|ות)$/.test(w) ? w.slice(0, -2) : w)); // "כרישים" = "כריש"
-const variants = (n) => [...new Set([n, noHe(n), noPlural(n), noHe(noPlural(n))])];
-const countKey = (n) => noHe(noPlural(n));
+const noHe = (s) => words(s, (w) => (w.length >= 4 && w[0] === 'ה' ? w.slice(1) : w));
+const noPlural = (s) => words(s, (w) => (w.length >= 5 && /(ימ|ות)$/.test(w) ? w.slice(0, -2) : w.length >= 5 && /s$/.test(w) ? w.slice(0, -1) : w));
+const pluralH = (s) => words(s, (w) => (w.length >= 5 && /ות$/.test(w) ? w.slice(0, -2) + 'ה' : w));   // בננות = בננה
+const variants = (n) => [...new Set([n, noHe(n), noPlural(n), noHe(noPlural(n)), pluralH(n), noHe(pluralH(n)), n.replace(/ /g, '')])];
 function lev(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 9;
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -211,34 +235,38 @@ function lev(a, b) {
   return prev[b.length];
 }
 
-// ---------- the questions and Claude's answer lists ----------
-const PROMPTS = [];
-STATIONS.forEach((st, si) => st.prompts.forEach((p) => {
-  p.si = si;
-  p.list = p.a.split(';').map((e) => {
+// ---------- questions ----------
+const QS = {};
+for (const q of window.Q) {
+  q.list = q.a.split(';').map((e) => {
     const i = e.lastIndexOf(':');
     const names = e.slice(0, i).split('|').map((x) => x.trim()).filter(Boolean);
-    return { t: names[0], names, p: Math.max(0.001, (+e.slice(i + 1) || 1) / 100) };
+    return { t: names[0], names, w: Math.max(0.01, +e.slice(i + 1) || 0.1) };
   });
-  p.idx = new Map();
-  for (const en of p.list) for (const nm of en.names) for (const v of variants(norm(nm))) if (v && !p.idx.has(v)) p.idx.set(v, en);
-  p.memo = new Map();
-  PROMPTS.push(p);
-}));
-function match(p, n) {   // n = normalized text -> Claude's entry, or null
-  if (p.memo.has(n)) return p.memo.get(n);
+  const tot = q.list.reduce((s, en) => s + en.w, 0);
+  for (const en of q.list) en.p = en.w / tot;   // Claude's estimated share of players
+  q.idx = new Map();
+  for (const en of q.list) for (const nm of en.names) for (const v of variants(norm(nm))) if (v && !q.idx.has(v)) q.idx.set(v, en);
+  q.memo = new Map();
+  QS[q.id] = q;
+}
+const POOL = Object.keys(QS);
+function match(q, n) {   // normalized text -> the answer on Claude's list, or null (not a correct answer)
+  if (!n) return null;
+  if (q.memo.has(n)) return q.memo.get(n);
   let best = null, bestD = 9;
-  for (const v of variants(n)) if (p.idx.has(v)) { best = p.idx.get(v); bestD = 0; break; }
-  if (!best) {
-    const lim = n.length >= 8 ? 2 : n.length >= 4 ? 1 : 0;   // small typos
-    if (lim) for (const [k, en] of p.idx) { const d = lev(n, k); if (d <= lim && d < bestD) { best = en; bestD = d; } }
+  for (const v of variants(n)) if (q.idx.has(v)) { best = q.idx.get(v); bestD = 0; break; }
+  if (!best && n.length >= 4) {
+    const lim = n.length >= 8 ? 2 : 1;   // small typos
+    for (const [k, en] of q.idx) { if (k.length < 4) continue; const d = lev(n, k); if (d <= lim && d < bestD) { best = en; bestD = d; } }
   }
-  p.memo.set(n, best);
+  q.memo.set(n, best);
   return best;
 }
 
-// ---------- the shared answer store (Firebase Realtime Database, Glimmer Isle's project) ----------
-// Each player's first answers to a question are one message under /t/sht-<question id>.
+// ---------- shared answer store (Firebase Realtime Database, Glimmer Isle's project) ----------
+// Each player's first correct answer to a question: one message under /t/shq-<question id>.
+// "My answer is correct" reports: /t/shqc-<question id> (Claude reviews them and extends the lists).
 const FB = { key: 'AIzaSyCPNEfi4e5nUel_k9FMiUMkdGZL1-I5Rc4', db: 'https://glimmerisle-93c86-default-rtdb.europe-west1.firebasedatabase.app' };
 const net = (u, o) => (window.SHAL_FETCH || fetch)(u, o);
 let fbId = '', fbExp = 0, fbP = null;
@@ -273,7 +301,6 @@ async function fbCall(path, o) {
     return r;
   }
 }
-const topicOf = (p) => 'sht-' + p.id;
 async function post(topic, obj) {
   try {
     await fbTok();
@@ -283,10 +310,9 @@ async function post(topic, obj) {
 }
 async function readTopic(topic) {
   try {
-    const r = await fbCall('/t/' + topic + '.json?orderBy=%22%24key%22&limitToLast=3000');
+    const r = await fbCall('/t/' + topic + '.json?orderBy=%22%24key%22&limitToLast=2000');
     if (!r.ok) return null;
-    const j = (await r.json()) || {};
-    const out = [];
+    const j = (await r.json()) || {}, out = [];
     for (const k of Object.keys(j).sort()) {
       try { const o = JSON.parse(j[k].m); if (o && typeof o === 'object' && !Array.isArray(o)) { o.u = j[k].u; out.push(o); } } catch (e) { /* skip */ }
     }
@@ -300,68 +326,36 @@ async function flush() {
   try {
     while (S.pend.length) {
       const it = S.pend[0];
-      if (!(await post(it.tp, { a: it.a }))) break;
+      if (!(await post(it.tp, it.m))) break;
       S.pend.shift(); save();
     }
   } finally { flushing = false; }
 }
 
-// ---------- hybrid rarity ----------
-// share = (players who wrote it + K x Claude's estimate) / (players + K)
-// Claude's estimate counts like K virtual players; real players outweigh it as they come.
-const RARITY = { K: 25, NEW_PRIOR: 0.005, NEW_PTS: 15, CONFIRM: 2 };
-const stats = {};   // question id -> { N, counts, at }
-async function getStats(p, fresh) {
-  const c = stats[p.id];
-  if (c && !fresh && Date.now() - c.at < 120000) return c;
-  const msgs = await readTopic(topicOf(p));
-  if (!msgs) return c || null;
-  const seen = new Set(), counts = new Map();
-  for (const m of msgs) {
-    if (!m.u || m.u === S.fb.u || seen.has(m.u) || !Array.isArray(m.a)) continue;   // other players, first message each
-    seen.add(m.u);
-    const ks = new Set();
-    for (const x of m.a.slice(0, 3)) {
-      if (typeof x !== 'string' || x.length > 40) continue;
-      const n = norm(x); if (n.length < 2) continue;
-      const en = match(p, n);
-      ks.add(en ? '=' + en.t : countKey(n));
+// ---------- rarity ----------
+const stats = {};   // question id -> { N, counts } (other players only)
+function loadStats(q) {
+  if (stats[q.id]) return stats[q.id];
+  return (stats[q.id] = readTopic('shq-' + q.id).then((msgs) => {
+    if (!msgs) return null;
+    const seen = new Set(), counts = new Map();
+    for (const m of msgs) {
+      if (!m.u || m.u === S.fb.u || seen.has(m.u) || typeof m.a !== 'string' || m.a.length > 60) continue;
+      const en = match(q, norm(m.a));
+      if (!en) continue;
+      seen.add(m.u);
+      counts.set(en.t, (counts.get(en.t) || 0) + 1);
     }
-    for (const k of ks) counts.set(k, (counts.get(k) || 0) + 1);
-  }
-  return (stats[p.id] = { N: seen.size, counts, at: Date.now() });
+    return { N: seen.size, counts };
+  }));
 }
 const tierOf = (share) => TIERS.findIndex((t) => share >= t.min);
-function rate(en, k, st) {
-  const N = st ? st.N : 0, n = st ? st.counts.get(k) || 0 : 0;
-  if (!en && n < RARITY.CONFIRM) return { isNew: true, tier: -1, pts: RARITY.NEW_PTS, n, N };
-  const share = (n + RARITY.K * (en ? en.p : RARITY.NEW_PRIOR)) / (N + RARITY.K);
-  const tier = tierOf(share);
-  return { share, tier, pts: TIERS[tier].pts, n, N };
-}
-function scoreTexts(p, texts, st) {
-  const out = [], used = new Set();
-  for (const raw of texts) {
-    const text = String(raw || '').trim();
-    if (!text) continue;
-    const n = norm(text);
-    if (n.length < 2) { out.push({ text, bad: true, tier: -2, pts: 0 }); continue; }
-    const en = match(p, n), k = en ? '=' + en.t : countKey(n);
-    if (used.has(k)) { out.push({ text, dup: true, tier: -2, pts: 0 }); continue; }
-    used.add(k);
-    out.push({ text, en, ...rate(en, k, st) });
-  }
-  return out;
-}
-function commonOf(p, st) {
-  const N = st ? st.N : 0;
-  return p.list.map((en) => {
-    const n = st ? st.counts.get('=' + en.t) || 0 : 0;
-    const share = (n + RARITY.K * en.p) / (N + RARITY.K);
-    return { t: en.t, share, tier: tierOf(share) };
-  }).sort((a, b) => b.share - a.share).slice(0, 5);
+function shareOf(en, st) {
+  const N = st ? st.N : 0, n = st ? st.counts.get(en.t) || 0 : 0;
+  return (n + K * en.p) / (N + K);
 }
 const withTimeout = (pr, ms) => Promise.race([pr, new Promise((r) => setTimeout(() => r(null), ms))]);
+const pct = (x) => (x < 0.001 ? 'פחות מ-0.1%' : (x >= 0.1 ? Math.round(x * 100) : Math.round(x * 1000) / 10) + '%');
 
 // ---------- rank insignia ----------
 const TIER_C = ['#a4ab84', '#d6cfa4', '#efe2b0', '#e8ad62', '#ea9446', '#ec7a45', '#e5679a', '#f2c94c'];
@@ -371,8 +365,7 @@ function badge(i) {
   const leaf = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 13 C-8 5 -5 -5 0 -11 C5 -5 8 5 0 13 Z" fill="#d58c3d" stroke="#6e4214" stroke-width="1.5"/><path d="M0 11 V-6" stroke="#6e4214" stroke-width="1.3"/></g>`;
   let g = '', rim = '#6b7a45', fill = '#3a4425';
   switch (i) {
-    case -2: g = '<path d="M20 20 L40 40 M40 20 L20 40" stroke="#e0705a" stroke-width="5" stroke-linecap="round"/>'; break;
-    case -1: g = '<text x="30" y="41" text-anchor="middle" font-size="30" font-weight="900" fill="#cfcfcf" font-family="Arial">?</text>'; rim = '#777'; fill = '#333'; break;
+    case -1: g = '<path d="M20 20 L40 40 M40 20 L20 40" stroke="#e0705a" stroke-width="5" stroke-linecap="round"/>'; rim = '#7a4a3a'; fill = '#3a2a20'; break;
     case 0: g = '<rect x="22" y="22" width="16" height="16" rx="3" fill="none" stroke="#8a9668" stroke-width="3"/>'; break;
     case 1: g = chev(21) + chev(32); break;
     case 2: g = chev(15) + chev(26) + chev(37); break;
@@ -391,157 +384,186 @@ function badge(i) {
   return `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="2" y="2" width="56" height="56" rx="12" fill="${fill}" stroke="${rim}" stroke-width="2.5"/>${g}</svg>`;
 }
 
-// ---------- progress ----------
-const bestOf = (p) => (S.done[p.id] ? S.done[p.id].best : 0);
-const stationScore = (si) => sum(STATIONS[si].prompts.map(bestOf));
-const totalScore = () => sum(PROMPTS.map(bestOf));
-const unlocked = (si) => si === 0 || stationScore(si - 1) >= STATIONS[si - 1].need;
-const lastOpen = () => { let i = 0; while (i + 1 < STATIONS.length && unlocked(i + 1)) i++; return i; };
+// ---------- days (Israel time) ----------
+function israelNow() {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date()).map((p) => [p.type, +p.value]));
+  return parts;
+}
+function todayNo() { const p = israelNow(); return Math.round((Date.UTC(p.year, p.month - 1, p.day) - LAUNCH) / 86400000) + 1; }
+function untilTomorrow() { const p = israelNow(), left = 86400 - (p.hour * 3600 + p.minute * 60 + p.second); return Math.floor(left / 3600) + ':' + String(Math.floor((left % 3600) / 60)).padStart(2, '0'); }
+const dailyIds = (d) => Array.from({ length: PER_GAME }, (_, i) => DAILY[((d - 1) * PER_GAME + i) % DAILY.length]).filter((id) => QS[id]);
+function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.daily[d]) { n++; d--; } return n; }
 
 // ---------- screens ----------
-let cur = null, curP = null;
-function show(id) {
-  document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; });
-  scrollTo(0, 0);
-}
+function show(id) { document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); }
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
-function go(id) {
-  if (id === 'home') renderHome();
-  if (id === 'ranks') renderRanks();
-  show(id);
+function go(id) { stopTimer(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); show(id); }
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
+const placeOf = (score) => { let i = 0; PLACES.forEach((p, k) => { if (score >= p.at) i = k; }); return i; };
+function meter(el, score) {
+  const i = placeOf(score), next = PLACES[i + 1], seg = 100 / (PLACES.length - 1);
+  const w = Math.min(100, i * seg + (next ? ((score - PLACES[i].at) / (next.at - PLACES[i].at)) * seg : 0));
+  el.innerHTML = `<div class="track"><i style="width:${w}%"></i></div>` + PLACES.map((p, k) => `<span class="pl ${k <= i ? 'on' : ''}" title="${esc(p.n)}">${p.icon}</span>`).join('');
 }
 
 function renderHome() {
-  const here = lastOpen();
-  $('homeTotal').textContent = totalScore();
-  const answered = PROMPTS.filter((p) => S.done[p.id]).length;
-  $('homeRank').textContent = answered + ' / ' + PROMPTS.length + ' שאלות';
-  $('route').innerHTML = STATIONS.map((st, si) => {
-    const open = unlocked(si), sc = stationScore(si);
-    const prog = st.need ? Math.min(100, (sc / st.need) * 100) : (st.prompts.filter((p) => S.done[p.id]).length / st.prompts.length) * 100;
-    const info = !open ? 'נפתח אחרי ' + STATIONS[si - 1].need + ' נק׳ ב' + STATIONS[si - 1].name
-      : st.need ? sc + ' / ' + st.need + ' נק׳ לתחנה הבאה' : sc + ' נק׳ - התחנה האחרונה';
-    return `<button class="st ${open ? '' : 'locked'} ${si === here ? 'here' : ''}" style="--c:${st.color}" data-si="${si}">
-      <span class="ic">${st.icon}</span>
-      <span class="tx"><span class="nm">${esc(st.name)}</span><div class="sb">${esc(info)}</div><div class="bar"><i style="width:${open ? prog : 0}%"></i></div></span>
-      ${open ? '' : '<span class="lk">🔒</span>'}</button>`;
-  }).join('');
-  $('route').querySelectorAll('.st').forEach((b) => {
-    b.onclick = () => { const si = +b.dataset.si; if (unlocked(si)) openStation(si); else { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); } };
-  });
-  const finished = PROMPTS.every((p) => S.done[p.id]);
-  $('doneAll').hidden = !finished;
-  if (finished) $('doneAll').textContent = '⚓ סיימת את כל המסלול! אפשר לשחק שוב כל שאלה ולשפר דרגות.';
+  const d = todayNo(), done = S.daily[d], st = streak();
+  $('dailyCard').innerHTML = done
+    ? `<div class="num">המשחק היומי #${d} ✔</div><div class="score">${done.score} נק׳</div><div class="sub">הגעתם עד ${PLACES[placeOf(done.score)].icon} ${PLACES[placeOf(done.score)].n}${st > 1 ? ' · 🔥 רצף ' + st + ' ימים' : ''}</div>
+       <button id="dShare">📤 שיתוף</button><div class="sub">משחק חדש בעוד ${untilTomorrow()} שעות</div>`
+    : S.cur && S.cur.mode === 'daily' && S.cur.day === d
+      ? `<div class="num">המשחק היומי #${d}</div><div class="sub">התחלתם - ${S.cur.res.length} מתוך ${PER_GAME} שאלות</div><button class="big" id="dPlay">▶ המשך</button>`
+      : `<div class="num">המשחק היומי #${d}</div><div class="sub">אותן 7 שאלות לכולם היום${st ? ' · 🔥 רצף ' + st : ''}</div><button class="big" id="dPlay">▶ למשחק היומי</button>`;
+  if ($('dPlay')) $('dPlay').onclick = () => (S.cur && S.cur.mode === 'daily' && S.cur.day === d ? resume() : startGame('daily'));
+  if ($('dShare')) $('dShare').onclick = () => share(done, 'daily', d);
+  $('freeBest').textContent = S.freeBest ? 'השיא שלך: ' + S.freeBest + ' נק׳' : '';
 }
+$('freeBtn').onclick = () => startGame('free');
 
-const rechecked = new Set();
-function openStation(si) {
-  cur = si;
-  renderStation();
-  show('station');
-  // answers that were new (not on Claude's list) get their real rank once other players write them too
-  for (const p of STATIONS[si].prompts) {
-    const d = S.done[p.id];
-    if (!d || !d.nw || rechecked.has(p.id)) continue;
-    rechecked.add(p.id);
-    getStats(p, true).then((st) => {
-      if (!st) return;
-      const res = scoreTexts(p, d.a, st), tot = sum(res.map((r) => r.pts));
-      d.nw = res.some((r) => r.isNew);
-      if (tot > d.best) d.best = tot;
-      save();
-      if (cur === si && !$('station').hidden) renderStation();
-    });
+// ---------- a game ----------
+let G = null, timer = null, tEnd = 0;
+function startGame(mode) {
+  let ids;
+  if (mode === 'daily') ids = dailyIds(todayNo());
+  else {
+    const today = new Set(dailyIds(todayNo())), recent = new Set(S.recent);
+    const pick = (pool) => pool.sort(() => Math.random() - 0.5);
+    ids = pick(POOL.filter((id) => !today.has(id) && !recent.has(id))).slice(0, PER_GAME);
+    if (ids.length < PER_GAME) ids = ids.concat(pick(POOL.filter((id) => !ids.includes(id) && !today.has(id))).slice(0, PER_GAME - ids.length));
+    S.recent = S.recent.concat(ids).slice(-28);
   }
-}
-function renderStation() {
-  const st = STATIONS[cur], sc = stationScore(cur), next = STATIONS[cur + 1];
-  $('stTotal').innerHTML = 'בתחנה: <b>' + sc + '</b> נק׳';
-  const prog = st.need ? Math.min(100, (sc / st.need) * 100) : 100;
-  $('stHero').style.setProperty('--c', st.color);
-  $('stHero').innerHTML = `<div class="big-ic">${st.icon}</div><h2 style="margin:4px 0 0">${esc(st.name)}</h2><div class="need">${esc(st.sub)}</div>
-    ${next ? `<div class="bar" style="--c:${st.color}"><i style="width:${prog}%"></i></div>
-    <div class="need">${sc >= st.need ? '✅ ' + esc(next.name) + ' פתוח!' : 'עוד ' + (st.need - sc) + ' נק׳ כדי לפתוח את ' + esc(next.name)}</div>` : '<div class="need">התחנה האחרונה במסלול</div>'}`;
-  $('qs').innerHTML = st.prompts.map((p, i) => {
-    const d = S.done[p.id];
-    return `<button class="q ${d ? 'done' : ''}" data-i="${i}"><span class="qt">${esc(p.q)}</span><span class="sc">${d ? d.best + ' נק׳' : 'לענות ←'}</span></button>`;
-  }).join('');
-  $('qs').querySelectorAll('.q').forEach((b) => { b.onclick = () => openPrompt(st.prompts[+b.dataset.i]); });
-}
-
-function openPrompt(p) {
-  curP = p;
-  const st = STATIONS[p.si], d = S.done[p.id];
-  $('playWhere').textContent = st.icon + ' ' + st.name;
-  $('ask').style.setProperty('--c', st.color);
-  $('ask').innerHTML = (d ? '<small>משחק חוזר - נשמר הניקוד הטוב ביותר (' + d.best + ')</small>' : '') + esc(p.q);
-  for (let i = 0; i < 3; i++) $('a' + i).value = '';
-  $('submitBtn').disabled = false; $('submitBtn').textContent = '📨 הגשה';
-  show('play');
-  setTimeout(() => $('a0').focus(), 120);
-  getStats(p);   // start reading the other players' answers now
-}
-$('playBack').onclick = () => openStation(cur);
-for (let i = 0; i < 3; i++) {
-  $('a' + i).addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    if (i < 2) $('a' + (i + 1)).focus(); else $('submitBtn').click();
-  });
-}
-$('submitBtn').onclick = async () => {
-  const p = curP, texts = [0, 1, 2].map((i) => $('a' + i).value.trim()).filter(Boolean);
-  if (!texts.length) { const b = $('a0'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); b.focus(); return; }
-  $('submitBtn').disabled = true; $('submitBtn').textContent = 'בודקים דרגות...';
-  const wasOpen = STATIONS.map((_, si) => unlocked(si));
-  const st = await withTimeout(getStats(p, true), 5000);
-  const res = scoreTexts(p, texts, st), tot = sum(res.map((r) => r.pts));
-  const d = S.done[p.id];
-  if (!d) {
-    S.done[p.id] = { best: tot, a: texts, nw: res.some((r) => r.isNew) };
-    // only the first answers to a question go into the shared store
-    S.pend.push({ tp: topicOf(p), a: texts.map((t) => t.slice(0, 40)) });
-  } else if (tot > d.best) {
-    d.best = tot; d.a = texts; d.nw = res.some((r) => r.isNew);
-  }
+  S.cur = { mode, day: todayNo(), ids, res: [] };
   save();
-  flush();
-  const nowOpen = STATIONS.findIndex((_, si) => unlocked(si) && !wasOpen[si]);
-  renderResult(p, res, tot, st, !d, d ? d.best : null, nowOpen);
+  ids.forEach((id) => loadStats(QS[id]));   // read the other players' answers in the background
+  resume();
+}
+function resume() { G = S.cur; ask(); }
+const gameScore = () => G.res.reduce((s, r) => s + r.pts, 0);
+function ask() {
+  const i = G.res.length, q = QS[G.ids[i]];
+  if (!q) { G.res.push({ id: G.ids[i], miss: true, pts: 0 }); save(); return i + 1 < G.ids.length ? ask() : finish(); }
+  loadStats(q);
+  $('pNum').textContent = (G.mode === 'daily' ? 'יומי #' + G.day + ' · ' : 'חופשי · ') + 'שאלה ' + (i + 1) + '/' + G.ids.length;
+  $('pScore').textContent = gameScore();
+  meter($('pMeter'), gameScore());
+  $('pAsk').textContent = q.q;
+  $('pIn').value = ''; $('pFb').textContent = ''; $('pClaim').hidden = true; $('pGo').disabled = false;
+  G.lastWrong = '';
+  show('play');
+  setTimeout(() => $('pIn').focus(), 100);
+  startTimer();
+}
+function startTimer() {
+  stopTimer();
+  tEnd = Date.now() + SECONDS * 1000;
+  const bar = $('pTimer');
+  const tick = () => {
+    const left = Math.max(0, tEnd - Date.now());
+    bar.firstElementChild.style.width = (left / (SECONDS * 1000)) * 100 + '%';
+    bar.classList.toggle('low', left < 6000);
+    if (left <= 0) { stopTimer(); answer(null, true); }
+  };
+  tick(); timer = setInterval(tick, 100);
+}
+function stopTimer() { if (timer) clearInterval(timer); timer = null; }
+
+$('pIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('pGo').click(); } });
+$('pGo').onclick = () => {
+  const text = $('pIn').value.trim();
+  if (!text) return;
+  const q = QS[G.ids[G.res.length]], en = match(q, norm(text));
+  if (!en) {
+    $('pFb').textContent = '❌ "' + text + '" - לא נכון. נסו שוב';
+    $('pIn').classList.remove('shake'); void $('pIn').offsetWidth; $('pIn').classList.add('shake');
+    $('pIn').select();
+    G.lastWrong = text; $('pClaim').hidden = false;
+    return;
+  }
+  answer(en, false, text);
+};
+$('pSkip').onclick = () => answer(null, false);
+$('pClaim').onclick = () => {
+  const q = QS[G.ids[G.res.length]];
+  if (G.lastWrong) { S.pend.push({ tp: 'shqc-' + q.id, m: { a: G.lastWrong.slice(0, 40) } }); save(); flush(); }
+  $('pClaim').hidden = true; toast('תודה! נבדוק ונוסיף אם זה נכון');
 };
 
-function renderResult(p, res, tot, st, first, oldBest, nowOpen) {
-  $('resQ').textContent = p.q;
-  $('resList').innerHTML = res.map((r) => {
-    let line;
-    if (r.bad) line = 'קצר מדי';
-    else if (r.dup) line = 'כבר כתבת את זה';
-    else if (r.isNew) line = '<span class="rk" style="color:#cfcfcf">בבדיקה</span> · תשובה חדשה! תקבל דרגה כששחקנים נוספים יכתבו אותה';
-    else line = `<span class="rk" style="color:${TIER_C[r.tier]}">${TIERS[r.tier].n}</span> · ${pct(r.share)} מהשחקנים`;
-    return `<div class="res ${r.pts ? '' : 'zero'}">${badge(r.tier)}<div class="w"><div class="a">${esc(r.text)}</div><div class="r">${line}</div></div><div class="p">+${r.pts}</div></div>`;
-  }).join('');
-  $('resTotal').textContent = 'סה״כ בשאלה: ' + tot + ' נק׳' + (!first && oldBest != null && tot < oldBest ? ' (נשאר השיא: ' + oldBest + ')' : '');
-  const N = st ? st.N : 0;
-  $('resNote').textContent = !st ? 'אין חיבור - הדרגות לפי ההערכה של Claude בלבד'
-    : N === 0 ? 'עוד אין שחקנים אחרים בשאלה הזאת - הדרגות לפי ההערכה של Claude'
-      : 'הדרגות משלבות את ההערכה של Claude עם התשובות של ' + N + ' שחקנים';
-  $('resPromo').innerHTML = nowOpen > 0 ? `<div class="promo">🎖️ עלית בדרגה! ${esc(STATIONS[nowOpen].icon + ' ' + STATIONS[nowOpen].name)} נפתח</div>` : '';
-  $('common').innerHTML = commonOf(p, st).map((c) => `<div>${badge(c.tier)}<span>${esc(c.t)}</span><em>${pct(c.share)}</em></div>`).join('');
-  const sp = STATIONS[p.si].prompts, nextP = sp.find((q) => !S.done[q.id]);
-  if (nowOpen > 0) { $('nextBtn').textContent = '▶ ל' + STATIONS[nowOpen].name; $('nextBtn').onclick = () => openStation(nowOpen); }
-  else if (nextP) { $('nextBtn').textContent = '▶ לשאלה הבאה'; $('nextBtn').onclick = () => openPrompt(nextP); }
-  else { $('nextBtn').textContent = '▶ למסלול'; $('nextBtn').onclick = () => go('home'); }
-  show('result');
+async function answer(en, timeout, typed) {
+  stopTimer();
+  $('pGo').disabled = true;
+  const q = QS[G.ids[G.res.length]];
+  const st = await withTimeout(loadStats(q), 2500);
+  let r;
+  if (!en) r = { id: q.id, miss: true, timeout, pts: 0 };
+  else {
+    const share = shareOf(en, st), tier = tierOf(share);
+    r = { id: q.id, a: en.t, typed, share, tier, pts: TIERS[tier].pts, N: st ? st.N : null };
+    if (!S.ans[q.id]) { S.ans[q.id] = 1; S.pend.push({ tp: 'shq-' + q.id, m: { a: en.t } }); }
+  }
+  G.res.push(r);
+  save(); flush();
+  reveal(q, r, st);
 }
-$('resBack').onclick = () => openStation(cur);
-const pct = (x) => (x >= 0.1 ? Math.round(x * 100) : x >= 0.01 ? (Math.round(x * 1000) / 10) : '0.' + Math.max(1, Math.round(x * 1000))) + '%';
 
-function renderRanks() {
+function reveal(q, r, st) {
+  const score = gameScore(), i = G.res.length;
+  $('rNum').textContent = 'שאלה ' + i + '/' + G.ids.length;
+  $('rScore').textContent = score;
+  meter($('rMeter'), score);
+  const before = placeOf(score - r.pts), now = placeOf(score);
+  $('rPlace').textContent = now > before ? '🎖️ הגעתם ל' + PLACES[now].n + '! ' + PLACES[now].icon : '';
+  $('rQ').textContent = q.q;
+  $('rV').className = 'verdict' + (r.miss ? ' miss' : '');
+  $('rV').innerHTML = r.miss
+    ? `${badge(-1)}<div class="rk" style="color:var(--bad)">${r.timeout ? 'נגמר הזמן' : 'ויתרתם'}</div><div class="pt">+0</div>`
+    : `${badge(r.tier)}<div class="rk" style="color:${TIER_C[r.tier]}">${TIERS[r.tier].n}</div><div class="an">${esc(r.a)}</div><div class="sh">${pct(r.share)} מהשחקנים</div><div class="pt">+${r.pts}</div>`;
+  $('rNote').textContent = r.miss ? '' : !st ? 'אין חיבור - הדרגה לפי ההערכה של Claude' : st.N === 0 ? 'עוד אין שחקנים בשאלה הזאת - הדרגה לפי ההערכה של Claude' : 'הדרגה משלבת את ההערכה של Claude עם ' + st.N + ' שחקנים';
+  const ranked = q.list.map((en) => ({ en, s: shareOf(en, st) })).sort((a, b) => b.s - a.s);
+  const row = (x) => { const t = tierOf(x.s); return `<div class="it">${badge(t)}<span class="t">${esc(x.en.t)}</span><em>${pct(x.s)}</em></div>`; };
+  $('rCommon').innerHTML = ranked.slice(0, 3).map(row).join('');
+  const rare = ranked.filter((x) => x.s < 0.015 && x.en.t !== r.a);
+  const pickR = rare.length ? rare[Math.floor(Math.random() * Math.min(rare.length, 8))] : ranked[ranked.length - 1];
+  $('rRare').innerHTML = row(pickR);
+  const last = i >= G.ids.length;
+  $('rNext').textContent = last ? '🏁 לתוצאה' : '▶ לשאלה הבאה';
+  $('rNext').onclick = () => (last ? finish() : ask());
+  show('reveal');
+}
+
+function finish() {
+  const score = gameScore(), mode = G.mode;
+  if (mode === 'daily' && !S.daily[G.day]) S.daily[G.day] = { score, res: G.res.map((r) => ({ id: r.id, a: r.a, tier: r.miss ? -1 : r.tier, pts: r.pts })) };
+  if (mode === 'free') S.freeBest = Math.max(S.freeBest || 0, score);
+  const done = mode === 'daily' ? S.daily[G.day] : { score, res: G.res.map((r) => ({ id: r.id, a: r.a, tier: r.miss ? -1 : r.tier, pts: r.pts })) };
+  const day = G.day;
+  S.cur = null; G = null; save();
+  $('eMode').textContent = mode === 'daily' ? 'המשחק היומי #' + day : 'משחק חופשי';
+  $('eTotal').textContent = done.score;
+  meter($('eMeter'), done.score);
+  const pl = PLACES[placeOf(done.score)];
+  $('ePlace').textContent = 'הגעתם עד ' + pl.icon + ' ' + pl.n + (placeOf(done.score) === PLACES.length - 1 ? '!' : '');
+  $('eList').innerHTML = done.res.map((r) => `<div class="it">${badge(r.tier)}<span class="t">${esc(r.a || '—')}<small>${esc(QS[r.id] ? QS[r.id].q : '')}</small></span><span class="p">+${r.pts}</span></div>`).join('');
+  $('eShare').onclick = () => share(done, mode, day);
+  $('eAgain').textContent = mode === 'daily' ? '♾️ למשחק חופשי' : '♾️ עוד משחק חופשי';
+  $('eAgain').onclick = () => startGame('free');
+  show('end');
+}
+
+async function share(done, mode, day) {
+  const pl = PLACES[placeOf(done.score)];
+  const sq = done.res.map((r) => (r.tier >= 0 ? TIERS[r.tier].sq : '⬛')).join('');
+  const text = (mode === 'daily' ? 'שלישות #' + day : 'שלישות (חופשי)') + ' 🎖️ ' + done.score + ' נק׳\nהגעתי עד ' + pl.icon + ' ' + pl.n + '\n' + sq + '\n' + location.origin + location.pathname;
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('התוצאה הועתקה'); } catch (e) { prompt('העתיקו:', text); }
+}
+
+function renderHow() {
   $('rankList').innerHTML = TIERS.map((t, i) => {
     const prev = TIERS[i - 1];
-    const rule = i === 0 ? 'מעל ' + pct(t.min) + ' מהשחקנים' : t.min ? pct(t.min) + ' עד ' + pct(prev.min) : 'פחות מ-' + pct(prev.min);
-    return `<div class="rank">${badge(i)}<div class="w"><b style="color:${TIER_C[i]}">${t.n}</b><small>${rule}</small></div><span class="p">${t.pts}</span></div>`;
-  }).reverse().join('') + `<div class="rank">${badge(-1)}<div class="w"><b>בבדיקה</b><small>תשובה חדשה ש-Claude לא חשב עליה</small></div><span class="p">${RARITY.NEW_PTS}</span></div>`;
+    const rule = i === 0 ? pct(t.min) + ' ומעלה' : t.min ? pct(t.min) + ' עד ' + pct(prev.min) : 'פחות מ-' + pct(prev.min);
+    return `<div class="rank">${badge(i)}<div class="w"><b style="color:${TIER_C[i]}">${t.n}</b><small>${rule} מהשחקנים</small></div><span class="p">${t.pts}</span></div>`;
+  }).reverse().join('');
 }
 
 // ---------- install as an app (as in Block Duel) ----------
