@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b2010">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="שלישות">
+<title>שלישות</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #1b2010; --card: #2a3219; --card2: #343d20; --line: #55613a; --text: #f1ead0; --dim: #b9b393;
+  --khaki: #e7d9a8; --brass: #d08a3c; --good: #8fcf6a; --bad: #e0705a;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: "Segoe UI", "Arial Hebrew", Arial, system-ui, sans-serif;
+  background-image:
+    radial-gradient(ellipse 120px 70px at 12% 18%, #222a14 60%, transparent 61%),
+    radial-gradient(ellipse 160px 90px at 85% 30%, #232b13 60%, transparent 61%),
+    radial-gradient(ellipse 140px 80px at 30% 70%, #20270f 60%, transparent 61%),
+    radial-gradient(ellipse 110px 70px at 75% 85%, #242c16 60%, transparent 61%);
+  background-attachment: fixed;
+  overscroll-behavior: none;
+}
+.screen { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); min-height: 100%; animation: in .25s ease; }
+@keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+[hidden] { display: none !important; }
+h1 { margin: 22px 0 4px; text-align: center; font-size: 54px; font-weight: 900; letter-spacing: 2px; color: var(--khaki); text-shadow: 0 3px 0 #0e1208, 0 0 24px rgba(231, 217, 168, .18); }
+.tag { text-align: center; color: var(--dim); margin: 0 0 18px; font-size: 15px; }
+h2 { font-size: 20px; margin: 18px 0 10px; color: var(--khaki); }
+p { line-height: 1.55; }
+button {
+  font: inherit; color: var(--text); background: var(--card2); border: 2px solid var(--line); border-radius: 14px;
+  padding: 12px 16px; font-size: 17px; font-weight: 700; cursor: pointer; width: 100%; margin: 6px 0;
+}
+button:active { transform: scale(.98); }
+button.big { background: linear-gradient(#6b7a33, #4e5a24); border-color: #a3b15e; font-size: 20px; padding: 15px; box-shadow: 0 4px 0 #2b3214; }
+button.small { width: auto; padding: 8px 12px; font-size: 15px; margin: 0; }
+button:disabled { opacity: .55; }
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.top .title { font-size: 20px; font-weight: 800; color: var(--khaki); }
+.pill { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; font-size: 14px; color: var(--dim); white-space: nowrap; }
+.pill b { color: var(--khaki); }
+
+/* the route of stations */
+.route { position: relative; margin: 8px 0 14px; }
+.route::before { content: ""; position: absolute; top: 30px; bottom: 30px; right: 39px; border-right: 4px dashed #4a5530; }
+.st { position: relative; display: flex; align-items: center; gap: 14px; text-align: right; background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 12px 14px; margin: 10px 0; width: 100%; }
+.st .ic { flex: none; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: #1b2010; border: 3px solid var(--c, #888); z-index: 1; }
+.st .tx { flex: 1; min-width: 0; }
+.st .nm { font-size: 19px; font-weight: 800; }
+.st .sb { font-size: 13px; color: var(--dim); margin-top: 1px; font-weight: 400; }
+.bar { height: 8px; background: #151a0c; border-radius: 9px; overflow: hidden; margin-top: 7px; }
+.bar i { display: block; height: 100%; background: var(--c, var(--good)); border-radius: 9px; transition: width .5s; }
+.st.locked { opacity: .5; }
+.st.locked .ic { filter: grayscale(1); }
+.st .lk { font-size: 22px; }
+.st.here { border-color: var(--c); box-shadow: 0 0 0 3px rgba(255, 255, 255, .05), 0 0 18px -4px var(--c); }
+
+/* questions of a station */
+.q { display: flex; align-items: center; gap: 12px; text-align: right; background: var(--card); padding: 14px; border-radius: 16px; margin: 9px 0; font-weight: 600; }
+.q .qt { flex: 1; font-size: 16px; }
+.q .sc { font-size: 15px; color: var(--dim); white-space: nowrap; }
+.q.done { border-color: #6f8a3f; }
+.q.done .sc { color: var(--good); font-weight: 800; }
+.hero { text-align: center; background: var(--card); border: 2px solid var(--c, var(--line)); border-radius: 20px; padding: 16px; margin: 8px 0 14px; }
+.hero .big-ic { font-size: 44px; }
+.hero .need { color: var(--dim); font-size: 14px; margin-top: 6px; }
+
+/* play */
+.ask { background: linear-gradient(#3a4422, #2a3219); border: 2px solid var(--c, var(--line)); border-radius: 20px; padding: 22px 16px; margin: 6px 0 16px; text-align: center; font-size: 24px; font-weight: 800; line-height: 1.35; }
+.ask small { display: block; font-size: 14px; color: var(--dim); font-weight: 400; margin-bottom: 8px; }
+.ans { display: block; width: 100%; font: inherit; font-size: 19px; padding: 14px 16px; margin: 8px 0; border-radius: 14px; border: 2px solid var(--line); background: #141909; color: var(--text); outline: none; }
+.ans:focus { border-color: var(--khaki); }
+.hint { text-align: center; color: var(--dim); font-size: 14px; margin: 4px 0 10px; }
+.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+
+/* result */
+.res { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 16px; padding: 10px 12px; margin: 9px 0; animation: pop .4s backwards; }
+.res:nth-child(2) { animation-delay: .25s; } .res:nth-child(3) { animation-delay: .5s; }
+@keyframes pop { from { opacity: 0; transform: scale(.85); } }
+.res svg { flex: none; width: 54px; height: 54px; }
+.res .w { flex: 1; min-width: 0; }
+.res .a { font-size: 19px; font-weight: 800; overflow-wrap: anywhere; }
+.res .r { font-size: 14px; color: var(--dim); margin-top: 2px; }
+.res .rk { font-weight: 800; }
+.res .p { direction: ltr; unicode-bidi: isolate; font-size: 22px; font-weight: 900; color: var(--good); }
+.res.zero .p { color: var(--bad); }
+.total { text-align: center; font-size: 22px; font-weight: 900; margin: 12px 0 4px; color: var(--khaki); }
+.note { text-align: center; color: var(--dim); font-size: 13px; margin: 2px 0 12px; }
+.promo { text-align: center; font-size: 22px; font-weight: 900; padding: 16px; border-radius: 18px; background: linear-gradient(#7a5a1c, #4d3a10); border: 2px solid #e8c35a; margin: 10px 0; animation: pop .5s .7s backwards; }
+.common { background: var(--card); border-radius: 16px; padding: 6px 12px; margin: 10px 0; }
+.common div { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #3a4325; font-size: 15px; }
+.common div:last-child { border: 0; }
+.common svg { width: 30px; height: 30px; flex: none; }
+.common span { flex: 1; }
+.common em { font-style: normal; color: var(--dim); font-size: 13px; }
+
+/* ranks page */
+.rank { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 14px; padding: 8px 12px; margin: 7px 0; }
+.rank svg { width: 46px; height: 46px; flex: none; }
+.rank .w { flex: 1; } .rank b { font-size: 18px; } .rank small { display: block; color: var(--dim); }
+.rank .p { font-weight: 900; color: var(--good); font-size: 18px; }
+.foot { display: flex; gap: 8px; margin-top: 10px; }
+.foot button { flex: 1; font-size: 15px; padding: 10px; background: var(--card); }
+#installHelp { color: var(--dim); font-size: 14px; text-align: center; }
+.done-all { text-align: center; font-size: 18px; font-weight: 800; color: #e8c35a; margin: 6px 0; }
+</style>
+</head>
+<body>
+
+<section id="home" class="screen">
+  <h1>שלישות</h1>
+  <p class="tag">המסע בבסיס: מהש״ג עד הצוללת.<br>תשובה נדירה = דרגה גבוהה.</p>
+  <div class="top"><span class="pill">סה״כ: <b id="homeTotal">0</b> נק׳</span><span class="pill" id="homeRank"></span></div>
+  <div class="route" id="route"></div>
+  <p class="done-all" id="doneAll" hidden></p>
+  <div class="foot">
+    <button data-go="ranks">🎖️ טבלת הדרגות</button>
+    <button id="installBtn" hidden>📲 התקנה</button>
+  </div>
+  <p id="installHelp" hidden></p>
+</section>
+
+<section id="station" class="screen" hidden>
+  <div class="top"><button class="small" data-go="home">→ למסלול</button><span class="pill" id="stTotal"></span></div>
+  <div class="hero" id="stHero"></div>
+  <div id="qs"></div>
+</section>
+
+<section id="play" class="screen" hidden>
+  <div class="top"><button class="small" id="playBack">→ לתחנה</button><span class="pill" id="playWhere"></span></div>
+  <div class="ask" id="ask"></div>
+  <input class="ans" id="a0" autocomplete="off" enterkeyhint="next" placeholder="תשובה ראשונה" maxlength="40">
+  <input class="ans" id="a1" autocomplete="off" enterkeyhint="next" placeholder="תשובה שנייה" maxlength="40">
+  <input class="ans" id="a2" autocomplete="off" enterkeyhint="send" placeholder="תשובה שלישית" maxlength="40">
+  <p class="hint">עד 3 תשובות. ככל שפחות שחקנים חושבים עליה - הדרגה גבוהה יותר.</p>
+  <button class="big" id="submitBtn">📨 הגשה</button>
+</section>
+
+<section id="result" class="screen" hidden>
+  <div class="top"><span class="title" id="resQ"></span></div>
+  <div id="resList"></div>
+  <p class="total" id="resTotal"></p>
+  <p class="note" id="resNote"></p>
+  <div id="resPromo"></div>
+  <h2 id="commonH">התשובות הכי נפוצות כאן</h2>
+  <div class="common" id="common"></div>
+  <button class="big" id="nextBtn"></button>
+  <button id="resBack">→ לתחנה</button>
+</section>
+
+<section id="ranks" class="screen" hidden>
+  <div class="top"><button class="small" data-go="home">→ למסלול</button></div>
+  <h2>טבלת הדרגות</h2>
+  <p>כל תשובה מקבלת דרגה לפי כמה היא נדירה: כמה מהשחקנים כתבו אותה.</p>
+  <div id="rankList"></div>
+  <h2>איך יודעים כמה תשובה נדירה?</h2>
+  <p>לפני שמישהו שיחק, Claude (בינה מלאכותית) כתב לכל שאלה רשימת תשובות והעריך כמה אנשים יכתבו כל אחת. כל שחקן שעונה מוסיף את התשובות שלו למאגר המשותף. בהתחלה הדרגה נקבעת בעיקר לפי ההערכה של Claude, וככל שיותר אנשים משחקים - לפי מה שהשחקנים באמת כתבו.</p>
+  <p>תשובה ש-Claude לא חשב עליה מקבלת קודם 15 נקודות ("בבדיקה"). כששחקנים נוספים כותבים אותה, היא מקבלת דרגה אמיתית - ואם היא עדיין נדירה, הנקודות שלך עולות.</p>
+</section>
+
+<script src="data.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+
+// ---------- save (this phone only) ----------
+const KEY = 'shalishoot-v1';
+let S = {};
+try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
+if (!S.done || typeof S.done !== 'object') S.done = {};   // question id -> { best, a: [texts], nw }
+if (!Array.isArray(S.pend)) S.pend = [];                  // answers waiting to reach the database
+if (!S.fb || typeof S.fb !== 'object') S.fb = {};         // anonymous account: refresh token + uid
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window */ } };
+
+// ---------- text matching (Hebrew-friendly) ----------
+const FINALS = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+function norm(s) {
+  return String(s || '').toLowerCase()
+    .replace(/[֑-ׇ]/g, '')                 // niqqud
+    .replace(/[׳״'"`]/g, '')                         // geresh / gershayim: צ׳יפס = ציפס, ש״ג = שג
+    .replace(/[.,!?;:()\[\]{}\-_/\\+*&%$#@~^|<>=]/g, ' ')
+    .replace(/[ךםןףץ]/g, (c) => FINALS[c])
+    .replace(/\s+/g, ' ').trim();
+}
+const words = (s, f) => s.split(' ').map(f).join(' ');
+const noHe = (s) => words(s, (w) => (w.length >= 4 && w[0] === 'ה' ? w.slice(1) : w));          // "הטבח" = "טבח"
+const noPlural = (s) => words(s, (w) => (w.length >= 5 && /(ימ|ות)$/.test(w) ? w.slice(0, -2) : w)); // "כרישים" = "כריש"
+const variants = (n) => [...new Set([n, noHe(n), noPlural(n), noHe(noPlural(n))])];
+const countKey = (n) => noHe(noPlural(n));
+function lev(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+// ---------- the questions and Claude's answer lists ----------
+const PROMPTS = [];
+STATIONS.forEach((st, si) => st.prompts.forEach((p) => {
+  p.si = si;
+  p.list = p.a.split(';').map((e) => {
+    const i = e.lastIndexOf(':');
+    const names = e.slice(0, i).split('|').map((x) => x.trim()).filter(Boolean);
+    return { t: names[0], names, p: Math.max(0.001, (+e.slice(i + 1) || 1) / 100) };
+  });
+  p.idx = new Map();
+  for (const en of p.list) for (const nm of en.names) for (const v of variants(norm(nm))) if (v && !p.idx.has(v)) p.idx.set(v, en);
+  p.memo = new Map();
+  PROMPTS.push(p);
+}));
+function match(p, n) {   // n = normalized text -> Claude's entry, or null
+  if (p.memo.has(n)) return p.memo.get(n);
+  let best = null, bestD = 9;
+  for (const v of variants(n)) if (p.idx.has(v)) { best = p.idx.get(v); bestD = 0; break; }
+  if (!best) {
+    const lim = n.length >= 8 ? 2 : n.length >= 4 ? 1 : 0;   // small typos
+    if (lim) for (const [k, en] of p.idx) { const d = lev(n, k); if (d <= lim && d < bestD) { best = en; bestD = d; } }
+  }
+  p.memo.set(n, best);
+  return best;
+}
+
+// ---------- the shared answer store (Firebase Realtime Database, Glimmer Isle's project) ----------
+// Each player's first answers to a question are one message under /t/sht-<question id>.
+const FB = { key: 'AIzaSyCPNEfi4e5nUel_k9FMiUMkdGZL1-I5Rc4', db: 'https://glimmerisle-93c86-default-rtdb.europe-west1.firebasedatabase.app' };
+const net = (u, o) => (window.SHAL_FETCH || fetch)(u, o);
+let fbId = '', fbExp = 0, fbP = null;
+function fbTok(force) {
+  if (!force && fbId && Date.now() < fbExp) return Promise.resolve(fbId);
+  if (fbP) return fbP;
+  fbP = (async () => {
+    const F = S.fb; let j = null;
+    if (F.r) {
+      const r = await net('https://securetoken.googleapis.com/v1/token?key=' + FB.key, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(F.r) });
+      if (r.ok) { const d = await r.json(); j = { id: d.id_token, r: d.refresh_token, u: d.user_id, e: d.expires_in }; }
+      else if (r.status >= 400 && r.status < 500) F.r = '';
+      else throw new Error('auth ' + r.status);
+    }
+    if (!j) {
+      const r = await net('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + FB.key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
+      if (!r.ok) throw new Error('signup ' + r.status);
+      const d = await r.json(); j = { id: d.idToken, r: d.refreshToken, u: d.localId, e: d.expiresIn };
+    }
+    if (!j.id || !j.u) throw new Error('auth');
+    F.r = j.r; F.u = j.u; save();
+    fbId = j.id; fbExp = Date.now() + Math.max(60, (+j.e || 3600) - 300) * 1000;
+    return fbId;
+  })().finally(() => { fbP = null; });
+  return fbP;
+}
+async function fbCall(path, o) {
+  for (let k = 0; ; k++) {
+    const tok = await fbTok(k > 0);
+    const r = await net(FB.db + path + (path.includes('?') ? '&' : '?') + 'auth=' + encodeURIComponent(tok), o || { cache: 'no-store' });
+    if (r.status === 401 && k === 0) continue;
+    return r;
+  }
+}
+const topicOf = (p) => 'sht-' + p.id;
+async function post(topic, obj) {
+  try {
+    await fbTok();
+    const r = await fbCall('/t/' + topic + '.json', { method: 'POST', body: JSON.stringify({ u: S.fb.u, t: { '.sv': 'timestamp' }, m: JSON.stringify(obj) }) });
+    return r.ok;
+  } catch (e) { return false; }
+}
+async function readTopic(topic) {
+  try {
+    const r = await fbCall('/t/' + topic + '.json?orderBy=%22%24key%22&limitToLast=3000');
+    if (!r.ok) return null;
+    const j = (await r.json()) || {};
+    const out = [];
+    for (const k of Object.keys(j).sort()) {
+      try { const o = JSON.parse(j[k].m); if (o && typeof o === 'object' && !Array.isArray(o)) { o.u = j[k].u; out.push(o); } } catch (e) { /* skip */ }
+    }
+    return out;
+  } catch (e) { return null; }
+}
+let flushing = false;
+async function flush() {
+  if (flushing || !S.pend.length) return;
+  flushing = true;
+  try {
+    while (S.pend.length) {
+      const it = S.pend[0];
+      if (!(await post(it.tp, { a: it.a }))) break;
+      S.pend.shift(); save();
+    }
+  } finally { flushing = false; }
+}
+
+// ---------- hybrid rarity ----------
+// share = (players who wrote it + K x Claude's estimate) / (players + K)
+// Claude's estimate counts like K virtual players; real players outweigh it as they come.
+const RARITY = { K: 25, NEW_PRIOR: 0.005, NEW_PTS: 15, CONFIRM: 2 };
+const stats = {};   // question id -> { N, counts, at }
+async function getStats(p, fresh) {
+  const c = stats[p.id];
+  if (c && !fresh && Date.now() - c.at < 120000) return c;
+  const msgs = await readTopic(topicOf(p));
+  if (!msgs) return c || null;
+  const seen = new Set(), counts = new Map();
+  for (const m of msgs) {
+    if (!m.u || m.u === S.fb.u || seen.has(m.u) || !Array.isArray(m.a)) continue;   // other players, first message each
+    seen.add(m.u);
+    const ks = new Set();
+    for (const x of m.a.slice(0, 3)) {
+      if (typeof x !== 'string' || x.length > 40) continue;
+      const n = norm(x); if (n.length < 2) continue;
+      const en = match(p, n);
+      ks.add(en ? '=' + en.t : countKey(n));
+    }
+    for (const k of ks) counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  return (stats[p.id] = { N: seen.size, counts, at: Date.now() });
+}
+const tierOf = (share) => TIERS.findIndex((t) => share >= t.min);
+function rate(en, k, st) {
+  const N = st ? st.N : 0, n = st ? st.counts.get(k) || 0 : 0;
+  if (!en && n < RARITY.CONFIRM) return { isNew: true, tier: -1, pts: RARITY.NEW_PTS, n, N };
+  const share = (n + RARITY.K * (en ? en.p : RARITY.NEW_PRIOR)) / (N + RARITY.K);
+  const tier = tierOf(share);
+  return { share, tier, pts: TIERS[tier].pts, n, N };
+}
+function scoreTexts(p, texts, st) {
+  const out = [], used = new Set();
+  for (const raw of texts) {
+    const text = String(raw || '').trim();
+    if (!text) continue;
+    const n = norm(text);
+    if (n.length < 2) { out.push({ text, bad: true, tier: -2, pts: 0 }); continue; }
+    const en = match(p, n), k = en ? '=' + en.t : countKey(n);
+    if (used.has(k)) { out.push({ text, dup: true, tier: -2, pts: 0 }); continue; }
+    used.add(k);
+    out.push({ text, en, ...rate(en, k, st) });
+  }
+  return out;
+}
+function commonOf(p, st) {
+  const N = st ? st.N : 0;
+  return p.list.map((en) => {
+    const n = st ? st.counts.get('=' + en.t) || 0 : 0;
+    const share = (n + RARITY.K * en.p) / (N + RARITY.K);
+    return { t: en.t, share, tier: tierOf(share) };
+  }).sort((a, b) => b.share - a.share).slice(0, 5);
+}
+const withTimeout = (pr, ms) => Promise.race([pr, new Promise((r) => setTimeout(() => r(null), ms))]);
+
+// ---------- rank insignia ----------
+const TIER_C = ['#a4ab84', '#d6cfa4', '#efe2b0', '#e8ad62', '#ea9446', '#ec7a45', '#e5679a', '#f2c94c'];
+function badge(i) {
+  const chev = (y) => `<path d="M15 ${y} L30 ${y + 9} L45 ${y}" fill="none" stroke="#efe2b0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const bar = (y) => `<rect x="15" y="${y}" width="30" height="8" rx="2" fill="#d58c3d" stroke="#6e4214" stroke-width="1.5"/>`;
+  const leaf = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 13 C-8 5 -5 -5 0 -11 C5 -5 8 5 0 13 Z" fill="#d58c3d" stroke="#6e4214" stroke-width="1.5"/><path d="M0 11 V-6" stroke="#6e4214" stroke-width="1.3"/></g>`;
+  let g = '', rim = '#6b7a45', fill = '#3a4425';
+  switch (i) {
+    case -2: g = '<path d="M20 20 L40 40 M40 20 L20 40" stroke="#e0705a" stroke-width="5" stroke-linecap="round"/>'; break;
+    case -1: g = '<text x="30" y="41" text-anchor="middle" font-size="30" font-weight="900" fill="#cfcfcf" font-family="Arial">?</text>'; rim = '#777'; fill = '#333'; break;
+    case 0: g = '<rect x="22" y="22" width="16" height="16" rx="3" fill="none" stroke="#8a9668" stroke-width="3"/>'; break;
+    case 1: g = chev(21) + chev(32); break;
+    case 2: g = chev(15) + chev(26) + chev(37); break;
+    case 3: g = bar(26); break;
+    case 4: g = bar(19) + bar(33); break;
+    case 5: g = leaf(30, 30, 1.25); break;
+    case 6: g = leaf(17, 32) + leaf(30, 27) + leaf(43, 32); rim = '#b9874a'; break;
+    case 7:
+      rim = '#f2c94c'; fill = '#4a4418';
+      g = '<path d="M17 38 L41 12" stroke="#f2c94c" stroke-width="4" stroke-linecap="round"/><path d="M14 36 L22 44" stroke="#f2c94c" stroke-width="4" stroke-linecap="round"/>' +
+        '<path d="M19 13 Q32 22 41 38" fill="none" stroke="#9cc46a" stroke-width="2.5"/>' +
+        [[24, 16], [30, 21], [35, 27], [39, 33]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="4" ry="2" transform="rotate(35 ${x} ${y})" fill="#9cc46a"/>`).join('') +
+        '<rect x="18" y="46" width="24" height="4" rx="1.5" fill="#f2c94c"/><rect x="18" y="51.5" width="24" height="4" rx="1.5" fill="#f2c94c"/>';
+      break;
+  }
+  return `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="2" y="2" width="56" height="56" rx="12" fill="${fill}" stroke="${rim}" stroke-width="2.5"/>${g}</svg>`;
+}
+
+// ---------- progress ----------
+const bestOf = (p) => (S.done[p.id] ? S.done[p.id].best : 0);
+const stationScore = (si) => sum(STATIONS[si].prompts.map(bestOf));
+const totalScore = () => sum(PROMPTS.map(bestOf));
+const unlocked = (si) => si === 0 || stationScore(si - 1) >= STATIONS[si - 1].need;
+const lastOpen = () => { let i = 0; while (i + 1 < STATIONS.length && unlocked(i + 1)) i++; return i; };
+
+// ---------- screens ----------
+let cur = null, curP = null;
+function show(id) {
+  document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; });
+  scrollTo(0, 0);
+}
+document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
+function go(id) {
+  if (id === 'home') renderHome();
+  if (id === 'ranks') renderRanks();
+  show(id);
+}
+
+function renderHome() {
+  const here = lastOpen();
+  $('homeTotal').textContent = totalScore();
+  const answered = PROMPTS.filter((p) => S.done[p.id]).length;
+  $('homeRank').textContent = answered + ' / ' + PROMPTS.length + ' שאלות';
+  $('route').innerHTML = STATIONS.map((st, si) => {
+    const open = unlocked(si), sc = stationScore(si);
+    const prog = st.need ? Math.min(100, (sc / st.need) * 100) : (st.prompts.filter((p) => S.done[p.id]).length / st.prompts.length) * 100;
+    const info = !open ? 'נפתח אחרי ' + STATIONS[si - 1].need + ' נק׳ ב' + STATIONS[si - 1].name
+      : st.need ? sc + ' / ' + st.need + ' נק׳ לתחנה הבאה' : sc + ' נק׳ - התחנה האחרונה';
+    return `<button class="st ${open ? '' : 'locked'} ${si === here ? 'here' : ''}" style="--c:${st.color}" data-si="${si}">
+      <span class="ic">${st.icon}</span>
+      <span class="tx"><span class="nm">${esc(st.name)}</span><div class="sb">${esc(info)}</div><div class="bar"><i style="width:${open ? prog : 0}%"></i></div></span>
+      ${open ? '' : '<span class="lk">🔒</span>'}</button>`;
+  }).join('');
+  $('route').querySelectorAll('.st').forEach((b) => {
+    b.onclick = () => { const si = +b.dataset.si; if (unlocked(si)) openStation(si); else { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); } };
+  });
+  const finished = PROMPTS.every((p) => S.done[p.id]);
+  $('doneAll').hidden = !finished;
+  if (finished) $('doneAll').textContent = '⚓ סיימת את כל המסלול! אפשר לשחק שוב כל שאלה ולשפר דרגות.';
+}
+
+const rechecked = new Set();
+function openStation(si) {
+  cur = si;
+  renderStation();
+  show('station');
+  // answers that were new (not on Claude's list) get their real rank once other players write them too
+  for (const p of STATIONS[si].prompts) {
+    const d = S.done[p.id];
+    if (!d || !d.nw || rechecked.has(p.id)) continue;
+    rechecked.add(p.id);
+    getStats(p, true).then((st) => {
+      if (!st) return;
+      const res = scoreTexts(p, d.a, st), tot = sum(res.map((r) => r.pts));
+      d.nw = res.some((r) => r.isNew);
+      if (tot > d.best) d.best = tot;
+      save();
+      if (cur === si && !$('station').hidden) renderStation();
+    });
+  }
+}
+function renderStation() {
+  const st = STATIONS[cur], sc = stationScore(cur), next = STATIONS[cur + 1];
+  $('stTotal').innerHTML = 'בתחנה: <b>' + sc + '</b> נק׳';
+  const prog = st.need ? Math.min(100, (sc / st.need) * 100) : 100;
+  $('stHero').style.setProperty('--c', st.color);
+  $('stHero').innerHTML = `<div class="big-ic">${st.icon}</div><h2 style="margin:4px 0 0">${esc(st.name)}</h2><div class="need">${esc(st.sub)}</div>
+    ${next ? `<div class="bar" style="--c:${st.color}"><i style="width:${prog}%"></i></div>
+    <div class="need">${sc >= st.need ? '✅ ' + esc(next.name) + ' פתוח!' : 'עוד ' + (st.need - sc) + ' נק׳ כדי לפתוח את ' + esc(next.name)}</div>` : '<div class="need">התחנה האחרונה במסלול</div>'}`;
+  $('qs').innerHTML = st.prompts.map((p, i) => {
+    const d = S.done[p.id];
+    return `<button class="q ${d ? 'done' : ''}" data-i="${i}"><span class="qt">${esc(p.q)}</span><span class="sc">${d ? d.best + ' נק׳' : 'לענות ←'}</span></button>`;
+  }).join('');
+  $('qs').querySelectorAll('.q').forEach((b) => { b.onclick = () => openPrompt(st.prompts[+b.dataset.i]); });
+}
+
+function openPrompt(p) {
+  curP = p;
+  const st = STATIONS[p.si], d = S.done[p.id];
+  $('playWhere').textContent = st.icon + ' ' + st.name;
+  $('ask').style.setProperty('--c', st.color);
+  $('ask').innerHTML = (d ? '<small>משחק חוזר - נשמר הניקוד הטוב ביותר (' + d.best + ')</small>' : '') + esc(p.q);
+  for (let i = 0; i < 3; i++) $('a' + i).value = '';
+  $('submitBtn').disabled = false; $('submitBtn').textContent = '📨 הגשה';
+  show('play');
+  setTimeout(() => $('a0').focus(), 120);
+  getStats(p);   // start reading the other players' answers now
+}
+$('playBack').onclick = () => openStation(cur);
+for (let i = 0; i < 3; i++) {
+  $('a' + i).addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (i < 2) $('a' + (i + 1)).focus(); else $('submitBtn').click();
+  });
+}
+$('submitBtn').onclick = async () => {
+  const p = curP, texts = [0, 1, 2].map((i) => $('a' + i).value.trim()).filter(Boolean);
+  if (!texts.length) { const b = $('a0'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); b.focus(); return; }
+  $('submitBtn').disabled = true; $('submitBtn').textContent = 'בודקים דרגות...';
+  const wasOpen = STATIONS.map((_, si) => unlocked(si));
+  const st = await withTimeout(getStats(p, true), 5000);
+  const res = scoreTexts(p, texts, st), tot = sum(res.map((r) => r.pts));
+  const d = S.done[p.id];
+  if (!d) {
+    S.done[p.id] = { best: tot, a: texts, nw: res.some((r) => r.isNew) };
+    // only the first answers to a question go into the shared store
+    S.pend.push({ tp: topicOf(p), a: texts.map((t) => t.slice(0, 40)) });
+  } else if (tot > d.best) {
+    d.best = tot; d.a = texts; d.nw = res.some((r) => r.isNew);
+  }
+  save();
+  flush();
+  const nowOpen = STATIONS.findIndex((_, si) => unlocked(si) && !wasOpen[si]);
+  renderResult(p, res, tot, st, !d, d ? d.best : null, nowOpen);
+};
+
+function renderResult(p, res, tot, st, first, oldBest, nowOpen) {
+  $('resQ').textContent = p.q;
+  $('resList').innerHTML = res.map((r) => {
+    let line;
+    if (r.bad) line = 'קצר מדי';
+    else if (r.dup) line = 'כבר כתבת את זה';
+    else if (r.isNew) line = '<span class="rk" style="color:#cfcfcf">בבדיקה</span> · תשובה חדשה! תקבל דרגה כששחקנים נוספים יכתבו אותה';
+    else line = `<span class="rk" style="color:${TIER_C[r.tier]}">${TIERS[r.tier].n}</span> · ${pct(r.share)} מהשחקנים`;
+    return `<div class="res ${r.pts ? '' : 'zero'}">${badge(r.tier)}<div class="w"><div class="a">${esc(r.text)}</div><div class="r">${line}</div></div><div class="p">+${r.pts}</div></div>`;
+  }).join('');
+  $('resTotal').textContent = 'סה״כ בשאלה: ' + tot + ' נק׳' + (!first && oldBest != null && tot < oldBest ? ' (נשאר השיא: ' + oldBest + ')' : '');
+  const N = st ? st.N : 0;
+  $('resNote').textContent = !st ? 'אין חיבור - הדרגות לפי ההערכה של Claude בלבד'
+    : N === 0 ? 'עוד אין שחקנים אחרים בשאלה הזאת - הדרגות לפי ההערכה של Claude'
+      : 'הדרגות משלבות את ההערכה של Claude עם התשובות של ' + N + ' שחקנים';
+  $('resPromo').innerHTML = nowOpen > 0 ? `<div class="promo">🎖️ עלית בדרגה! ${esc(STATIONS[nowOpen].icon + ' ' + STATIONS[nowOpen].name)} נפתח</div>` : '';
+  $('common').innerHTML = commonOf(p, st).map((c) => `<div>${badge(c.tier)}<span>${esc(c.t)}</span><em>${pct(c.share)}</em></div>`).join('');
+  const sp = STATIONS[p.si].prompts, nextP = sp.find((q) => !S.done[q.id]);
+  if (nowOpen > 0) { $('nextBtn').textContent = '▶ ל' + STATIONS[nowOpen].name; $('nextBtn').onclick = () => openStation(nowOpen); }
+  else if (nextP) { $('nextBtn').textContent = '▶ לשאלה הבאה'; $('nextBtn').onclick = () => openPrompt(nextP); }
+  else { $('nextBtn').textContent = '▶ למסלול'; $('nextBtn').onclick = () => go('home'); }
+  show('result');
+}
+$('resBack').onclick = () => openStation(cur);
+const pct = (x) => (x >= 0.1 ? Math.round(x * 100) : x >= 0.01 ? (Math.round(x * 1000) / 10) : '0.' + Math.max(1, Math.round(x * 1000))) + '%';
+
+function renderRanks() {
+  $('rankList').innerHTML = TIERS.map((t, i) => {
+    const prev = TIERS[i - 1];
+    const rule = i === 0 ? 'מעל ' + pct(t.min) + ' מהשחקנים' : t.min ? pct(t.min) + ' עד ' + pct(prev.min) : 'פחות מ-' + pct(prev.min);
+    return `<div class="rank">${badge(i)}<div class="w"><b style="color:${TIER_C[i]}">${t.n}</b><small>${rule}</small></div><span class="p">${t.pts}</span></div>`;
+  }).reverse().join('') + `<div class="rank">${badge(-1)}<div class="w"><b>בבדיקה</b><small>תשובה חדשה ש-Claude לא חשב עליה</small></div><span class="p">${RARITY.NEW_PTS}</span></div>`;
+}
+
+// ---------- install as an app (as in Block Duel) ----------
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+$('installBtn').hidden = standalone;
+let installPrompt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
+addEventListener('appinstalled', () => { $('installBtn').hidden = $('installHelp').hidden = true; });
+$('installBtn').onclick = async () => {
+  if (installPrompt) { const pr = installPrompt; installPrompt = null; pr.prompt(); return; }
+  $('installHelp').textContent = /iphone|ipad|ipod/i.test(navigator.userAgent)
+    ? 'באייפון: פותחים ב-Safari, לוחצים על כפתור השיתוף ואז "הוסף למסך הבית".'
+    : 'לוחצים על תפריט ⋮ בדפדפן ואז "התקנת אפליקציה" או "הוספה למסך הבית". אם האפשרות לא מופיעה, פותחים את הקישור ב-Chrome. ייתכן שהמשחק כבר מותקן.';
+  $('installHelp').hidden = false;
+};
+
+renderHome();
+flush();
+addEventListener('online', flush);
+</script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
