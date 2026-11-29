@@ -212,7 +212,7 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
   <div id="adPanel" hidden>
     <p>מחובר/ת בתור <b id="adWho"></b></p>
     <div class="card" style="text-align:right">
-      <label class="switch"><input type="checkbox" id="adAds"> <span>📢 הצגת פרסומות לכל השחקנים</span></label>
+      <label class="switch"><input type="checkbox" id="adAds"> <span>📢 הצגת פרסומות</span></label>
       <p class="sub" id="adAdsNote"></p>
     </div>
     <button id="adPreview">👀 הצגת פרסומת לדוגמה</button>
@@ -1693,7 +1693,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 12;
+const APP_V = 13;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -1813,28 +1813,21 @@ $('bSave').onclick = () => {
 
 // ---------- admins and ads ----------
 // Admin names and password hashes (SHA-256 of "shalishoot|<name in lower case>|<password>"). The site has no server,
-// so this is a light lock, not real security. The ads switch is shared by all players: /t/shcfg, the latest
-// { ads: true|false, by } wins; no message yet = ads on.
+// so this is a light lock, not real security. Ads are shown ONLY to a logged-in admin whose switch is on (on by
+// default); the switch is kept on that admin's phone. Other players never see ads.
 const ADMINS = {
   'tom vinograd': '394873fd7e3c10e781a8ef0e648ab14b78aa275851b9c8b1654e55bf5374991a',
   'or bareli': '4dc2c180bf362d05bd928bf4cead565a203aa6d017840bf6073bdb87166c90cd',
 };
 const ADS = ['ads/ad-dify.jpg', 'ads/ad-uri-fitness.jpg'];
 let adsOn = S.adsOn !== false, adN = Math.floor(Math.random() * ADS.length);
+const isAdmin = () => !!(S.admin && ADMINS[S.admin.toLowerCase()]);
 async function sha256(t) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
-async function loadCfg() {
-  try {
-    const r = await fbCall('/t/shcfg.json?orderBy=%22%24key%22&limitToLast=1');
-    if (!r.ok) return;
-    const j = (await r.json()) || {}, k = Object.keys(j)[0];
-    if (k) { const o = JSON.parse(j[k].m); if (typeof o.ads === 'boolean') { adsOn = o.ads; S.adsOn = adsOn; save(); } }
-  } catch (e) { /* keep the last known setting */ }
-}
 function showAd(force) {
-  if (!force && !adsOn) return;
+  if (!force && !(isAdmin() && adsOn)) return;
   adN = (adN + 1) % ADS.length;
   $('adImg').src = ADS[adN];
   $('adX').disabled = true;
@@ -1849,8 +1842,7 @@ function renderAdmin() {
   if (who) {
     $('adWho').textContent = who;
     $('adAds').checked = adsOn;
-    $('adAdsNote').textContent = adsOn ? 'מופעל: אחרי כל משחק מוצגת אחת מ-' + ADS.length + ' הפרסומות' : 'כבוי: אף שחקן לא רואה פרסומות';
-    loadCfg().then(() => { $('adAds').checked = adsOn; });
+    $('adAdsNote').textContent = adsOn ? 'מופעל: אחרי כל משחק תוצג לך אחת מ-' + ADS.length + ' הפרסומות (רק אצלך - שחקנים אחרים לא רואים)' : 'כבוי: לא יוצגו לך פרסומות';
   }
 }
 $('adGo').onclick = async () => {
@@ -1862,16 +1854,14 @@ $('adGo').onclick = async () => {
   renderAdmin();
 };
 $('adPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('adGo').click(); });
-$('adAds').onchange = async () => {
-  const v = $('adAds').checked;
-  if (await post('shcfg', { ads: v, by: S.admin })) { adsOn = v; S.adsOn = v; save(); toast(v ? 'הפרסומות מופעלות לכולם' : 'הפרסומות כבויות לכולם'); }
-  else { $('adAds').checked = !v; toast('אין חיבור - לא נשמר'); }
+$('adAds').onchange = () => {
+  adsOn = $('adAds').checked; S.adsOn = adsOn; save();
+  toast(adsOn ? 'הפרסומות מופעלות' : 'הפרסומות כבויות');
   renderAdmin();
 };
 $('adPreview').onclick = () => showAd(true);
 $('adOut').onclick = () => { S.admin = null; save(); renderAdmin(); };
 
-loadCfg();
 const startApp = () => {
   renderHome(); show('home');
   const hv = location.hash.match(/vs=([A-Z0-9]{5})/);
