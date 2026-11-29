@@ -4,6 +4,8 @@ with the answers the player sent (a long list arrives in parts: same g, part p o
     python tools/new_questions.py            # list them
     python tools/new_questions.py --json F   # also save them (with all answers) to file F
 
+Answers the player ranked show "(rank)". Combine the player's rank with my own estimate when setting the weight
+(their rank is a hint about how common the answer is, not the final word).
 For each one: research the full answer list (the player's answers are a start, not the whole list), add it to
 q-players.js with weights, src: ['<key>'], by: '<name>', and its id to a NEW PLAN entry in index.html starting
 tomorrow or later; or turn it down in q-review.js with a short Hebrew reason. Then bump_version.py, commit, push.
@@ -15,6 +17,7 @@ import urllib.request
 from pathlib import Path
 
 KEY = "AIzaSyCPNEfi4e5nUel_k9FMiUMkdGZL1-I5Rc4"
+RANKS = ["טוראי", "רב״ט", "סמל", "סגן", "סרן", "רס״ן", "אל״ם", "רא״ל"]   # the player's rarity per answer (r), 0 = most common
 DB = "https://glimmerisle-93c86-default-rtdb.europe-west1.firebasedatabase.app"
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -35,7 +38,12 @@ def main():
             m = json.loads(msgs[k]["m"])
         except (ValueError, KeyError, TypeError):
             continue
-        answers = [str(a) for a in m.get("a", []) if isinstance(a, str)]
+        ranks = m.get("r") if isinstance(m.get("r"), list) else []
+        answers = []
+        for i, a in enumerate(m.get("a", [])):
+            if isinstance(a, str):
+                r = ranks[i] if i < len(ranks) and isinstance(ranks[i], int) and 0 <= ranks[i] <= 7 else None
+                answers.append(f"{a} ({RANKS[r]})" if r is not None else a)
         g = m.get("g")
         if g and (msgs[k].get("u"), g) in groups:   # a later part of a long list
             groups[(msgs[k].get("u"), g)]["answers"] += answers

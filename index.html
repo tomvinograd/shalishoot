@@ -103,6 +103,12 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
 .code { direction: ltr; text-align: center; font-size: 46px; font-weight: 900; letter-spacing: 10px; color: var(--gold); background: var(--card); border: 2px dashed var(--gold); border-radius: 16px; padding: 10px; margin: 10px 0; }
 .promo { text-align: center; font-weight: 900; padding: 12px; border-radius: 16px; background: linear-gradient(#7a5a1c, #4d3a10); border: 2px solid var(--gold); }
 .fmt { background: var(--card); border-radius: 14px; padding: 8px 12px; margin: 6px 0; color: var(--dim); font-size: 14px; }
+.ars { background: #20270f; border-radius: 12px; padding: 4px 10px; margin: 0 0 8px; }
+.ar { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid #333d20; font-size: 15px; }
+.ar:last-child { border: 0; }
+.ar span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ar select { font: inherit; font-size: 14px; background: #141909; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; max-width: 55%; }
+.list .rkb { width: auto; margin: 0; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
 .fmt summary { cursor: pointer; font-weight: 700; color: var(--khaki); }
 .fmt p { margin: 8px 0; }
 .list .x { background: none; border: 0; color: var(--bad); width: auto; margin: 0; padding: 4px 8px; font-size: 16px; }
@@ -243,12 +249,13 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
   <div class="top"><button class="small" data-go="home">→ לבית</button></div>
   <h2>💡 הציעו שאלות למשחק</h2>
   <p>שאלה טובה היא שאלה שיש לה הרבה תשובות נכונות, וחלקן מפתיעות. למשל: "זמר ישראלי שזכה בפרס ישראל".</p>
-  <p class="note" style="text-align:right">כתבו שאלה בכל שורה. אפשר להוסיף תשובות אחרי נקודתיים, מופרדות בפסיקים:<br><b>עיר שאירחה את האירוויזיון: ליברפול, מאלמו, תל אביב</b><br>Claude ישלים את כל התשובות הנכונות, יקבע לכל אחת דרגה ויוסיף את השאלה למשחק.</p>
+  <p class="note" style="text-align:right">כתבו שאלה בכל שורה. אפשר להוסיף תשובות אחרי נקודתיים, מופרדות בפסיקים:<br><b>עיר שאירחה את האירוויזיון: ליברפול, מאלמו, תל אביב</b><br>אפשר לתת לכל תשובה דרגה בסוגריים - כמה היא נדירה לדעתכם:<br><b>מאלמו (טוראי), ליברפול (סגן), באזל (רא״ל)</b><br>או לבחור דרגות ברשימה שמופיעה למטה (🎖️ דרגות). Claude ישלים את כל התשובות הנכונות, ישלב את הדרגות שלכם עם ההערכה שלו ויוסיף את השאלה למשחק.</p>
   <textarea class="ans" id="sText" rows="5" maxlength="60000" dir="auto" placeholder="שאלה: תשובה, תשובה, תשובה"></textarea>
   <label class="filebtn">📄 העלאת קובץ שאלות ותשובות (אקסל, CSV, טקסט)<input type="file" id="sFile" accept=".txt,.csv,.tsv,.json,.xlsx,.xls,text/plain,text/csv,application/json" multiple hidden></label>
   <details class="fmt"><summary>איך בונים את הקובץ?</summary>
     <p><b>אקסל או CSV:</b> כל שורה היא שאלה. בעמודה הראשונה השאלה, ובעמודות שאחריה התשובות - תשובה בכל תא.</p>
     <p><b>קובץ טקסט:</b> שורה לכל שאלה בצורה <b>שאלה: תשובה, תשובה</b>. או: השאלה בשורה, מתחתיה תשובה בכל שורה, ושורה ריקה בין שאלה לשאלה.</p>
+    <p><b>דרגה לתשובה:</b> בסוגריים אחרי התשובה, באותו תא או באותה שורה. אפשר לכתוב דרגה (טוראי, רב״ט, סמל, סגן, סרן, רס״ן, אל״ם, רא״ל), מספר מ-1 (הכי נפוצה) עד 8 (הכי נדירה), אחוז השחקנים שיענו אותה - למשל (30%) - או מילה: נפוץ, בינוני, נדיר, נדיר מאוד. תשובה בלי דרגה - Claude יחליט.</p>
     <p>אפשר גם שאלות בלי תשובות - Claude יכתוב אותן.</p>
     <button class="link" id="sSample">⬇️ הורדת קובץ לדוגמה</button>
   </details>
@@ -1208,27 +1215,72 @@ async function readFile(f) {
   if (/\.txt$/.test(name) || /^text\//.test(f.type)) return parseText(text);
   throw new Error('סוג קובץ לא נתמך');
 }
+// An answer may carry the player's rarity in brackets: "מקרר (טוראי)", "(3)" = rank 3 of 8, "(30%)" = share of players,
+// "(נדיר)". Inside the form an answer is { t, rk }: rk = rank index 0..7, or null = Claude decides.
+const RANK_KEYS = TIERS.map((t) => norm(t.n).replace(/ /g, ''));
+const RAR_WORDS = Object.fromEntries([['נפוץ מאוד', 0], ['נפוץ', 1], ['די נפוץ', 2], ['בינוני', 3], ['די נדיר', 4], ['נדיר', 5], ['נדיר מאוד', 6], ['הכי נדיר', 7],
+  ['very common', 0], ['common', 1], ['medium', 3], ['rare', 5], ['very rare', 6]].map(([w, i]) => [norm(w), i]));
+function parseRar(tag) {
+  const t = String(tag == null ? '' : tag).trim();
+  const m = t.match(/^(\d+(?:\.\d+)?)\s*%$/);
+  if (m) return tierOf(parseFloat(m[1]) / 100);
+  if (/^[1-8]$/.test(t)) return +t - 1;
+  const n = norm(t), i = RANK_KEYS.indexOf(n.replace(/ /g, ''));
+  if (i >= 0) return i;
+  return n in RAR_WORDS ? RAR_WORDS[n] : null;
+}
+function parseAns(x) {
+  if (x && typeof x === 'object') {
+    if ('rk' in x) return { t: String(x.t || ''), rk: x.rk };   // already read
+    return { t: String(x.t || x.answer || x['תשובה'] || ''), rk: parseRar(x.r ?? x.rarity ?? x['דרגה']) };
+  }
+  const str = String(x == null ? '' : x).trim(), m = str.match(/^(.*?)\s*[(\[]([^()\[\]]{1,20})[)\]]\s*$/);
+  if (m && m[1]) { const rk = parseRar(m[2]); if (rk != null) return { t: m[1].trim(), rk }; }
+  return { t: str, rk: null };
+}
 function cleanItems(items) {   // trim, drop empties and repeats, cap the sizes the database allows
   const seen = new Set(), out = [];
   for (const it of items) {
     const q = String(it && it.q || '').trim().slice(0, 200);
     if (q.length < 4 || seen.has(q)) continue;
     seen.add(q);
-    out.push({ q, a: [...new Set((it.a || []).map((x) => String(x).trim().slice(0, 60)).filter(Boolean))].slice(0, 500) });
+    const as = [], have = new Set();
+    for (const x of it.a || []) {
+      const a = parseAns(x);
+      a.t = a.t.trim().slice(0, 60);
+      if (!a.t || have.has(a.t)) continue;
+      have.add(a.t); as.push(a);
+      if (as.length >= 500) break;
+    }
+    out.push({ q, a: as });
   }
   return out;
 }
-const allItems = () => cleanItems(parseTyped($('sText').value).concat(fileItems));
+const rarSel = new Map();   // ranks picked in the preview: question + answer -> rank index, or null (Claude decides)
+const allItems = () => cleanItems(parseTyped($('sText').value).concat(fileItems))
+  .map((it) => ({ q: it.q, a: it.a.map((a) => { const k = it.q + '\u0001' + a.t; return rarSel.has(k) ? { t: a.t, rk: rarSel.get(k) } : a; }) }));
+const openQ = new Set();
+const RAR_HINT = ['נפוצה מאוד', 'נפוצה', 'די נפוצה', 'בינונית', 'די נדירה', 'נדירה', 'נדירה מאוד', 'הכי נדירה'];
+const rarOpts = (rk) => '<option value="">Claude יחליט</option>' + TIERS.map((t, i) => `<option value="${i}"${rk === i ? ' selected' : ''}>${t.n} · ${RAR_HINT[i]}</option>`).join('');
 function renderPrev() {
-  const typed = cleanItems(parseTyped($('sText').value)), items = allItems();
+  const typed = new Set(cleanItems(parseTyped($('sText').value)).map((x) => x.q)), items = allItems();
   $('sPrev').hidden = !items.length;
-  $('sPrev').innerHTML = items.length ? `<div class="it"><span class="t"><b>📋 ${items.length} שאלות · ${items.reduce((n, x) => n + x.a.length, 0)} תשובות מוכנות לשליחה</b></span></div>` +
-    items.map((x) => {
-      const fromFile = !typed.some((t) => t.q === x.q);
-      return `<div class="it"><span class="t">${esc(x.q)}<small>${x.a.length ? x.a.length + ' תשובות: ' + esc(x.a.slice(0, 6).join(', ')) + (x.a.length > 6 ? '...' : '') : 'בלי תשובות - Claude יכתוב'}</small></span>` +
-        (fromFile ? `<button class="x" data-q="${esc(x.q)}" title="הסרה">✕</button>` : '') + '</div>';
-    }).join('') : '';
-  $('sPrev').querySelectorAll('button.x').forEach((b) => { b.onclick = () => { fileItems = fileItems.filter((x) => x.q !== b.dataset.q); renderPrev(); }; });
+  if (!items.length) { $('sPrev').innerHTML = ''; return; }
+  const nA = items.reduce((n, x) => n + x.a.length, 0), nR = items.reduce((n, x) => n + x.a.filter((y) => y.rk != null).length, 0);
+  $('sPrev').innerHTML = `<div class="it"><span class="t"><b>📋 ${items.length} שאלות · ${nA} תשובות${nR ? ' · ' + nR + ' עם דרגה' : ''} - מוכנות לשליחה</b></span></div>` +
+    items.map((x, n) => {
+      const rated = x.a.filter((y) => y.rk != null).length, open = openQ.has(x.q);
+      const sub = x.a.length ? x.a.length + ' תשובות' + (rated ? ' (' + rated + ' עם דרגה)' : '') + ': ' + esc(x.a.slice(0, 5).map((y) => y.t).join(', ')) + (x.a.length > 5 ? '...' : '') : 'בלי תשובות - Claude יכתוב';
+      return `<div class="it"><span class="t">${esc(x.q)}<small>${sub}</small></span>` +
+        (x.a.length ? `<button class="rkb" data-n="${n}">${open ? '▲ סגירה' : '🎖️ דרגות'}</button>` : '') +
+        (typed.has(x.q) ? '' : `<button class="x" data-n="${n}" title="הסרה">✕</button>`) + '</div>' +
+        (open ? `<div class="ars">${x.a.map((y, j) => `<label class="ar"><span>${esc(y.t)}</span><select data-n="${n}" data-j="${j}">${rarOpts(y.rk)}</select></label>`).join('')}</div>` : '');
+    }).join('');
+  $('sPrev').querySelectorAll('button.x').forEach((bt) => { bt.onclick = () => { const q = items[+bt.dataset.n].q; fileItems = fileItems.filter((y) => y.q !== q); renderPrev(); }; });
+  $('sPrev').querySelectorAll('button.rkb').forEach((bt) => { bt.onclick = () => { const q = items[+bt.dataset.n].q; if (openQ.has(q)) openQ.delete(q); else openQ.add(q); renderPrev(); }; });
+  $('sPrev').querySelectorAll('select').forEach((sel) => {
+    sel.onchange = () => { const it = items[+sel.dataset.n], y = it.a[+sel.dataset.j]; rarSel.set(it.q + '\u0001' + y.t, sel.value === '' ? null : +sel.value); renderPrev(); };
+  });
 }
 $('sText').addEventListener('input', renderPrev);
 $('sFile').onchange = async (e) => {
@@ -1243,7 +1295,7 @@ $('sFile').onchange = async (e) => {
   renderPrev();
 };
 $('sSample').onclick = () => {
-  const csv = '\uFEFFשאלה,תשובה,תשובה,תשובה,תשובה\nעיר שאירחה את האירוויזיון,ליברפול,מאלמו,תל אביב,באזל\nמשהו שיש בכל מטבח,מקרר,כיור,תנור,מיקרוגל\nלהקה ישראלית,כוורת,משינה,טיפקס\n';
+  const csv = '\uFEFFשאלה,תשובה,תשובה,תשובה,תשובה\nעיר שאירחה את האירוויזיון,מאלמו (טוראי),תל אביב (רב״ט),ליברפול (סגן),באזל (רא״ל)\nמשהו שיש בכל מטבח,מקרר (1),כיור (2),תנור,מיקרוגל (30%)\nלהקה ישראלית,כוורת (נפוץ),משינה,טיפקס (נדיר)\n';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = 'shalishoot-questions.csv';
@@ -1251,12 +1303,13 @@ $('sSample').onclick = () => {
 };
 async function sendItem(it, by) {   // one question; a long answer list goes in parts (a message must stay under 4000 characters)
   const parts = []; let cur = [];
-  for (const x of it.a) { if (cur.length && JSON.stringify(cur.concat(x)).length > 3000) { parts.push(cur); cur = []; } cur.push(x); }
+  for (const x of it.a) { if (cur.length && JSON.stringify(cur.concat(x)).length > 2800) { parts.push(cur); cur = []; } cur.push(x); }
   parts.push(cur);
   const g = Date.now().toString(36) + rid(4);
   let first = null;
   for (let i = 0; i < parts.length; i++) {
-    const m = { q: it.q, by, a: parts[i] };
+    const m = { q: it.q, by, a: parts[i].map((x) => x.t) };
+    if (parts[i].some((x) => x.rk != null)) m.r = parts[i].map((x) => (x.rk == null ? -1 : x.rk));   // the player's ranks (-1 = Claude decides)
     if (parts.length > 1) Object.assign(m, { g, p: i, n: parts.length });
     const k = await post('shqs', m);
     if (typeof k !== 'string') return null;
@@ -1276,6 +1329,7 @@ $('sSend').onclick = async () => {
     $('sFb').textContent = 'שולחים... ' + (ok + 1) + '/' + items.length;
     const k = await sendItem(it, by);
     if (k) { S.sub.push({ k, q: it.q, n: it.a.length, t: Date.now() }); ok++; } else left.push(it);
+    for (const y of it.a) rarSel.delete(it.q + '\u0001' + y.t);
   }
   save();
   $('sSend').disabled = false;
@@ -1310,7 +1364,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 6;
+const APP_V = 7;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
