@@ -133,6 +133,20 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
 .upd small { display: block; font-weight: 600; opacity: .85; }
 .upd button { width: auto; margin: 0; padding: 8px 14px; font-size: 15px; background: #1b2010; color: #f1ead0; border-color: #1b2010; }
 .upd button.x { background: none; color: #1b2010; border: 0; padding: 4px 6px; font-size: 18px; }
+.switch { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; cursor: pointer; }
+.switch input { width: 22px; height: 22px; accent-color: #8fcf6a; }
+.lbrow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #3a4325; font-size: 16px; }
+.lbrow:last-child { border: 0; }
+.lbrow .n { width: 34px; text-align: center; font-weight: 900; color: var(--dim); }
+.lbrow .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lbrow .v { font-weight: 900; color: var(--khaki); direction: ltr; unicode-bidi: isolate; }
+.lbrow.me { background: rgba(232, 195, 90, .12); border-radius: 10px; padding-inline: 6px; }
+.adov { position: fixed; inset: 0; z-index: 40; background: #000d; display: grid; place-items: center; padding: 16px; }
+.adbox { position: relative; max-width: 440px; width: 100%; }
+.adbox img { width: 100%; max-height: 82vh; object-fit: contain; border-radius: 14px; display: block; box-shadow: 0 10px 40px #000; }
+.adtag { position: absolute; top: 8px; right: 8px; background: #000a; color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 99px; }
+.adx { position: absolute; top: -12px; left: -8px; width: 40px; height: 40px; border-radius: 50%; padding: 0; margin: 0; background: #fff; color: #000; font-size: 20px; border: 0; box-shadow: 0 2px 8px #0008; }
+.adx:disabled { opacity: .35; }
 .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #000c; color: #fff; padding: 10px 18px; border-radius: 99px; font-weight: 700; z-index: 9; }
 </style>
 </head>
@@ -149,7 +163,7 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
     <div class="sub">אותן 7 שאלות באותו זמן - אחד על אחד או חדר של עד 8</div>
     <button class="big" id="duelBtn">⚔️ לדו-קרב</button>
   </div>
-  <button id="archBtn">📚 ארכיון המשחקים היומיים</button>
+  <div class="row"><button id="boardBtn">🏆 טבלת האלופים</button><button id="archBtn">📚 ארכיון</button></div>
   <div class="card">
     <div style="font-size:18px;font-weight:800">♾️ משחק חופשי</div>
     <div class="sub">7 שאלות אקראיות, כמה פעמים שרוצים</div>
@@ -162,7 +176,51 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
     <button id="installBtn" hidden>📲 התקנה</button>
   </div>
   <p id="installHelp" hidden></p>
+  <div style="text-align:center"><button class="link" data-go="admin" id="adminLink">🔐 כניסת מנהלים</button></div>
 </section>
+
+<section id="welcome" class="screen" hidden>
+  <h1>שלישות</h1>
+  <p class="tag">7 שאלות. תשובה אחת לכל שאלה.<br>תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה.</p>
+  <div class="card">
+    <h2 style="margin-top:4px">👋 ברוכים הבאים! איך קוראים לכם?</h2>
+    <p class="sub">השם יופיע בטבלת האלופים ובדו-קרבות</p>
+    <input class="ans" id="wName" maxlength="16" dir="auto" placeholder="השם שלכם" autocomplete="nickname">
+    <p class="fb" id="wFb"></p>
+    <button class="big" id="wGo">✔ יאללה, מתחילים</button>
+  </div>
+</section>
+
+<section id="board" class="screen" hidden>
+  <div class="top"><button class="small" data-go="home">→ לבית</button><span class="pill" id="bMe"></span></div>
+  <h2>🏆 טבלת האלופים</h2>
+  <div class="tabs2"><button id="bTabDay" class="on">היום</button><button id="bTabAll">כל הזמנים</button><button id="bTabVs">⚔️ דו-קרב</button></div>
+  <p class="note" id="bNote" style="text-align:right"></p>
+  <div class="list" id="bList"></div>
+  <div class="row" style="margin-top:12px"><input class="ans" id="bName" maxlength="16" dir="auto" placeholder="השם שלכם"><button id="bSave" style="margin:0;flex:0 0 30%">שינוי שם</button></div>
+</section>
+
+<section id="admin" class="screen" hidden>
+  <div class="top"><button class="small" data-go="home">→ לבית</button></div>
+  <h2>🔐 כניסת מנהלים</h2>
+  <div id="adLogin">
+    <input class="ans" id="adUser" dir="auto" placeholder="שם משתמש" autocomplete="username">
+    <input class="ans" id="adPass" type="password" dir="ltr" placeholder="סיסמה" autocomplete="current-password" style="margin-top:8px">
+    <p class="fb" id="adFb"></p>
+    <button class="big" id="adGo">כניסה</button>
+  </div>
+  <div id="adPanel" hidden>
+    <p>מחובר/ת בתור <b id="adWho"></b></p>
+    <div class="card" style="text-align:right">
+      <label class="switch"><input type="checkbox" id="adAds"> <span>📢 הצגת פרסומות לכל השחקנים</span></label>
+      <p class="sub" id="adAdsNote"></p>
+    </div>
+    <button id="adPreview">👀 הצגת פרסומת לדוגמה</button>
+    <button id="adOut">יציאה</button>
+  </div>
+</section>
+
+<div class="adov" id="adOv" hidden><div class="adbox"><span class="adtag">פרסומת</span><img id="adImg" alt="פרסומת"><button id="adX" class="adx" disabled>✕</button></div></div>
 
 <section id="play" class="screen" hidden>
   <div class="top"><span class="pill" id="pNum"></span><span class="pill">נקודות: <b id="pScore">0</b></span></div>
@@ -658,7 +716,7 @@ function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.dai
 // ---------- screens ----------
 function show(id) { document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); }
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
-function go(id) { stopTimer(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); show(id); }
+function go(id) { stopTimer(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); show(id); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
 const placeOf = (score) => { let i = 0; PLACES.forEach((p, k) => { if (score >= p.at) i = k; }); return i; };
 function meter(el, score) {
@@ -808,6 +866,8 @@ function finish() {
   $('eAgain').textContent = mode === 'arch' ? '📚 חזרה לארכיון' : mode === 'daily' ? '♾️ למשחק חופשי' : '♾️ עוד משחק חופשי';
   $('eAgain').onclick = () => (mode === 'arch' ? go('archive') : startGame('free'));
   show('end');
+  if (mode === 'daily') lbDaily(day, done.score);
+  afterGameAd();
 }
 
 async function share(done, mode, day) {
@@ -1140,6 +1200,8 @@ function vsEnd(left) {
     $('veInvite').hidden = true;
     $('veAgain').textContent = V.kind === 'bot' ? '🤖 עוד משחק נגד הבוט' : two && !isGroup() ? '⚔️ משחק חוזר' : '👥 משחק חוזר לכל החדר';
     show('vsEnd');
+    if (V.kind !== 'bot') { S.pend.push({ tp: 'shlb-vs', m: { r: res, n: vsName() } }); flush(); }
+    afterGameAd();
     if (typeof showUpd === 'function') setTimeout(showUpd, 1500);
   }
   const nx = V.st.L.find((m) => m.ty === 'next' && m.u !== V.me && /^[A-Z0-9]{5}$/.test(m.code));
@@ -1631,7 +1693,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 11;
+const APP_V = 12;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -1657,12 +1719,166 @@ setTimeout(checkUpdate, 3000);
 setInterval(checkUpdate, 120000);
 addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 
-renderHome();
-flush();
-{
+// ---------- name on the first visit ----------
+function askName(then) {
+  $('wName').value = S.name || '';
+  show('welcome');
+  setTimeout(() => $('wName').focus(), 150);
+  $('wGo').onclick = () => {
+    const n = $('wName').value.trim().replace(/\s+/g, ' ').slice(0, 16);
+    if (n.length < 2) { $('wFb').textContent = 'כתבו שם (לפחות 2 אותיות)'; return; }
+    S.name = n; save(); lbBackfill();
+    then();
+  };
+}
+$('wName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('wGo').click(); } });
+
+// ---------- global leaderboard ----------
+// /t/shlb-d<day>: { s: score, n: name } once per player per daily game; /t/shlb-all: { d, s, n } every daily game
+// (all-time = the sum per player, each day once); /t/shlb-vs: { r: 'w'|'l'|'d', n } every online duel or room.
+// A player's name is the one in their latest message.
+if (!S.lb || typeof S.lb !== 'object') S.lb = {};   // days already posted
+function lbDaily(day, score) {
+  if (!S.name || S.lb[day]) return;
+  S.lb[day] = 1; save();
+  S.pend.push({ tp: 'shlb-d' + day, m: { s: score, n: S.name } }, { tp: 'shlb-all', m: { d: day, s: score, n: S.name } });
+  flush();
+}
+function lbBackfill() { for (const [d, r] of Object.entries(S.daily)) if (r && Number.isFinite(+r.score)) lbDaily(+d, +r.score); }
+async function lbRead(topic) {
+  try {
+    const r = await fbCall('/t/' + topic + '.json?orderBy=%22%24key%22&limitToLast=3000');
+    if (!r.ok) return null;
+    const j = (await r.json()) || {}, out = [];
+    for (const k of Object.keys(j).sort()) { try { const o = JSON.parse(j[k].m); if (o && typeof o === 'object') { o.u = j[k].u; out.push(o); } } catch (e) { /* skip */ } }
+    return out;
+  } catch (e) { return null; }
+}
+let lbTab = 'day';
+async function renderBoard() {
+  $('bName').value = S.name || '';
+  ['Day', 'All', 'Vs'].forEach((t) => $('bTab' + t).classList.toggle('on', lbTab === t.toLowerCase()));
+  $('bList').innerHTML = '<div class="lbrow"><span class="t">טוענים...</span></div>';
+  const tab = lbTab, d = todayNo();
+  const msgs = await lbRead(tab === 'day' ? 'shlb-d' + d : tab === 'all' ? 'shlb-all' : 'shlb-vs');
+  if (tab !== lbTab) return;
+  if (!msgs) { $('bList').innerHTML = '<div class="lbrow"><span class="t">אין חיבור לאינטרנט</span></div>'; return; }
+  const P = new Map();   // uid -> { n, v, extra }
+  const nm = (o) => String(o.n || '').slice(0, 16) || 'שחקן';
+  if (tab === 'day') {
+    for (const o of msgs) if (!P.has(o.u) && Number.isFinite(+o.s)) P.set(o.u, { n: nm(o), v: Math.max(0, Math.min(700, +o.s)) });
+    $('bNote').textContent = 'המשחק היומי #' + d + ' - התוצאה הראשונה של כל שחקן';
+  } else if (tab === 'all') {
+    const days = new Set();
+    for (const o of msgs) {
+      const key = o.u + '/' + o.d;
+      if (+o.d === 0 && P.has(o.u)) { P.get(o.u).n = nm(o); continue; }   // a name change only
+      if (!Number.isFinite(+o.s) || !(+o.d > 0) || days.has(key)) continue;
+      days.add(key);
+      const x = P.get(o.u) || { v: 0, extra: 0 };
+      x.v += Math.max(0, Math.min(700, +o.s)); x.extra++; x.n = nm(o); P.set(o.u, x);
+    }
+    $('bNote').textContent = 'סך הנקודות מכל המשחקים היומיים';
+  } else {
+    for (const o of msgs) {
+      if (o.r === 'n') { if (P.has(o.u)) P.get(o.u).n = nm(o); continue; }   // a name change only
+      const x = P.get(o.u) || { v: 0, extra: 0 };
+      if (o.r === 'w') x.v++;
+      x.extra++; x.n = nm(o); P.set(o.u, x);
+    }
+    $('bNote').textContent = 'ניצחונות בדו-קרבות ובחדרים (בלי הבוט)';
+  }
+  const rows = [...P.entries()].map(([u, x]) => ({ u, ...x })).sort((a, b) => b.v - a.v || (a.extra || 0) - (b.extra || 0));
+  const meI = rows.findIndex((x) => x.u === S.fb.u);
+  $('bMe').textContent = meI >= 0 ? 'המקום שלך: ' + (meI + 1) + ' מתוך ' + rows.length : rows.length + ' שחקנים';
+  const unit = tab === 'vs' ? '🏆' : 'נק׳';
+  const row = (x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}${tab === 'all' ? ' <small style="color:var(--dim)">· ' + x.extra + ' ימים</small>' : tab === 'vs' ? ' <small style="color:var(--dim)">· ' + x.extra + ' משחקים</small>' : ''}</span><span class="v">${x.v} ${unit}</span></div>`;
+  let html = rows.slice(0, 50).map(row).join('');
+  if (meI >= 50) html += '<div class="lbrow"><span class="t" style="text-align:center">...</span></div>' + row(rows[meI], meI);
+  $('bList').innerHTML = html || '<div class="lbrow"><span class="t">עוד אין תוצאות - היו הראשונים!</span></div>';
+}
+$('boardBtn').onclick = () => go('board');
+$('bTabDay').onclick = () => { lbTab = 'day'; renderBoard(); };
+$('bTabAll').onclick = () => { lbTab = 'all'; renderBoard(); };
+$('bTabVs').onclick = () => { lbTab = 'vs'; renderBoard(); };
+$('bSave').onclick = () => {
+  const n = $('bName').value.trim().replace(/\s+/g, ' ').slice(0, 16);
+  if (n.length < 2) return toast('השם קצר מדי');
+  S.name = n; save();
+  // the board shows each player's latest name, so post it once to every board this player is on
+  S.pend.push({ tp: 'shlb-all', m: { d: 0, s: 0, n } }, { tp: 'shlb-vs', m: { r: 'n', n } });
+  const d = todayNo(); if (S.daily[d]) S.pend.push({ tp: 'shlb-d' + d, m: { s: S.daily[d].score, n } });
+  flush(); toast('השם עודכן'); setTimeout(renderBoard, 800);
+};
+
+// ---------- admins and ads ----------
+// Admin names and password hashes (SHA-256 of "shalishoot|<name in lower case>|<password>"). The site has no server,
+// so this is a light lock, not real security. The ads switch is shared by all players: /t/shcfg, the latest
+// { ads: true|false, by } wins; no message yet = ads on.
+const ADMINS = {
+  'tom vinograd': '394873fd7e3c10e781a8ef0e648ab14b78aa275851b9c8b1654e55bf5374991a',
+  'or bareli': '4dc2c180bf362d05bd928bf4cead565a203aa6d017840bf6073bdb87166c90cd',
+};
+const ADS = ['ads/ad-dify.jpg', 'ads/ad-uri-fitness.jpg'];
+let adsOn = S.adsOn !== false, adN = Math.floor(Math.random() * ADS.length);
+async function sha256(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+async function loadCfg() {
+  try {
+    const r = await fbCall('/t/shcfg.json?orderBy=%22%24key%22&limitToLast=1');
+    if (!r.ok) return;
+    const j = (await r.json()) || {}, k = Object.keys(j)[0];
+    if (k) { const o = JSON.parse(j[k].m); if (typeof o.ads === 'boolean') { adsOn = o.ads; S.adsOn = adsOn; save(); } }
+  } catch (e) { /* keep the last known setting */ }
+}
+function showAd(force) {
+  if (!force && !adsOn) return;
+  adN = (adN + 1) % ADS.length;
+  $('adImg').src = ADS[adN];
+  $('adX').disabled = true;
+  $('adOv').hidden = false;
+  setTimeout(() => { $('adX').disabled = false; }, force ? 0 : 2500);
+}
+$('adX').onclick = () => { $('adOv').hidden = true; };
+const afterGameAd = () => setTimeout(() => showAd(false), 1200);
+function renderAdmin() {
+  const who = S.admin && ADMINS[S.admin.toLowerCase()] ? S.admin : null;
+  $('adLogin').hidden = !!who; $('adPanel').hidden = !who;
+  if (who) {
+    $('adWho').textContent = who;
+    $('adAds').checked = adsOn;
+    $('adAdsNote').textContent = adsOn ? 'מופעל: אחרי כל משחק מוצגת אחת מ-' + ADS.length + ' הפרסומות' : 'כבוי: אף שחקן לא רואה פרסומות';
+    loadCfg().then(() => { $('adAds').checked = adsOn; });
+  }
+}
+$('adGo').onclick = async () => {
+  const user = $('adUser').value.trim().replace(/\s+/g, ' '), pass = $('adPass').value;
+  const ok = ADMINS[user.toLowerCase()] && (await sha256('shalishoot|' + user.toLowerCase() + '|' + pass)) === ADMINS[user.toLowerCase()];
+  if (!ok) { $('adFb').textContent = 'שם משתמש או סיסמה שגויים'; return; }
+  S.admin = user.split(' ').map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' '); save();
+  $('adPass').value = ''; $('adFb').textContent = '';
+  renderAdmin();
+};
+$('adPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('adGo').click(); });
+$('adAds').onchange = async () => {
+  const v = $('adAds').checked;
+  if (await post('shcfg', { ads: v, by: S.admin })) { adsOn = v; S.adsOn = v; save(); toast(v ? 'הפרסומות מופעלות לכולם' : 'הפרסומות כבויות לכולם'); }
+  else { $('adAds').checked = !v; toast('אין חיבור - לא נשמר'); }
+  renderAdmin();
+};
+$('adPreview').onclick = () => showAd(true);
+$('adOut').onclick = () => { S.admin = null; save(); renderAdmin(); };
+
+loadCfg();
+const startApp = () => {
+  renderHome(); show('home');
   const hv = location.hash.match(/vs=([A-Z0-9]{5})/);
   if (hv) { history.replaceState(null, '', location.pathname + location.search); go('vsHome'); vsJoinFlow(hv[1]); }
-}
+};
+flush();
+if (!S.name) askName(startApp); else { lbBackfill(); startApp(); }
 addEventListener('online', flush);
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
