@@ -140,11 +140,32 @@ body.haredi .modesw { border-color: #5b8bd9; background: #1d2a3f; }
 body.haredi .daily { border-color: #5b8bd9; }
 .switch { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; cursor: pointer; }
 .switch input { width: 22px; height: 22px; accent-color: #8fcf6a; }
-.gcard { text-align: right; display: flex; align-items: center; gap: 14px; cursor: pointer; }
-.gcard .gi { font-size: 44px; line-height: 1; }
-.gcard .gt { flex: 1; }
-.gcard .gt b { font-size: 20px; color: var(--khaki); display: block; }
-.gcard .go { font-size: 22px; color: var(--gold); }
+.gcard { position: relative; text-align: right; display: flex; align-items: center; gap: 14px; cursor: pointer; border-radius: 14px; padding: 16px 16px 14px;
+  border: 2px solid #121608; box-shadow: inset 0 0 0 3px rgba(18, 22, 8, .55), 0 4px 0 #0e1207;
+  background:
+    radial-gradient(ellipse 60px 34px at 12% 22%, rgba(74, 86, 45, .55) 60%, transparent 62%),
+    radial-gradient(ellipse 80px 40px at 78% 18%, rgba(30, 36, 18, .55) 60%, transparent 62%),
+    radial-gradient(ellipse 70px 30px at 40% 82%, rgba(96, 88, 56, .35) 60%, transparent 62%),
+    radial-gradient(ellipse 54px 36px at 92% 78%, rgba(74, 86, 45, .5) 60%, transparent 62%),
+    radial-gradient(ellipse 46px 26px at 58% 40%, rgba(24, 29, 14, .45) 60%, transparent 62%),
+    linear-gradient(160deg, #3a4421, #2b3318); }
+.gcard::before { content: ''; position: absolute; inset: 6px; border: 2px dashed rgba(231, 217, 168, .28); border-radius: 9px; pointer-events: none; }
+.gcard::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: 14px;
+  background: radial-gradient(circle 3px at 13px 13px, #8c8a6a 90%, transparent), radial-gradient(circle 3px at calc(100% - 13px) 13px, #8c8a6a 90%, transparent),
+    radial-gradient(circle 3px at 13px calc(100% - 13px), #8c8a6a 90%, transparent), radial-gradient(circle 3px at calc(100% - 13px) calc(100% - 13px), #8c8a6a 90%, transparent); }
+.gcard:active { transform: translateY(2px); box-shadow: inset 0 0 0 3px rgba(18, 22, 8, .55), 0 2px 0 #0e1207; }
+.gcard .gi { flex: 0 0 64px; height: 64px; line-height: 0; filter: drop-shadow(0 2px 0 #0e1207); }
+.gcard .gi svg { width: 64px; height: 64px; }
+.gcard .gt { flex: 1; min-width: 0; }
+.gcard .gt b { font-size: 21px; color: var(--khaki); display: block; font-weight: 900; letter-spacing: .5px; text-shadow: 0 2px 0 #0e1207; }
+.gcard .gt .sub { display: block; color: #cfc8a4; }
+.gcard .tag { display: inline-block; margin: 0 0 6px; padding: 2px 10px 2px 8px; border-radius: 4px 12px 12px 4px; background: linear-gradient(#c9c7b4, #9a988a);
+  color: #1b2010; font-size: 11px; font-weight: 900; letter-spacing: 2px; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .25); position: relative; }
+.gcard .tag::before { content: ''; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #1b2010; margin-left: 6px; vertical-align: middle; }
+.gcard .go { font-size: 20px; color: var(--gold); text-shadow: 0 2px 0 #0e1207; }
+.gsec { display: flex; align-items: center; gap: 10px; margin: 20px 2px 6px; color: var(--gold); font-weight: 900; font-size: 15px; letter-spacing: 3px; }
+.gsec::before, .gsec::after { content: ''; flex: 1; height: 8px; border-radius: 2px; opacity: .55;
+  background: repeating-linear-gradient(-45deg, var(--gold) 0 8px, #1b2010 8px 16px); }
 .wgrid { display: grid; gap: 6px; margin: 6px auto 4px; width: min(100%, 330px); }
 .wrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .wc { aspect-ratio: 1; display: grid; place-items: center; font-size: 30px; font-weight: 900; border: 2px solid var(--line); border-radius: 8px; background: #20270f; }
@@ -163,7 +184,6 @@ body.haredi .daily { border-color: #5b8bd9; }
 .wdr { display: flex; align-items: center; gap: 6px; margin: 3px 0; font-size: 14px; }
 .wdr i { font-style: normal; background: #3a3f33; color: #fff; padding: 2px 6px; border-radius: 4px; text-align: left; font-weight: 700; }
 .wdr i.on { background: #4f9a3a; }
-.gsec { margin: 18px 4px 4px; color: var(--dim); font-weight: 800; font-size: 15px; }
 .screen.xscreen { position: fixed; inset: 0; max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; animation: none; z-index: 5; background: var(--bg); }
 .xbar { display: flex; align-items: center; gap: 8px; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; border-bottom: 2px solid var(--line); background: var(--card); }
 .xbar b { flex: 1; text-align: center; color: var(--khaki); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -192,12 +212,12 @@ body.haredi .daily { border-color: #5b8bd9; }
   <h1>שלישות</h1>
   <p class="tag">משחקים צבאיים קטנים. משחק יומי לכולם, ותרגול כמה שרוצים.</p>
   <label class="modesw"><input type="checkbox" id="hMode2"><span>🕍 מוד חרדים</span><small id="hModeNote2"></small></label>
-  <div class="card gcard" id="gQuiz"><div class="gi">🎖️</div><div class="gt"><b>שלישות</b><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span></div><div class="go">◀</div></div>
-  <div class="card gcard" id="gWordle"><div class="gi">🟩</div><div class="gt"><b id="gWordleT">וורדל צבאי</b><span class="sub" id="gWordleSub"></span></div><div class="go">◀</div></div>
-  <div class="gsec">🕹️ עוד משחקים</div>
-  <div class="card gcard" data-ext="think"><div class="gi">🧠</div><div class="gt"><b>משחקי חשיבה</b><span class="sub">סודוקו ועוד משחקי זיכרון וחשיבה, אימון יומי ומרוץ סודוקו נגד חבר</span></div><div class="go">◀</div></div>
-  <div class="card gcard" data-ext="blocks"><div class="gi">🧱</div><div class="gt"><b>דו-קרב בלוקים</b><span class="sub">טטריס לשניים על טלפון אחד: 30 שניות לתור, קומבו ומתקפות</span></div><div class="go">◀</div></div>
-  <div class="card gcard" data-ext="bricks"><div class="gi">🏓</div><div class="gt"><b>שוברים רטרו</b><span class="sub">שוברים לבנים עם כדור ומחבט - מסע שלבים, ואפשר לפוצץ אימוג'ים ותמונות שלכם</span></div><div class="go">◀</div></div>
+  <div class="card gcard" id="gQuiz"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M32 13l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L32 31.6l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z" fill="#e7d9a8"/><path d="M19 40l13 7 13-7M19 46.5l13 7 13-7" fill="none" stroke="#e7d9a8" stroke-width="3.6" stroke-linejoin="round"/></svg></div><div class="gt"><span class="tag">טריוויה</span><b>שלישות</b><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span></div><div class="go">◀</div></div>
+  <div class="card gcard" id="gWordle"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><g fill="none" stroke="#e7d9a8" stroke-width="2.4"><rect x="15" y="17" width="10" height="10" rx="1.5"/><rect x="27" y="17" width="10" height="10" rx="1.5" fill="#6b8f3c"/><rect x="39" y="17" width="10" height="10" rx="1.5"/><rect x="15" y="29" width="10" height="10" rx="1.5" fill="#b08a2a"/><rect x="27" y="29" width="10" height="10" rx="1.5"/><rect x="39" y="29" width="10" height="10" rx="1.5" fill="#6b8f3c"/><rect x="15" y="41" width="10" height="7" rx="1.5"/><rect x="27" y="41" width="10" height="7" rx="1.5"/><rect x="39" y="41" width="10" height="7" rx="1.5"/></g></svg></div><div class="gt"><span class="tag">צופן</span><b id="gWordleT">וורדל צבאי</b><span class="sub" id="gWordleSub"></span></div><div class="go">◀</div></div>
+  <div class="gsec">עוד משחקים</div>
+  <div class="card gcard" data-ext="think"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><circle cx="32" cy="32" r="16" fill="none" stroke="#e7d9a8" stroke-width="2.4"/><path d="M32 14v5M32 45v5M14 32h5M45 32h5" stroke="#e7d9a8" stroke-width="2.4"/><path d="M32 19l4.5 13H27.5z" fill="#c0392b"/><path d="M32 45l-4.5-13h9z" fill="#e7d9a8"/><circle cx="32" cy="32" r="2.4" fill="#1e2410" stroke="#e7d9a8" stroke-width="1.5"/></svg></div><div class="gt"><span class="tag">מודיעין</span><b>משחקי חשיבה</b><span class="sub">סודוקו ועוד משחקי זיכרון וחשיבה, אימון יומי ומרוץ סודוקו נגד חבר</span></div><div class="go">◀</div></div>
+  <div class="card gcard" data-ext="blocks"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><g fill="#9c8c5c" stroke="#e7d9a8" stroke-width="2"><rect x="13" y="38" width="13" height="9" rx="4.5"/><rect x="25.5" y="38" width="13" height="9" rx="4.5"/><rect x="38" y="38" width="13" height="9" rx="4.5"/><rect x="19" y="29.5" width="13" height="9" rx="4.5"/><rect x="31.5" y="29.5" width="13" height="9" rx="4.5"/><rect x="25.5" y="21" width="13" height="9" rx="4.5"/></g><path d="M32 21V12l7 2.5-7 2.5" fill="#c0392b" stroke="#e7d9a8" stroke-width="1.6" stroke-linejoin="round"/></svg></div><div class="gt"><span class="tag">ביצורים</span><b>דו-קרב בלוקים</b><span class="sub">טטריס לשניים על טלפון אחד: 30 שניות לתור, קומבו ומתקפות</span></div><div class="go">◀</div></div>
+  <div class="card gcard" data-ext="bricks"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><circle cx="32" cy="32" r="14" fill="none" stroke="#e7d9a8" stroke-width="2.4"/><circle cx="32" cy="32" r="7" fill="none" stroke="#e7d9a8" stroke-width="2"/><circle cx="32" cy="32" r="2.6" fill="#c0392b"/><path d="M32 12v9M32 43v9M12 32h9M43 32h9" stroke="#e7d9a8" stroke-width="2.6" stroke-linecap="round"/></svg></div><div class="gt"><span class="tag">מטווח</span><b>שוברים רטרו</b><span class="sub">שוברים לבנים עם כדור ומחבט - מסע שלבים, ואפשר לפוצץ אימוג'ים ותמונות שלכם</span></div><div class="go">◀</div></div>
   <div class="foot">
     <button id="installBtn" hidden>📲 התקנה</button>
   </div>
@@ -2028,7 +2048,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 23;
+const APP_V = 24;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
