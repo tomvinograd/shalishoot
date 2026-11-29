@@ -210,3 +210,6 @@ async function wbRender() {
 }
 $('wbTabDay').onclick = () => { wbTab = 'day'; wbRender(); };
 $('wbTabAll').onclick = () => { wbTab = 'all'; wbRender(); };
+
+// opened straight from a #wordle link before this file loaded: draw it now
+if (!$('wordle').hidden) wRender();
