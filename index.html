@@ -858,19 +858,21 @@ function vsTake(v0, k, m) {   // one room message: { u, t (server ms), m (json) 
 }
 function vsListen(v0) {
   const take = (k, m) => vsTake(v0, k, m);
-  const poll = async () => {
+  const poll = async (ms) => {
     if (v0.dead) return;
-    try { const r = await fbCall('/t/' + v0.topic + '.json'); if (r.ok) { const j = (await r.json()) || {}; Object.keys(j).sort().forEach((k) => take(k, j[k])); } } catch (e) { /* next round */ }
-    v0.poll = setTimeout(poll, 800);
+    try { const r = await fbCall('/t/' + v0.topic + '.json'); if (r.ok) { const j = (await r.json()) || {}; v0.loaded = true; Object.keys(j).sort().forEach((k) => take(k, j[k])); vsTick(); } } catch (e) { /* next round */ }
+    v0.poll = setTimeout(() => poll(ms), ms);
   };
-  if (!window.EventSource || window.SHAL_FETCH) { poll(); return; }
+  if (!window.EventSource || window.SHAL_FETCH) { poll(800); return; }
+  setTimeout(() => poll(3000), 1500);   // backup next to the live stream
   fbTok().then((tok) => {
     if (v0.dead) return;
     const es = v0.es = new EventSource(FB.db + '/t/' + v0.topic + '.json?auth=' + encodeURIComponent(tok));
     const on = (e) => {
       try {
         const d = JSON.parse(e.data);
-        if (!d || !d.data) return;
+        v0.loaded = true;
+        if (!d || !d.data) { vsTick(); return; }
         if (d.path === '/') Object.keys(d.data).sort().forEach((k) => take(k, d.data[k]));
         else take(d.path.slice(1).split('/')[0], d.data);
       } catch (x) { /* skip */ }
@@ -915,6 +917,7 @@ const isGroup = () => !!(V && V.st && V.st.host && V.st.host.mode === 'group');
 function vsTick() {
   if (!V || V.dead) return;
   const st = V.st = vsState(), { host, start, ans } = st;
+  if (V.rematch) vsRematchStep(st);
   if (!host) return;
   if (!start) {
     if (host.mode === 'group') return vsLobby(st);
@@ -1146,17 +1149,40 @@ function vsEnd(left) {
     $('veInvite').textContent = '⚔️ ' + (V.names[nx.u] || 'שחקן') + ' מזמין/ה למשחק חוזר - הצטרפו!';
   }
 }
-$('veInvite').onclick = () => { if (V && V.nxShown) vsJoinFlow(V.nxShown); };
-$('veAgain').onclick = async () => {
+function rematchCode(code) {   // the same on every phone: a hash of the old room's code
+  let h = 2166136261;
+  for (const c of code + '/again') { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  let out = '';
+  for (let k = 0; k < 5; k++) { out += VS.ABC[h % VS.ABC.length]; h = Math.imul(h ^ (h >>> 13), 2246822507) >>> 0; }
+  return out;
+}
+$('veInvite').onclick = () => { if (!V || !V.nxShown) return; if (V.nxShown === rematchCode(V.code)) vsRematch(V.nxShown, isGroup() || V.players.length > 2); else vsJoinFlow(V.nxShown); };
+$('veAgain').onclick = () => {
   if (!V) return;
   if (V.kind === 'bot') return vsBotGame();
-  if (V.nxShown) return vsJoinFlow(V.nxShown);
-  const oldTopic = V.topic, group = isGroup() || V.players.length > 2, opp = V.names[V.opps[0]];
-  const code = await vsHost(group);
-  if (!code) return;
-  post(oldTopic, { ty: 'next', code });
-  if (!group) showWait('⚔️ משחק חוזר', 'ממתינים ש' + opp + ' יצטרף/תצטרף...', code);
+  const code = rematchCode(V.code), group = isGroup() || V.players.length > 2;
+  if (V.nxShown && V.nxShown !== code) return vsJoinFlow(V.nxShown);   // an older phone opened a room with another code
+  post(V.topic, { ty: 'next', code });   // older phones follow this invite
+  vsRematch(code, group);
 };
+async function vsRematch(code, group) {
+  vsQuickTok++;
+  showWait('⚔️ משחק חוזר', 'מחברים את כולם לחדר ' + code + '...', '');
+  try { await fbTok(); } catch (e) { return vsMsg('אין חיבור לאינטרנט'); }
+  vsNew('online', 'shv-' + code);
+  V.rematch = { group };
+}
+function vsRematchStep(st) {   // first phone in the room hosts it; the others join it
+  const R = V.rematch;
+  if (!V.loaded || R.done) return;
+  if (!st.host) {
+    if (!R.hosted) { R.hosted = true; const h = { ty: 'host', name: vsName(), ids: pickIds() }; if (R.group) h.mode = 'group'; vsSend(h); }
+    return;
+  }
+  if (st.host.u === V.me) { R.done = true; if (!R.group) showWait('⚔️ משחק חוזר', 'ממתינים שהשני/ה יצטרף/תצטרף...', V.code); return; }
+  if (!st.start && !st.joins.some((m) => m.u === V.me)) vsSend({ ty: 'join', name: vsName(), pv: 4, av: APP_V, seen: seenForDuel() });
+  R.done = true;
+}
 $('veHome').onclick = () => { vsStop(); go('home'); };
 $('vqQuit').onclick = () => { if (confirm('לפרוש מהמשחק?')) { vsStop(); go('vsHome'); } };
 
@@ -1252,8 +1278,26 @@ function renderVsHome() {
 }
 $('vhName').oninput = () => { S.name = $('vhName').value.trim().slice(0, 16); save(); };
 $('vhQuick').onclick = () => { $('vhMsg').textContent = ''; vsQuick(); };
-$('vhInvite').onclick = async () => { $('vhMsg').textContent = ''; vsQuickTok++; const code = await vsHost(false); if (code) showWait('👥 הזמינו חבר', 'שלחו לחבר את הקישור או את הקוד:', code); };
-$('vhGroup').onclick = async () => { $('vhMsg').textContent = ''; vsQuickTok++; await vsHost(true); };
+let vhBusy = false;
+async function vsCreate(group) {
+  if (vhBusy) return;
+  vhBusy = true;
+  $('vhMsg').textContent = ''; vsQuickTok++;
+  showWait(group ? '👥 חדר קבוצתי' : '👥 הזמינו חבר', 'יוצרים חדר...', '');
+  try {
+    const code = await vsHost(group);
+    if (!code) return;
+    if (!group) showWait('👥 הזמינו חבר', 'שלחו לחבר את הקישור או את הקוד:', code);
+    const v0 = V;
+    setTimeout(() => {   // the room never showed up: try once more, then say so
+      if (V !== v0 || (V.st && V.st.host)) return;
+      vsSend({ ty: 'host', name: vsName(), ids: pickIds(), ...(group ? { mode: 'group' } : {}) });
+      setTimeout(() => { if (V === v0 && !(V.st && V.st.host)) vsMsg('החיבור איטי מדי - בדקו את האינטרנט ונסו שוב'); }, 8000);
+    }, 7000);
+  } finally { vhBusy = false; }
+}
+$('vhInvite').onclick = () => vsCreate(false);
+$('vhGroup').onclick = () => vsCreate(true);
 $('vhJoin').onclick = () => { const c = $('vhCode').value.trim().toUpperCase(); if (/^[A-Z0-9]{5}$/.test(c)) vsJoinFlow(c); else $('vhMsg').textContent = 'הקוד הוא 5 תווים'; };
 $('vhBot').onclick = () => { $('vhMsg').textContent = ''; vsBotGame(); };
 $('duelBtn').onclick = () => go('vsHome');
@@ -1587,7 +1631,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 10;
+const APP_V = 11;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
