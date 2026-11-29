@@ -277,6 +277,10 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
 <script src="q-places.js"></script>
 <script src="q-culture.js"></script>
 <script src="q-general.js"></script>
+<script src="q-people2.js"></script>
+<script src="q-places2.js"></script>
+<script src="q-culture2.js"></script>
+<script src="q-general2.js"></script>
 <script src="q-players.js"></script>
 <script src="q-review.js"></script>
 <script>
@@ -316,7 +320,19 @@ const DAILY = ['us-president', 'fruit', 'pixar-movie', 'europe-country', 'harry-
   'disney-animated', 'f1-champion', 'europe-capital', 'programming-language', 'planet', 'il-eurovision', 'shakespeare-play',
   'star-wars-character', 'us-state', 'apple-product', 'il-president', 'olympic-sport', 'nolan-movie', 'tribe',
   'spielberg-movie', 'south-america-country', 'bible-king', 'world-cup-winner', 'bond-actor', 'olympic-host', 'hebrew-month'];
-const PLAN = [{ from: 1, ids: DAILY }];
+const PLAN = [{ from: 1, ids: DAILY }, { from: 2, ids: [
+  'il-olympic-medal', 'instrument', 'pasta', 'nba-team', 'tarantino-movie', 'africa-country', 'asia-capital',
+  'mcu-movie', 'game-console', 'zodiac', 'friends-character', 'bible-book', 'plague', 'simpsons-character',
+  'uk-pm', 'ballon-dor', 'element', 'vegetable', 'dreamworks-movie', 'asia-country', 'oceania-country',
+  'bond-movie', 'ball-sport', 'social-app', 'got-character', 'hebrew-calendar-day', 'currency', 'greek-god',
+  'il-nobel', 'disney-animated', 'coffee-drink', 'f1-champion', 'lotr-character', 'europe-capital', 'germany-neighbor',
+  'programming-language', 'winter-olympic-sport', 'planet', 'mario-character', 'il-eurovision', 'greek-letter', 'shakespeare-play',
+  'france-president', 'star-wars-character', 'organ', 'us-state', 'disney-villain', 'apple-product', 'sea-ocean',
+  'il-president', 'ucl-winner', 'olympic-sport', 'batman-actor', 'nolan-movie', 'prophet', 'tribe',
+  'beatles-member', 'spielberg-movie', 'fast-food', 'south-america-country', 'composer', 'bible-king', 'il-city',
+  'world-cup-winner', 'dinosaur', 'bond-actor', 'eurovision-winner-country', 'olympic-host', 'commandment', 'hebrew-month',
+  'north-america-country', 'eu-language', 'olympic-city', 'south-america-capital', 'eight-thousander', 'us-president', 'fruit',
+  'pixar-movie', 'europe-country', 'harry-potter-character', 'car-brand', 'il-pm'] }];
 
 // ---------- save (this phone only) ----------
 const KEY = 'shalishoot-v2' + (new URLSearchParams(location.search).get('profile') || '');
@@ -325,7 +341,8 @@ try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
 for (const k of ['daily', 'arch', 'ans', 'fb']) if (!S[k] || typeof S[k] !== 'object') S[k] = {};
 if (!Array.isArray(S.pend)) S.pend = [];
 if (!Array.isArray(S.recent)) S.recent = [];
-if (!Array.isArray(S.sub)) S.sub = [];   // questions I suggested: { k: database key, q, t }
+if (!Array.isArray(S.sub)) S.sub = [];
+if (!S.seen || typeof S.seen !== 'object') S.seen = {};   // question id -> when this phone last showed it   // questions I suggested: { k: database key, q, t }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window */ } };
 
 // ---------- text matching (Hebrew + English) ----------
@@ -515,6 +532,26 @@ function dailyIds(d) {
   const pl = PLAN.filter((x) => x.from <= d).pop();
   return Array.from({ length: PER_GAME }, (_, i) => pl.ids[((d - pl.from) * PER_GAME + i) % pl.ids.length]).filter((id) => QS[id]);
 }
+// Free play and duels: the questions this player (and the duel opponent) saw least recently, never today's daily
+// game or the next two days' (so they stay fresh). A little randomness mixes questions seen around the same time.
+function freshPick(n, other) {
+  const keep = new Set([0, 1, 2].flatMap((k) => dailyIds(todayNo() + k)));
+  let pool = POOL.filter((id) => !keep.has(id));
+  if (pool.length < n * 3) pool = POOL.slice();
+  const last = (id) => Math.max(S.seen[id] || 0, (other && other[id]) || 0);
+  return pool.map((id) => ({ id, k: last(id) + Math.random() * 3 * 86400000 })).sort((a, b) => a.k - b.k).slice(0, n).map((x) => x.id);
+}
+const markSeen = (id) => { if (QS[id]) { S.seen[id] = Date.now(); save(); } };
+function seenForDuel() {   // { id: hours since seen } for the last 30 days - sent when joining a duel
+  const out = {}, now = Date.now();
+  for (const [id, t] of Object.entries(S.seen)) if (now - t < 30 * 86400000) out[id] = Math.round((now - t) / 3600000);
+  return out;
+}
+function seenFromDuel(o) {
+  const out = {}, now = Date.now();
+  if (o && typeof o === 'object') for (const [id, h] of Object.entries(o)) if (QS[id] && Number.isFinite(+h)) out[id] = now - (+h) * 3600000;
+  return out;
+}
 const dayDate = (d) => { const t = new Date(LAUNCH + (d - 1) * 86400000); return t.getUTCDate() + '/' + (t.getUTCMonth() + 1); };
 function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.daily[d]) { n++; d--; } return n; }
 
@@ -552,13 +589,7 @@ function startGame(mode, day) {
   let ids;
   if (mode === 'arch') ids = dailyIds(day);
   else if (mode === 'daily') ids = dailyIds(todayNo());
-  else {
-    const today = new Set(dailyIds(todayNo())), recent = new Set(S.recent);
-    const pick = (pool) => pool.sort(() => Math.random() - 0.5);
-    ids = pick(POOL.filter((id) => !today.has(id) && !recent.has(id))).slice(0, PER_GAME);
-    if (ids.length < PER_GAME) ids = ids.concat(pick(POOL.filter((id) => !ids.includes(id) && !today.has(id))).slice(0, PER_GAME - ids.length));
-    S.recent = S.recent.concat(ids).slice(-28);
-  }
+  else ids = freshPick(PER_GAME);
   S.cur = { mode, day: mode === 'arch' ? day : todayNo(), ids, res: [] };
   save();
   ids.forEach((id) => loadStats(QS[id]));   // read the other players' answers in the background
@@ -570,6 +601,7 @@ function ask() {
   const i = G.res.length, q = QS[G.ids[i]];
   if (!q) { G.res.push({ id: G.ids[i], miss: true, pts: 0 }); save(); return i + 1 < G.ids.length ? ask() : finish(); }
   loadStats(q);
+  markSeen(q.id);
   $('pNum').textContent = (G.mode === 'daily' ? 'יומי #' + G.day + ' · ' : G.mode === 'arch' ? 'ארכיון #' + G.day + ' · ' : 'חופשי · ') + 'שאלה ' + (i + 1) + '/' + G.ids.length;
   $('pScore').textContent = gameScore();
   meter($('pMeter'), gameScore());
@@ -696,7 +728,7 @@ const VS = { SEC: 25, REVEAL: 6000, ABC: 'ACDEFHJKMNPRTUVWXY3479' };
 let V = null, vsQuickTok = 0;
 const rid = (n) => Array.from({ length: n }, () => VS.ABC[Math.floor(Math.random() * VS.ABC.length)]).join('');
 const vsName = () => (S.name || '').trim() || 'שחקן ' + (S.fb.u || 'xyz').slice(-3).toUpperCase();
-const pickIds = () => POOL.slice().sort(() => Math.random() - 0.5).slice(0, PER_GAME);
+const pickIds = () => freshPick(PER_GAME);
 if (!S.vs || typeof S.vs !== 'object') S.vs = { w: 0, l: 0, d: 0 };
 
 function vsStop() {
@@ -781,14 +813,19 @@ function vsTick() {
   if (!start) {
     if (V.me === host.u && V.offSet && !V.starting) {   // the host starts the game when a player joins
       const j = st.L.find((m) => m.ty === 'join' && m.u !== host.u);
-      if (j) { V.starting = true; vsSend({ ty: 'start', at: vsNow() + 3000, g: j.u, gname: String(j.name || '').slice(0, 16) }); }
+      if (j) {
+        V.starting = true;
+        const st0 = { ty: 'start', at: vsNow() + 3000, g: j.u, gname: String(j.name || '').slice(0, 16) };
+        if (j.pv === 2) st0.ids = freshPick(PER_GAME, seenFromDuel(j.seen));   // new to both players (older guests use host.ids)
+        vsSend(st0);
+      }
     }
     return;
   }
   if (V.me !== host.u && start.g !== V.me) { if (V.onFull) { const f = V.onFull; V.onFull = null; f(); } return; }
   if (V.onStart) { const f = V.onStart; V.onStart = null; f(); }
   if (V.lobbyT) { clearInterval(V.lobbyT); V.lobbyT = 0; }
-  V.ids = Array.isArray(host.ids) ? host.ids.slice(0, PER_GAME) : [];
+  V.ids = (Array.isArray(start.ids) && start.ids.length ? start.ids : Array.isArray(host.ids) ? host.ids : []).slice(0, PER_GAME);
   V.opp = V.me === host.u ? start.g : host.u;
   V.names = { [host.u]: String(host.name || '').slice(0, 16), [start.g]: String(start.gname || '').slice(0, 16) };
   if (V.over) return vsEnd();
@@ -841,7 +878,7 @@ function vsShowQ(i, at) {
     vsBoard('vqBoard', i);
     show('vsPlay');
     setTimeout(() => $('vqIn').focus(), 100);
-    if (q) loadStats(q); else vsAnswer(i, null);
+    if (q) { loadStats(q); markSeen(q.id); } else vsAnswer(i, null);
   }
   const left = Math.max(0, dl - now);
   $('vqTimer').firstElementChild.style.width = (left / (VS.SEC * 1000)) * 100 + '%';
@@ -993,7 +1030,7 @@ function vsJoin(code) {   // resolves true when this player is in the game, fals
       if (v0 !== V || v0.dead) return end(false);
       const st = vsState();
       if (st.host && st.host.u === v0.me) return end(false);
-      if (st.host && !sent && !st.start) { sent = true; vsSend({ ty: 'join', name: vsName() }); }
+      if (st.host && !sent && !st.start) { sent = true; vsSend({ ty: 'join', name: vsName(), pv: 2, seen: seenForDuel() }); }
       if (Date.now() - t0 > 8000 && !st.start) end(false);
     }, 200);
   });
@@ -1273,7 +1310,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 5;
+const APP_V = 6;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
