@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Shalishoot app icon: a generic military emblem (laurel wreath, shield with sergeant chevrons and a star, ribbon).
+       Rendered to icon-192.png / icon-512.png by tools/render_icon.py. -->
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#36411f"/><stop offset="1" stop-color="#11160a"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dc8a"/><stop offset=".5" stop-color="#c99b33"/><stop offset="1" stop-color="#8a6516"/></linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f5d2b"/><stop offset="1" stop-color="#2c3617"/></linearGradient>
+    <linearGradient id="khaki" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf1cc"/><stop offset="1" stop-color="#d9c88e"/></linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8e2a22"/><stop offset="1" stop-color="#5f1913"/></linearGradient>
+    <g id="leaf"><path d="M0 0 C 10 -14, 30 -14, 40 0 C 30 14, 10 14, 0 0 Z" fill="url(#gold)" stroke="#5c430d" stroke-width="2"/><path d="M2 0 H36" stroke="#7a5a12" stroke-width="2"/></g>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="246" r="214" fill="none" stroke="#c99b33" stroke-width="3" opacity=".35"/>
+  <!-- laurel wreath: leaves along two arcs -->
+  <g id="branch">
+    <path d="M190 420 C 110 380, 70 300, 92 190" fill="none" stroke="#8a6516" stroke-width="7" stroke-linecap="round"/>
+    <use href="#leaf" transform="translate(178 412) rotate(200)"/>
+    <use href="#leaf" transform="translate(170 400) rotate(140)"/>
+    <use href="#leaf" transform="translate(146 392) rotate(212)"/>
+    <use href="#leaf" transform="translate(138 376) rotate(150)"/>
+    <use href="#leaf" transform="translate(118 360) rotate(222)"/>
+    <use href="#leaf" transform="translate(112 340) rotate(160)"/>
+    <use href="#leaf" transform="translate(98 320) rotate(232)"/>
+    <use href="#leaf" transform="translate(96 296) rotate(170)"/>
+    <use href="#leaf" transform="translate(88 272) rotate(242)"/>
+    <use href="#leaf" transform="translate(90 248) rotate(180)"/>
+    <use href="#leaf" transform="translate(86 224) rotate(252)"/>
+    <use href="#leaf" transform="translate(92 200) rotate(192)"/>
+    <use href="#leaf" transform="translate(94 186) rotate(262)"/>
+  </g>
+  <use href="#branch" transform="translate(512 0) scale(-1 1)"/>
+  <!-- the shield -->
+  <path d="M256 70 L380 112 V250 C380 330, 320 382, 256 410 C192 382, 132 330, 132 250 V112 Z" fill="url(#gold)" stroke="#4a360a" stroke-width="4"/>
+  <path d="M256 88 L364 124 V250 C364 320, 312 366, 256 391 C200 366, 148 320, 148 250 V124 Z" fill="url(#shield)"/>
+  <path d="M256 100 L352 132 V250 C352 314, 306 356, 256 379 C206 356, 160 314, 160 250 V132 Z" fill="none" stroke="#e7d9a8" stroke-width="2" opacity=".45"/>
+  <!-- star -->
+  <path d="M256 118 l11.2 22.7 25 3.6 -18.1 17.7 4.3 24.9 -22.4 -11.8 -22.4 11.8 4.3 -24.9 -18.1 -17.7 25 -3.6 z" fill="url(#gold)" stroke="#4a360a" stroke-width="2.5"/>
+  <!-- three sergeant chevrons -->
+  <g stroke-linejoin="miter">
+    <path d="M186 238 L256 204 L326 238 V266 L256 232 L186 266 Z" fill="#141a0a" transform="translate(0 6)"/>
+    <path d="M186 238 L256 204 L326 238 V266 L256 232 L186 266 Z" fill="url(#khaki)" stroke="#4a360a" stroke-width="2.5"/>
+    <path d="M186 284 L256 250 L326 284 V312 L256 278 L186 312 Z" fill="#141a0a" transform="translate(0 6)"/>
+    <path d="M186 284 L256 250 L326 284 V312 L256 278 L186 312 Z" fill="url(#khaki)" stroke="#4a360a" stroke-width="2.5"/>
+    <path d="M186 330 L256 296 L326 330 V352 L256 322 L186 352 Z" fill="#141a0a" transform="translate(0 6)"/>
+    <path d="M186 330 L256 296 L326 330 V352 L256 322 L186 352 Z" fill="url(#khaki)" stroke="#4a360a" stroke-width="2.5"/>
+  </g>
+  <!-- ribbon -->
+  <path d="M96 420 L136 404 L136 456 L96 472 L112 446 Z" fill="#5f1913" stroke="#3a0e0a" stroke-width="3"/>
+  <path d="M416 420 L376 404 L376 456 L416 472 L400 446 Z" fill="#5f1913" stroke="#3a0e0a" stroke-width="3"/>
+  <path d="M126 398 Q256 440 386 398 V452 Q256 494 126 452 Z" fill="url(#ribbon)" stroke="url(#gold)" stroke-width="5"/>
+  <text x="256" y="461" text-anchor="middle" direction="rtl" unicode-bidi="embed" font-family="Arial, 'Arial Hebrew', sans-serif" font-weight="900" font-size="46" fill="#fff1c2">שלישות</text>
+</svg>
