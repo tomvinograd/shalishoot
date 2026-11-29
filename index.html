@@ -93,6 +93,15 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
 .filebtn { display: block; text-align: center; margin: 8px 0; padding: 12px; border: 2px dashed var(--line); border-radius: 14px; color: var(--dim); cursor: pointer; font-weight: 700; }
 .list button.it { width: 100%; margin: 0; border: 0; border-bottom: 1px solid #3a4325; border-radius: 0; background: none; text-align: right; font-weight: 600; padding: 10px 0; }
 .list .st { font-size: 13px; white-space: nowrap; }
+.duel { border-color: #c0392b; }
+.vboard { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+.vbx { flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 8px; text-align: center; min-width: 0; }
+.vbx.me { border-color: var(--gold); }
+.vbx .nm { font-size: 14px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vbx .sc { font-size: 28px; font-weight: 900; color: var(--khaki); }
+.vboard .vs { font-size: 22px; }
+.code { direction: ltr; text-align: center; font-size: 46px; font-weight: 900; letter-spacing: 10px; color: var(--gold); background: var(--card); border: 2px dashed var(--gold); border-radius: 16px; padding: 10px; margin: 10px 0; }
+.promo { text-align: center; font-weight: 900; padding: 12px; border-radius: 16px; background: linear-gradient(#7a5a1c, #4d3a10); border: 2px solid var(--gold); }
 .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #000c; color: #fff; padding: 10px 18px; border-radius: 99px; font-weight: 700; z-index: 9; }
 </style>
 </head>
@@ -102,6 +111,11 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
   <h1>שלישות</h1>
   <p class="tag">7 שאלות. תשובה אחת לכל שאלה.<br>תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה.</p>
   <div class="card daily" id="dailyCard"></div>
+  <div class="card duel">
+    <div style="font-size:18px;font-weight:800">⚔️ דו-קרב אונליין</div>
+    <div class="sub">אותן 7 שאלות, באותו זמן, נגד שחקן אחר</div>
+    <button class="big" id="duelBtn">⚔️ לדו-קרב</button>
+  </div>
   <button id="archBtn">📚 ארכיון המשחקים היומיים</button>
   <div class="card">
     <div style="font-size:18px;font-weight:800">♾️ משחק חופשי</div>
@@ -153,6 +167,56 @@ textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
   <div class="list" id="eList"></div>
   <button class="big" id="eShare">📤 שיתוף התוצאה</button>
   <button id="eAgain"></button>
+</section>
+
+<section id="vsHome" class="screen" hidden>
+  <div class="top"><button class="small" data-go="home">→ לבית</button><span class="pill" id="vhStats"></span></div>
+  <h2>⚔️ דו-קרב אונליין</h2>
+  <p>שניכם מקבלים את אותן 7 שאלות בזמן אמת, 25 שניות לכל שאלה. תשובה נדירה = יותר נקודות. עניתם את אותה תשובה? כל אחד מקבל חצי.</p>
+  <input class="ans" id="vhName" maxlength="16" dir="auto" placeholder="השם שלכם במשחק">
+  <p class="fb" id="vhMsg"></p>
+  <button class="big" id="vhQuick">🎲 מצאו לי יריב</button>
+  <button id="vhInvite">👥 הזמינו חבר</button>
+  <div class="row"><input class="ans" id="vhCode" maxlength="5" dir="ltr" placeholder="קוד מחבר" style="text-align:center;text-transform:uppercase"><button id="vhJoin" style="margin:0">הצטרפות</button></div>
+  <button id="vhBot">🤖 תרגול נגד הבוט</button>
+</section>
+
+<section id="vsWait" class="screen" hidden>
+  <div class="top"><button class="small" id="vwBack">✖ ביטול</button></div>
+  <h2 id="vwTitle" style="text-align:center"></h2>
+  <p id="vwText" style="text-align:center"></p>
+  <div class="code" id="vwCode" hidden></div>
+  <button class="big" id="vwShare" hidden>📤 שליחת הזמנה</button>
+  <p class="note" id="vwHint"></p>
+  <button id="vwBot" hidden>🤖 אין יריב? שחקו נגד הבוט</button>
+</section>
+
+<section id="vsPlay" class="screen" hidden>
+  <div class="top"><span class="pill" id="vqNum"></span><button class="small" id="vqQuit">🏳️ פרישה</button></div>
+  <div class="vboard" id="vqBoard"></div>
+  <div class="ask" id="vqAsk"></div>
+  <div class="timer" id="vqTimer"><i></i></div>
+  <input class="ans" id="vqIn" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="40" dir="auto" placeholder="התשובה שלך">
+  <p class="fb" id="vqFb"></p>
+  <button class="big" id="vqGo">✔ בדיקה</button>
+  <p class="note" id="vqOpp"></p>
+</section>
+
+<section id="vsRev" class="screen" hidden>
+  <div class="vboard" id="vrBoard"></div>
+  <p class="note" id="vrQ" style="font-size:15px"></p>
+  <div class="list" id="vrList"></div>
+  <p class="promo" id="vrSame" hidden>🤝 אותה תשובה! חצי נקודות לכל אחד</p>
+  <p class="note" id="vrNext" style="font-size:16px"></p>
+</section>
+
+<section id="vsEnd" class="screen" hidden>
+  <h2 id="veTitle" style="text-align:center;font-size:28px"></h2>
+  <div class="vboard" id="veBoard"></div>
+  <div class="list" id="veList"></div>
+  <button class="big" id="veInvite" hidden></button>
+  <button class="big" id="veAgain">⚔️ משחק חוזר</button>
+  <button id="veHome">→ לבית</button>
 </section>
 
 <section id="archive" class="screen" hidden>
@@ -235,7 +299,7 @@ const DAILY = ['us-president', 'fruit', 'pixar-movie', 'europe-country', 'harry-
 const PLAN = [{ from: 1, ids: DAILY }];
 
 // ---------- save (this phone only) ----------
-const KEY = 'shalishoot-v2';
+const KEY = 'shalishoot-v2' + (new URLSearchParams(location.search).get('profile') || '');
 let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
 for (const k of ['daily', 'arch', 'ans', 'fb']) if (!S[k] || typeof S[k] !== 'object') S[k] = {};
@@ -437,7 +501,7 @@ function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.dai
 // ---------- screens ----------
 function show(id) { document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); }
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
-function go(id) { stopTimer(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') renderMine(); show(id); }
+function go(id) { stopTimer(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') renderMine(); if (id === 'vsHome') renderVsHome(); show(id); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
 const placeOf = (score) => { let i = 0; PLACES.forEach((p, k) => { if (score >= p.at) i = k; }); return i; };
 function meter(el, score) {
@@ -602,6 +666,369 @@ async function share(done, mode, day) {
   try { await navigator.clipboard.writeText(text); toast('התוצאה הועתקה'); } catch (e) { prompt('העתיקו:', text); }
 }
 
+// ---------- ⚔️ online duel ----------
+// A room is /t/shv-<code>: host {ty:'host', name, ids}, guest {ty:'join', name}, host {ty:'start', at, g, gname},
+// answers {ty:'ans', i, a, tier, pts} (with who: <uid> when a player marks a silent opponent as gone),
+// {ty:'next', code} = rematch invite. Question i starts at start.at, or REVEAL ms after both answers of i-1
+// (server times), so both phones run the same schedule. Quick match: waiting players post {ty:'wait', code, name}
+// to /t/shvlobby. The bot game runs the same engine with local messages.
+const VS = { SEC: 25, REVEAL: 6000, ABC: 'ACDEFHJKMNPRTUVWXY3479' };
+let V = null, vsQuickTok = 0;
+const rid = (n) => Array.from({ length: n }, () => VS.ABC[Math.floor(Math.random() * VS.ABC.length)]).join('');
+const vsName = () => (S.name || '').trim() || 'שחקן ' + (S.fb.u || 'xyz').slice(-3).toUpperCase();
+const pickIds = () => POOL.slice().sort(() => Math.random() - 0.5).slice(0, PER_GAME);
+if (!S.vs || typeof S.vs !== 'object') S.vs = { w: 0, l: 0, d: 0 };
+
+function vsStop() {
+  if (!V) return;
+  V.dead = true;
+  if (V.es) V.es.close();
+  clearTimeout(V.poll); clearInterval(V.iv); clearTimeout(V.quickT); clearInterval(V.lobbyT);
+  V = null;
+}
+function vsNew(kind, topic) {
+  vsStop();
+  V = { kind, topic, msgs: new Map(), keys: [], off: 0, offSet: kind === 'bot', me: kind === 'bot' ? 'me' : S.fb.u, view: '', answered: {}, forced: {}, botAt: {}, over: false };
+  V.iv = setInterval(vsTick, 200);
+  if (kind !== 'bot') vsListen(V);
+  return V;
+}
+function vsTake(v0, k, m) {   // one room message: { u, t (server ms), m (json) }
+  if (v0 !== V || !m || typeof m.m !== 'string' || V.msgs.has(k)) return;
+  let o; try { o = JSON.parse(m.m); } catch (e) { return; }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return;
+  o.u = m.u; o.t = +m.t || 0;
+  V.msgs.set(k, o); V.keys.push(k); V.keys.sort();
+  if (o.u === V.me && !V.offSet) { V.off = o.t - Date.now(); V.offSet = true; }   // this phone's clock vs the server's
+  vsTick();
+}
+function vsListen(v0) {
+  const take = (k, m) => vsTake(v0, k, m);
+  const poll = async () => {
+    if (v0.dead) return;
+    try { const r = await fbCall('/t/' + v0.topic + '.json'); if (r.ok) { const j = (await r.json()) || {}; Object.keys(j).sort().forEach((k) => take(k, j[k])); } } catch (e) { /* next round */ }
+    v0.poll = setTimeout(poll, 800);
+  };
+  if (!window.EventSource || window.SHAL_FETCH) { poll(); return; }
+  fbTok().then((tok) => {
+    if (v0.dead) return;
+    const es = v0.es = new EventSource(FB.db + '/t/' + v0.topic + '.json?auth=' + encodeURIComponent(tok));
+    const on = (e) => {
+      try {
+        const d = JSON.parse(e.data);
+        if (!d || !d.data) return;
+        if (d.path === '/') Object.keys(d.data).sort().forEach((k) => take(k, d.data[k]));
+        else take(d.path.slice(1).split('/')[0], d.data);
+      } catch (x) { /* skip */ }
+    };
+    es.addEventListener('put', on); es.addEventListener('patch', on);
+    es.addEventListener('auth_revoked', () => { es.close(); fbTok(true).then(() => { if (!v0.dead) vsListen(v0); }); });
+  }).catch(poll);
+}
+async function vsSend(o) {
+  if (!V) return false;
+  if (V.kind === 'bot') {
+    const u = o.as || 'me'; delete o.as;
+    vsTake(V, 'L' + String(Date.now()).padStart(14, '0') + rid(4), { u, t: Date.now(), m: JSON.stringify(o) });
+    return true;
+  }
+  const v0 = V;
+  for (let k = 0; k < 4; k++) {
+    if (v0.dead) return false;
+    if (await post(v0.topic, o)) return true;
+    await new Promise((r) => setTimeout(r, 800));
+  }
+  return false;
+}
+const vsNow = () => Date.now() + (V ? V.off : 0);
+function vsState() {
+  const L = V.keys.map((k) => V.msgs.get(k));
+  const host = L.find((m) => m.ty === 'host');
+  const start = host && L.find((m) => m.ty === 'start' && m.u === host.u);
+  const ans = {};
+  for (const m of L) {
+    if (m.ty !== 'ans' || !Number.isInteger(m.i)) continue;
+    const who = m.who || m.u;
+    ans[m.i] = ans[m.i] || {};
+    if (!ans[m.i][who]) ans[m.i][who] = m;   // the first answer of each player counts
+  }
+  return { L, host, start, ans };
+}
+function vsTick() {
+  if (!V || V.dead) return;
+  const st = V.st = vsState(), { host, start, ans } = st;
+  if (!host) return;
+  if (!start) {
+    if (V.me === host.u && V.offSet && !V.starting) {   // the host starts the game when a player joins
+      const j = st.L.find((m) => m.ty === 'join' && m.u !== host.u);
+      if (j) { V.starting = true; vsSend({ ty: 'start', at: vsNow() + 3000, g: j.u, gname: String(j.name || '').slice(0, 16) }); }
+    }
+    return;
+  }
+  if (V.me !== host.u && start.g !== V.me) { if (V.onFull) { const f = V.onFull; V.onFull = null; f(); } return; }
+  if (V.onStart) { const f = V.onStart; V.onStart = null; f(); }
+  if (V.lobbyT) { clearInterval(V.lobbyT); V.lobbyT = 0; }
+  V.ids = Array.isArray(host.ids) ? host.ids.slice(0, PER_GAME) : [];
+  V.opp = V.me === host.u ? start.g : host.u;
+  V.names = { [host.u]: String(host.name || '').slice(0, 16), [start.g]: String(start.gname || '').slice(0, 16) };
+  if (V.over) return vsEnd();
+  const now = vsNow();
+  let i = 0, at = +start.at || 0, gone = 0;
+  while (i < V.ids.length && ans[i] && ans[i][V.me] && ans[i][V.opp]) {
+    const om = ans[i][V.opp];
+    gone = om.left && om.u !== V.opp ? gone + 1 : 0;
+    at = Math.max(ans[i][V.me].t, om.t) + VS.REVEAL;
+    i++;
+  }
+  if (gone >= 2) return vsEnd(true);
+  if (i >= V.ids.length && now >= at) return vsEnd();
+  if (now < at) return i > 0 ? vsShowRev(i - 1, at) : vsShowCount(at);
+  vsShowQ(i, at);
+  const dl = at + VS.SEC * 1000;
+  if (!(ans[i] && ans[i][V.me]) && now > dl + 300 && !V.answered[i]) vsAnswer(i, null, true);
+  if (V.kind === 'bot') vsBot(i, at, ans);
+  else if (!(ans[i] && ans[i][V.opp]) && now > dl + 8000 && !V.forced[i]) {   // the opponent went silent
+    V.forced[i] = 1;
+    vsSend({ ty: 'ans', i, who: V.opp, a: null, pts: 0, tier: -1, left: 1 });
+  }
+}
+function vsPts(j, uid) {
+  const a = V.st.ans[j] || {}, m = a[uid], o = a[uid === V.me ? V.opp : V.me];
+  if (!m || !o || !m.a) return 0;
+  const p = Math.max(0, Math.min(100, Math.round(+m.pts || 0)));
+  return o.a && o.a === m.a ? Math.round(p / 2) : p;
+}
+const vsScore = (uid, upto) => { let n = 0; for (let j = 0; j < upto; j++) n += vsPts(j, uid); return n; };
+const vsTier = (m) => (m && m.a && Number.isInteger(m.tier) && TIERS[m.tier] ? m.tier : -1);
+function vsBoard(id, upto) {
+  const box = (uid, me) => `<div class="vbx ${me ? 'me' : ''}"><div class="nm">${esc(V.names[uid] || '')}${me ? ' (אתם)' : ''}</div><div class="sc">${vsScore(uid, upto)}</div></div>`;
+  $(id).innerHTML = box(V.me, true) + '<div class="vs">⚔️</div>' + box(V.opp, false);
+}
+function vsShowCount(at) {
+  if (V.view !== 'c') {
+    V.view = 'c';
+    showWait('⚔️ ' + V.names[V.me] + ' נגד ' + V.names[V.opp], '', '');
+  }
+  $('vwText').textContent = 'מתחילים בעוד ' + Math.max(1, Math.ceil((at - vsNow()) / 1000)) + '...';
+}
+function vsShowQ(i, at) {
+  const q = QS[V.ids[i]], dl = at + VS.SEC * 1000, now = vsNow();
+  if (V.view !== 'q' + i) {
+    V.view = 'q' + i;
+    $('vqNum').textContent = 'שאלה ' + (i + 1) + '/' + V.ids.length;
+    $('vqAsk').textContent = q ? q.q : '...';
+    $('vqIn').value = ''; $('vqIn').disabled = false; $('vqGo').disabled = false; $('vqFb').textContent = '';
+    vsBoard('vqBoard', i);
+    show('vsPlay');
+    setTimeout(() => $('vqIn').focus(), 100);
+    if (q) loadStats(q); else vsAnswer(i, null);
+  }
+  const left = Math.max(0, dl - now);
+  $('vqTimer').firstElementChild.style.width = (left / (VS.SEC * 1000)) * 100 + '%';
+  $('vqTimer').classList.toggle('low', left < 6000);
+  const a = V.st.ans[i] || {}, on = V.names[V.opp];
+  $('vqOpp').textContent = a[V.opp] ? '✔ ' + on + ' כבר ענה/תה' : '⏳ ' + on + ' חושב/ת...';
+  if (a[V.me]) {
+    $('vqIn').disabled = true; $('vqGo').disabled = true; $('vqFb').style.color = 'var(--dim)';
+    $('vqFb').textContent = a[V.me].a ? 'עניתם: ' + a[V.me].a + ' · ממתינים ל' + on : 'הזמן נגמר · ממתינים ל' + on;
+  }
+}
+$('vqIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vqGo').click(); } });
+$('vqGo').onclick = () => {
+  if (!V || !V.view.startsWith('q')) return;
+  const i = +V.view.slice(1), text = $('vqIn').value.trim();
+  if (!text || V.answered[i]) return;
+  const en = match(QS[V.ids[i]], norm(text));
+  if (!en) {
+    $('vqFb').style.color = 'var(--bad)'; $('vqFb').textContent = '❌ "' + text + '" - לא נכון. נסו שוב';
+    $('vqIn').classList.remove('shake'); void $('vqIn').offsetWidth; $('vqIn').classList.add('shake'); $('vqIn').select();
+    return;
+  }
+  $('vqIn').disabled = true; $('vqGo').disabled = true;
+  vsAnswer(i, en);
+};
+async function vsAnswer(i, en, timeout) {
+  if (!V || V.answered[i]) return;
+  V.answered[i] = true;
+  const v0 = V, q = QS[V.ids[i]];
+  let o = { ty: 'ans', i, a: null, pts: 0, tier: -1 };
+  if (en) {
+    const st = await withTimeout(loadStats(q), 2000), tier = tierOf(shareOf(en, st));
+    o = { ty: 'ans', i, a: en.t, pts: TIERS[tier].pts, tier };
+    if (!S.ans[q.id]) { S.ans[q.id] = 1; S.pend.push({ tp: 'shq-' + q.id, m: { a: en.t } }); save(); flush(); }
+  }
+  if (timeout) o.to = 1;
+  if (v0 !== V) return;
+  if (!(await vsSend(o)) && v0 === V) V.answered[i] = false;   // the next tick tries again
+}
+function vsBot(i, at, ans) {   // the practice bot: picks a correct answer by popularity, sometimes misses
+  if ((ans[i] && ans[i].bot) || V.botBusy) return;
+  if (!V.botAt[i]) V.botAt[i] = at + Math.min(VS.SEC * 1000 - 1500, 3500 + Math.random() * 14000);
+  if (Date.now() < V.botAt[i]) return;
+  V.botBusy = true;
+  const v0 = V, q = QS[V.ids[i]];
+  (async () => {
+    let o = { ty: 'ans', i, a: null, pts: 0, tier: -1, as: 'bot' };
+    if (q && Math.random() > 0.12) {
+      const ws = q.list.map((en) => Math.pow(en.w, 0.85));
+      let r = Math.random() * ws.reduce((a, b) => a + b, 0), en = q.list[0];
+      for (let k = 0; k < ws.length; k++) { r -= ws[k]; if (r <= 0) { en = q.list[k]; break; } }
+      const tier = tierOf(shareOf(en, await withTimeout(loadStats(q), 1500)));
+      o = { ty: 'ans', i, a: en.t, pts: TIERS[tier].pts, tier, as: 'bot' };
+    }
+    if (v0 === V) { vsSend(o); V.botBusy = false; }
+  })();
+}
+function vsShowRev(i, at) {
+  if (V.view !== 'r' + i) {
+    V.view = 'r' + i;
+    const q = QS[V.ids[i]], a = V.st.ans[i];
+    vsBoard('vrBoard', i + 1);
+    $('vrQ').textContent = 'שאלה ' + (i + 1) + ': ' + (q ? q.q : '');
+    const row = (uid) => {
+      const m = a[uid], t = vsTier(m);
+      return `<div class="it">${badge(t)}<span class="t">${esc(V.names[uid])}<small>${m.a ? esc(m.a) + ' · ' + TIERS[t].n : m.left ? 'התנתק/ה' : m.to ? 'נגמר הזמן' : 'בלי תשובה'}</small></span><span class="p">+${vsPts(i, uid)}</span></div>`;
+    };
+    $('vrList').innerHTML = row(V.me) + row(V.opp);
+    $('vrSame').hidden = !(a[V.me].a && a[V.me].a === a[V.opp].a);
+    show('vsRev');
+  }
+  const n = Math.max(1, Math.ceil((at - vsNow()) / 1000));
+  $('vrNext').textContent = (i + 1 >= V.ids.length ? 'התוצאה בעוד ' : 'השאלה הבאה בעוד ') + n + '...';
+}
+function vsEnd(left) {
+  if (!V.over) {
+    V.over = true;
+    const n = V.ids.length, me = vsScore(V.me, n), op = vsScore(V.opp, n);
+    const res = left || me > op ? 'w' : me < op ? 'l' : 'd';
+    S.vs[res]++; save();
+    $('veTitle').textContent = left ? '🏆 ' + V.names[V.opp] + ' התנתק/ה - ניצחתם!' : res === 'w' ? '🏆 ניצחתם!' : res === 'l' ? '😅 הפסדתם הפעם' : '🤝 תיקו!';
+    vsBoard('veBoard', n);
+    $('veList').innerHTML = V.ids.map((id, j) => {
+      const a = V.st.ans[j] || {}, mm = a[V.me], om = a[V.opp];
+      if (!mm || !om) return '';
+      return `<div class="it">${badge(vsTier(mm))}<span class="t">${esc(mm.a || '—')} · ${esc(om.a || '—')}<small>${esc(QS[id] ? QS[id].q : '')}</small></span><span class="p">${vsPts(j, V.me)}:${vsPts(j, V.opp)}</span></div>`;
+    }).join('');
+    $('veInvite').hidden = true;
+    $('veAgain').textContent = V.kind === 'bot' ? '🤖 עוד משחק נגד הבוט' : '⚔️ משחק חוזר';
+    show('vsEnd');
+  }
+  const nx = V.st.L.find((m) => m.ty === 'next' && m.u !== V.me && /^[A-Z0-9]{5}$/.test(m.code));
+  if (nx && !V.nxShown) {
+    V.nxShown = nx.code;
+    $('veInvite').hidden = false;
+    $('veInvite').textContent = '⚔️ ' + V.names[V.opp] + ' מזמין/ה למשחק חוזר - הצטרפו!';
+  }
+}
+$('veInvite').onclick = () => { if (V && V.nxShown) vsJoinFlow(V.nxShown); };
+$('veAgain').onclick = async () => {
+  if (!V) return;
+  if (V.kind === 'bot') return vsBotGame();
+  if (V.nxShown) return vsJoinFlow(V.nxShown);
+  const oldTopic = V.topic, opp = V.names[V.opp];
+  const code = await vsHost();
+  if (!code) return;
+  post(oldTopic, { ty: 'next', code });
+  showWait('⚔️ משחק חוזר', 'ממתינים ש' + opp + ' יצטרף/תצטרף...', code);
+};
+$('veHome').onclick = () => { vsStop(); go('home'); };
+$('vqQuit').onclick = () => { if (confirm('לפרוש מהדו-קרב?')) { vsStop(); go('vsHome'); } };
+
+function showWait(title, text, code) {
+  $('vwTitle').textContent = title; $('vwText').textContent = text;
+  $('vwCode').hidden = !code; $('vwCode').textContent = code || '';
+  $('vwShare').hidden = !code; $('vwHint').textContent = code ? 'החבר פותח את הקישור, או מקליד את הקוד בדו-קרב ← "קוד מחבר"' : '';
+  $('vwBot').hidden = true;
+  show('vsWait');
+}
+const vsLink = (code) => location.origin + location.pathname + '#vs=' + code;
+$('vwShare').onclick = async () => {
+  const code = $('vwCode').textContent, text = '⚔️ בואו לדו-קרב בשלישות! קוד: ' + code + '\n' + vsLink(code);
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('ההזמנה הועתקה'); } catch (e) { prompt('העתיקו:', text); }
+};
+$('vwBack').onclick = () => { vsQuickTok++; vsStop(); go('vsHome'); };
+$('vwBot').onclick = () => { vsQuickTok++; vsBotGame(); };
+function vsMsg(t) { vsStop(); go('vsHome'); $('vhMsg').textContent = t; }
+
+async function vsHost() {
+  try { await fbTok(); } catch (e) { vsMsg('אין חיבור לאינטרנט'); return null; }
+  const code = rid(5);
+  vsNew('online', 'shv-' + code);
+  V.code = code;
+  vsSend({ ty: 'host', name: vsName(), ids: pickIds() });
+  return code;
+}
+function vsJoin(code) {   // resolves true when this player is in the game, false if the room is missing or full
+  return new Promise(async (res) => {
+    try { await fbTok(); } catch (e) { return res(false); }
+    vsNew('online', 'shv-' + code);
+    const v0 = V, t0 = Date.now();
+    let sent = false, done = false;
+    const end = (ok) => { if (done) return; done = true; clearInterval(chk); res(ok); };
+    v0.onFull = () => end(false);
+    v0.onStart = () => end(true);
+    const chk = setInterval(() => {
+      if (v0 !== V || v0.dead) return end(false);
+      const st = vsState();
+      if (st.host && st.host.u === v0.me) return end(false);
+      if (st.host && !sent && !st.start) { sent = true; vsSend({ ty: 'join', name: vsName() }); }
+      if (Date.now() - t0 > 8000 && !st.start) end(false);
+    }, 200);
+  });
+}
+async function vsJoinFlow(code) {
+  vsQuickTok++;
+  showWait('⚔️ מצטרפים...', 'מתחברים לחדר ' + code, '');
+  if (!(await vsJoin(code))) vsMsg('החדר ' + code + ' לא נמצא, כבר מלא, או שהמשחק כבר התחיל');
+}
+async function vsQuick() {
+  const tok = ++vsQuickTok;
+  showWait('🎲 מחפשים יריב...', 'בודקים מי מחכה עכשיו', '');
+  try { await fbTok(); } catch (e) { return vsMsg('אין חיבור לאינטרנט'); }
+  let waits = [];
+  try {
+    const r = await fbCall('/t/shvlobby.json?orderBy=%22%24key%22&limitToLast=30');
+    if (r.ok) {
+      const j = (await r.json()) || {};
+      waits = Object.keys(j).sort().reverse().map((k) => { try { const o = JSON.parse(j[k].m); o.u = j[k].u; o.t = +j[k].t; return o; } catch (e) { return null; } })
+        .filter((o) => o && o.ty === 'wait' && o.u !== S.fb.u && /^[A-Z0-9]{5}$/.test(o.code) && Date.now() - o.t < 90000);
+    }
+  } catch (e) { /* no one */ }
+  const tried = new Set();
+  for (const w of waits) {
+    if (tok !== vsQuickTok) return;
+    if (tried.has(w.code)) continue;
+    tried.add(w.code);
+    showWait('🎲 מחפשים יריב...', 'מנסים להצטרף ל' + String(w.name || '').slice(0, 16), '');
+    if (await vsJoin(w.code)) return;
+  }
+  if (tok !== vsQuickTok) return;
+  const code = await vsHost();
+  if (!code) return;
+  const postWait = () => post('shvlobby', { ty: 'wait', code, name: vsName() });
+  postWait();
+  V.lobbyT = setInterval(postWait, 40000);
+  showWait('🎲 מחפשים יריב...', 'ממתינים לשחקן נוסף. אפשר גם להזמין חבר עם הקוד:', code);
+  V.quickT = setTimeout(() => { if (V && V.code === code && !vsState().start) $('vwBot').hidden = false; }, 25000);
+}
+function vsBotGame() {
+  vsQuickTok++;
+  vsNew('bot', 'bot');
+  vsSend({ ty: 'host', name: vsName(), ids: pickIds() });
+  vsSend({ ty: 'start', at: Date.now() + 2500, g: 'bot', gname: '🤖 שלישון' });
+}
+function renderVsHome() {
+  $('vhName').value = S.name || '';
+  $('vhStats').textContent = '🏆 ' + S.vs.w + ' · ✖ ' + S.vs.l + ' · 🤝 ' + S.vs.d;
+}
+$('vhName').oninput = () => { S.name = $('vhName').value.trim().slice(0, 16); save(); };
+$('vhQuick').onclick = () => { $('vhMsg').textContent = ''; vsQuick(); };
+$('vhInvite').onclick = async () => { $('vhMsg').textContent = ''; vsQuickTok++; const code = await vsHost(); if (code) showWait('👥 הזמינו חבר', 'שלחו לחבר את הקישור או את הקוד:', code); };
+$('vhJoin').onclick = () => { const c = $('vhCode').value.trim().toUpperCase(); if (/^[A-Z0-9]{5}$/.test(c)) vsJoinFlow(c); else $('vhMsg').textContent = 'הקוד הוא 5 תווים'; };
+$('vhBot').onclick = () => { $('vhMsg').textContent = ''; vsBotGame(); };
+$('duelBtn').onclick = () => go('vsHome');
+
 // ---------- archive of past daily games ----------
 function renderArchive() {
   const today = todayNo(), rows = [];
@@ -700,6 +1127,10 @@ $('installBtn').onclick = async () => {
 
 renderHome();
 flush();
+{
+  const hv = location.hash.match(/vs=([A-Z0-9]{5})/);
+  if (hv) { history.replaceState(null, '', location.pathname + location.search); go('vsHome'); vsJoinFlow(hv[1]); }
+}
 addEventListener('online', flush);
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
