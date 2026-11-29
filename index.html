@@ -1089,7 +1089,14 @@ $('gQuiz').onclick = () => go('home');
 if (!Array.isArray(S.mute)) S.mute = [];
 if (!S.dms || typeof S.dms !== 'object') S.dms = {};   // other player's id -> { n: name, last: newest message time, seen: read up to }
 const chatTopic = () => (isH() ? 'shchath' : 'shchat');
-const dmTopic = (u) => 'shdm-' + [S.fb.u, u].sort().join('_');
+// The database refuses topic names over ~60 characters, so a pair's chat is named by a short fingerprint of both ids
+// (the same on both phones): two 32-bit FNV hashes of "<id1>|<id2>" (sorted), base 36 = 'shdm-' + up to 14 characters.
+function dmTopic(u) {
+  const key = [S.fb.u, u].sort().join('|');
+  let a = 2166136261, b = 2654435761;
+  for (const c of key) { a ^= c.charCodeAt(0); a = Math.imul(a, 16777619) >>> 0; b ^= c.charCodeAt(0); b = Math.imul(b, 2246822519) >>> 0; b ^= b >>> 13; }
+  return 'shdm-' + a.toString(36) + b.toString(36);
+}
 const GAME_NAME = { quiz: 'שלישות', wordle: 'וורדל', think: 'משחקי חשיבה', blocks: 'דו-קרב בלוקים', bricks: 'שוברים רטרו', hub: 'בדף המשחקים' };
 const CHAT = { view: 'g', rooms: {}, poll: 0, lastSend: 0, inbox: { lastKey: '', loaded: false } };
 function chatRoom(topic) {
@@ -2472,7 +2479,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 34;
+const APP_V = 35;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
