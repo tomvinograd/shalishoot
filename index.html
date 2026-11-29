@@ -378,6 +378,7 @@ body.haredi .daily { border-color: #5b8bd9; }
   <input class="ans" id="vhName" maxlength="16" dir="auto" placeholder="השם שלכם במשחק">
   <p class="fb" id="vhMsg"></p>
   <button class="big" id="vhQuick">🎲 מצאו לי יריב</button>
+  <div class="siteon" style="margin:2px 0 6px"><span class="gon zero" id="vhWait" hidden><i></i><span></span></span></div>
   <button id="vhInvite">🤝 הזמינו חבר לדו-קרב</button>
   <button id="vhGroup">👥 חדר קבוצתי (עד 8 שחקנים)</button>
   <div class="row"><input class="ans" id="vhCode" maxlength="5" dir="ltr" placeholder="קוד מחבר" style="text-align:center;text-transform:uppercase"><button id="vhJoin" style="margin:0">הצטרפות</button></div>
@@ -1262,6 +1263,7 @@ function vsStop() {
   if (!V) return;
   V.dead = true;
   if (V.es) V.es.close();
+  if (V.lobbyT && V.lobbyTopic) post(V.lobbyTopic, { ty: 'gone', code: V.code });
   clearTimeout(V.poll); clearInterval(V.iv); clearTimeout(V.quickT); clearInterval(V.lobbyT);
   V = null;
 }
@@ -1366,7 +1368,7 @@ function vsTick() {
   }
   if (!V.players.includes(V.me)) { if (V.onFull) { const f = V.onFull; V.onFull = null; f(); } else if (!V.over) { V.over = true; vsMsg('המשחק בחדר הזה כבר התחיל'); } return; }
   if (V.onStart) { const f = V.onStart; V.onStart = null; f(); }
-  if (V.lobbyT) { clearInterval(V.lobbyT); V.lobbyT = 0; }
+  if (V.lobbyT) { clearInterval(V.lobbyT); V.lobbyT = 0; if (V.lobbyTopic) post(V.lobbyTopic, { ty: 'gone', code: V.code }); }
   V.ids = (Array.isArray(start.ids) && start.ids.length ? start.ids : Array.isArray(host.ids) ? host.ids : []).slice(0, PER_GAME);
   V.opps = V.players.filter((u) => u !== V.me);
   if (V.over) return vsEnd();
@@ -1701,6 +1703,27 @@ async function vsJoinFlow(code) {
   try { await fbTok(); const r = await fbCall('/t/' + RP(true) + code + '.json?orderBy=%22%24key%22&limitToFirst=1'); if (r.ok) { const j = await r.json(); q = !!(j && typeof j === 'object' && Object.keys(j).length); } } catch (e) { /* a regular room */ }
   if (!(await vsJoin(code, q))) vsMsg('החדר ' + code + ' לא נמצא, כבר מלא, או שהמשחק כבר התחיל' + (isH() ? ' (אתם במוד חרדים - חדרים רגילים לא נראים כאן)' : ' (אם זה חדר של מוד חרדים - הפעילו את מוד חרדים בדף הבית)'));
 }
+// How many players are waiting in the quick-match lobbies of this mode now (regular and quick rounds): a player whose
+// latest lobby message is 'wait' and under 60 s old (they repeat it every 25 s, and post 'gone' when they stop).
+async function vsWaitCount() {
+  const base = isH() ? 'shvhlobby' : 'shvlobby', n = {};
+  try { await fbTok(); } catch (e) { return; }
+  await Promise.all(['', 'q'].map(async (q) => {
+    try {
+      const r = await fbCall('/t/' + base + q + '.json?orderBy=%22%24key%22&limitToLast=60');
+      if (!r.ok) return;
+      const j = (await r.json()) || {}, last = {};
+      for (const k of Object.keys(j).sort()) { try { const o = JSON.parse(j[k].m); if (o && j[k].u) last[j[k].u] = { ty: o.ty, t: +j[k].t || 0 }; } catch (e) { /* skip */ } }
+      n[q] = Object.entries(last).filter(([u, x]) => u !== S.fb.u && x.ty === 'wait' && Date.now() - x.t < 60000).length;
+    } catch (e) { /* no count */ }
+  }));
+  if ($('vsHome').hidden) return;
+  const el = $('vhWait'), a = n[''] || 0, b = n.q || 0, mine = S.vsFast ? b : a, other = S.vsFast ? a : b;
+  el.hidden = false; el.classList.toggle('zero', !mine);
+  el.lastElementChild.textContent = (mine ? (mine === 1 ? 'שחקן/ית אחד/ת מחפש/ת יריב עכשיו' : mine + ' מחפשים יריב עכשיו') : 'אף אחד לא מחפש יריב כרגע') +
+    (other ? ' · ' + other + (S.vsFast ? ' בדו-קרב רגיל' : ' בסבבים מהירים') : '');
+}
+setInterval(() => { if (!$('vsHome').hidden && document.visibilityState === 'visible') vsWaitCount(); }, 10000);
 const vsLobbyTopic = () => (isH() ? 'shvhlobby' : 'shvlobby') + (S.vsFast ? 'q' : '');
 async function vsQuick() {
   const tok = ++vsQuickTok;
@@ -1729,7 +1752,7 @@ async function vsQuick() {
   const lobbyTopic = vsLobbyTopic();
   const postWait = () => post(lobbyTopic, { ty: 'wait', code, name: vsName() });
   postWait();
-  V.lobbyT = setInterval(postWait, 40000);
+  V.lobbyT = setInterval(postWait, 25000); V.lobbyTopic = lobbyTopic;
   showWait('🎲 מחפשים יריב...', 'ממתינים לשחקן נוסף. אפשר גם להזמין חבר עם הקוד:', code);
   V.quickT = setTimeout(() => { if (V && V.code === code && !vsState().start) $('vwBot').hidden = false; }, 25000);
 }
@@ -1747,6 +1770,7 @@ function renderVsHome() {
     ? '⚡ סבבים מהירים: כולם מקבלים את אותה שאלה בזמן אמת, ומי שעונה נכון ראשון לוקח את הנקודות (תשובה נדירה = יותר נקודות). 20 שניות לשאלה, 7 שאלות.'
     : 'כולם מקבלים את אותן 7 שאלות בזמן אמת, 25 שניות לכל שאלה. תשובה נדירה = יותר נקודות. כמה שחקנים ענו אותה תשובה? הנקודות מתחלקות ביניהם.';
   $('vhStats').textContent = '🏆 ' + S.vs.w + ' · ✖ ' + S.vs.l + ' · 🤝 ' + S.vs.d;
+  vsWaitCount();
 }
 $('vhFast').onchange = () => { S.vsFast = $('vhFast').checked; save(); renderVsHome(); toast(S.vsFast ? '⚡ סבבים מהירים' : 'דו-קרב רגיל'); };
 $('vhName').oninput = () => { S.name = $('vhName').value.trim().slice(0, 16); save(); };
@@ -2104,7 +2128,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 25;
+const APP_V = 26;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
