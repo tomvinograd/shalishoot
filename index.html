@@ -269,7 +269,8 @@ body.haredi .daily { border-color: #5b8bd9; }
 <section id="vsHome" class="screen" hidden>
   <div class="top"><button class="small" data-go="home">→ לבית</button><span class="pill" id="vhStats"></span></div>
   <h2>⚔️ דו-קרב אונליין</h2>
-  <p>כולם מקבלים את אותן 7 שאלות בזמן אמת, 25 שניות לכל שאלה. תשובה נדירה = יותר נקודות. כמה שחקנים ענו אותה תשובה? הנקודות מתחלקות ביניהם.</p>
+  <label class="modesw" id="quickSw"><input type="checkbox" id="vhFast"><span>⚡ סבבים מהירים</span><small id="vhFastNote"></small></label>
+  <p id="vhRules"></p>
   <input class="ans" id="vhName" maxlength="16" dir="auto" placeholder="השם שלכם במשחק">
   <p class="fb" id="vhMsg"></p>
   <button class="big" id="vhQuick">🎲 מצאו לי יריב</button>
@@ -390,6 +391,7 @@ body.haredi .daily { border-color: #5b8bd9; }
 <script src="q-haredi.js" onerror="qRetry(this)"></script>
 <script src="q-players.js" onerror="qRetry(this)"></script>
 <script src="q-more4.js" onerror="qRetry(this)"></script>
+<script src="q-more5.js" onerror="qRetry(this)"></script>
 <script src="q-review.js"></script>
 <script>
 'use strict';
@@ -500,7 +502,33 @@ const PLAN = [{ from: 1, v: 1, ids: DAILY }, { from: 2, v: 6, ids: [
   'eurovision-winner-country', 'olympic-host', 'commandment', 'tool', 'hebrew-month', 'north-america-country', 'superhero',
   'home-appliance', 'eu-language', 'olympic-city', 'south-america-capital', 'italian-dish', 'disney-character', 'eight-thousander',
   'us-president', 'fruit', 'japanese-dish', 'pixar-movie', 'europe-country', 'cartoon-series', 'idf-unit',
-  'harry-potter-character', 'car-brand', 'il-pm', 'devops-term', 'world-holiday'] }];
+  'harry-potter-character', 'car-brand', 'il-pm', 'devops-term', 'world-holiday'] },
+  // version 19: 24 more general questions + 3 of Or's (from day 3, so day 2 is the same on version 18 and 19)
+  { from: 3, v: 19, ids: [
+  'il-olympic-medal', 'instrument', 'pasta', 'il-singer', 'video-game', 'nba-team', 'sea-animal',
+  'tanach-character', 'tarantino-movie', 'il-band', 'africa-country', 'asia-capital', 'insect', 'mcu-movie',
+  'il-tv-show', 'uk-city', 'il-song', 'game-console', 'pet', 'zodiac', 'friends-character',
+  'il-food', 'france-city', 'bible-book', 'clothing-item', 'plague', 'il-snack', 'beer-brand',
+  'simpsons-character', 'uk-pm', 'kitchen-item', 'germany-city', 'ballon-dor', 'il-football-club', 'element',
+  'vegetable', 'school-subject', 'dreamworks-movie', 'spain-city', 'kids-song', 'jerusalem-site', 'asia-country',
+  'soft-drink', 'oceania-country', 'il-attraction', 'bond-movie', 'river', 'ball-sport', 'candy',
+  'social-app', 'il-media', 'got-character', 'hebrew-calendar-day', 'car-part', 'il-mountain', 'holiday-food',
+  'currency', 'greek-god', 'il-nobel', 'spanish-country', 'disney-animated', 'world-landmark', 'computer-part',
+  'coffee-drink', 'f1-champion', 'arab-country', 'lotr-character', 'painter', 'europe-capital', 'italy-city',
+  'profession', 'germany-neighbor', 'programming-language', 'tennis-player', 'winter-olympic-sport', 'us-city', 'planet',
+  'room-house', 'mario-character', 'fashion-brand', 'il-eurovision', 'island', 'greek-letter', 'shakespeare-play',
+  'safari-animal', 'tech-company', 'flower', 'france-president', 'star-wars-character', 'organ', 'bird',
+  'shape', 'us-state', 'tree', 'disney-villain', 'apple-product', 'dog-breed', 'weather',
+  'sea-ocean', 'il-president', 'scientist', 'fish', 'ucl-winner', 'emotion', 'olympic-sport',
+  'batman-actor', 'spice', 'nolan-movie', 'dessert', 'vehicle', 'prophet', 'tribe',
+  'bread', 'beatles-member', 'spielberg-movie', 'cheese', 'world-writer', 'language', 'fast-food',
+  'south-america-country', 'composer', 'board-game', 'hollywood-actor', 'bible-king', 'il-city', 'music-genre',
+  'unit', 'world-cup-winner', 'il-actor', 'dinosaur', 'bond-actor', 'color', 'alcohol',
+  'eurovision-winner-country', 'nut-seed', 'olympic-host', 'commandment', 'tool', 'hebrew-month', 'north-america-country',
+  'pizza-topping', 'superhero', 'home-appliance', 'eu-language', 'olympic-city', 'south-america-capital', 'body-part',
+  'italian-dish', 'disney-character', 'eight-thousander', 'us-president', 'fruit', 'terror-figure', 'japanese-dish',
+  'pixar-movie', 'europe-country', 'cartoon-series', 'idf-unit', 'servicenow-term', 'harry-potter-character', 'car-brand',
+  'il-pm', 'devops-term', 'world-holiday', 'black-celebrity'] }];
 
 // Haredi mode: the haredi-only questions (haredi: true) + these general ones. Its own daily plan (PLAN_H).
 const H_OK = new Set(['fruit', 'vegetable', 'spice', 'bread', 'cheese', 'color', 'unit', 'tool', 'home-appliance', 'planet', 'element', 'organ',
@@ -510,7 +538,8 @@ const H_OK = new Set(['fruit', 'vegetable', 'spice', 'bread', 'cheese', 'color',
   'il-president', 'france-president', 'uk-pm', 'scientist', 'il-attraction', 'jerusalem-site', 'japanese-dish', 'italian-dish', 'coffee-drink',
   'pasta', 'il-food', 'il-snack', 'programming-language', 'board-game', 'fast-food', 'holiday-food', 'bible-book', 'bible-king', 'prophet',
   'tribe', 'plague', 'commandment', 'hebrew-month', 'hebrew-calendar-day', 'zodiac', 'il-nobel',
-  'tanach-character', 'uk-city', 'france-city', 'germany-city', 'spain-city', 'river', 'car-part', 'computer-part', 'profession', 'room-house', 'flower', 'tree', 'fish', 'dessert', 'language']);
+  'tanach-character', 'uk-city', 'france-city', 'germany-city', 'spain-city', 'river', 'car-part', 'computer-part', 'profession', 'room-house', 'flower', 'tree', 'fish', 'dessert', 'language',
+  'sea-animal', 'insect', 'pet', 'clothing-item', 'kitchen-item', 'school-subject', 'soft-drink', 'candy', 'il-mountain', 'world-landmark', 'shape', 'weather', 'emotion', 'vehicle', 'nut-seed', 'pizza-topping', 'body-part', 'tech-company', 'terror-figure']);
 const H_ONLY = ['h-masechet', 'h-parasha', 'h-melacha', 'h-chassidut', 'h-yeshiva', 'h-tefila', 'h-sefer', 'h-bracha', 'h-tashmish',
   'h-clothing', 'h-shabbat-food', 'h-gadol', 'h-singer', 'h-zemer', 'h-gemara-term', 'h-mida', 'h-kashrut', 'h-mitzva'];
 function spreadH(gen, hOnly) {   // the haredi questions spread evenly among the general ones
@@ -524,7 +553,8 @@ function spreadH(gen, hOnly) {   // the haredi questions spread evenly among the
 }
 // Past days never change: entry 1 stays on the version-14 plan and the first 13 haredi questions.
 const PLAN_H = [{ from: 1, v: 15, ids: spreadH(PLAN[3].ids.filter((id) => H_OK.has(id)), H_ONLY.slice(0, 13)) },
-  { from: 2, v: 18, ids: spreadH(PLAN[4].ids.filter((id) => H_OK.has(id)), H_ONLY) }];
+  { from: 2, v: 18, ids: spreadH(PLAN[4].ids.filter((id) => H_OK.has(id)), H_ONLY) },
+  { from: 3, v: 19, ids: spreadH(PLAN[5].ids.filter((id) => H_OK.has(id)), H_ONLY) }];
 
 // ---------- save (this phone only) ----------
 const KEY = 'shalishoot-v2' + (new URLSearchParams(location.search).get('profile') || '');
@@ -547,7 +577,7 @@ function setMode(m) {
 }
 const modePool = () => (isH() ? POOL.filter((id) => (QS[id].haredi || H_OK.has(id))) : POOL.filter((id) => !QS[id].haredi));
 const LB = (x) => (isH() ? 'shlbh-' : 'shlb-') + x;   // leaderboard topics per mode
-const RP = () => (isH() ? 'shvh-' : 'shv-');         // duel / room topics per mode
+const RP = (q) => (isH() ? 'shvh' : 'shv') + (q ? 'q' : '') + '-';   // duel / room topics per mode (q = quick rounds)
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window */ } };
 
 // ---------- text matching (Hebrew + English) ----------
@@ -774,17 +804,22 @@ function dailyIds(d) {
 }
 // The version that added a question = the first daily plan that lists it (a phone on an older version lacks it).
 const sinceOf = (id) => { for (const pl of PLAN.concat(PLAN_H)) if (pl.ids.includes(id)) return pl.v || 1; return 1; };
-// Free play and online games: questions never seen first (in random order), then the ones seen longest ago - so nothing
-// comes back while there are questions this player (and the other players) have not had. The coming days' daily
-// questions are kept out, as many days as leaves at least half of the questions. maxV = the oldest version in the room.
+// Free play and online games: questions never seen first (in random order), then a random mix from the older half of the
+// seen ones - so nothing comes back while there are questions this player (and the other players) have not had, and seen
+// ones never come back in the same groups. Today's and tomorrow's daily questions are kept out. maxV = the oldest version in the room.
 function freshPick(n, other, maxV) {
   const elig = modePool().filter((id) => sinceOf(id) <= (maxV || APP_V));
-  const days = Math.max(1, Math.min(7, Math.floor(elig.length / 2 / PER_GAME)));
+  const days = Math.max(1, Math.min(2, Math.floor(elig.length / 2 / PER_GAME)));
   const keep = new Set(Array.from({ length: days }, (_, k) => dailyIds(todayNo() + k)).flat());
   let pool = elig.filter((id) => !keep.has(id));
   if (pool.length < n * 3) pool = elig.slice();
   const last = (id) => Math.max(S.seen[id] || 0, (other && other[id]) || 0);
-  const order = (list) => list.map((id) => ({ id, k: last(id) || Math.random() })).sort((a, b) => a.k - b.k).map((x) => x.id);
+  const mix = (a) => { for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+  const order = (list) => {
+    const fresh = mix(list.filter((id) => !last(id))), old = list.filter((id) => last(id)).sort((a, b) => last(a) - last(b));
+    const half = mix(old.slice(0, Math.max(n, Math.ceil(old.length / 2))));
+    return fresh.concat(half, old.slice(half.length));
+  };
   if (isH()) {   // Haredi mode: at least 2 haredi questions in every game (the ones seen longest ago)
     const h = order(elig.filter((id) => QS[id].haredi)).slice(0, Math.min(2, n));
     const rest = order(pool.filter((id) => !h.includes(id))).slice(0, n - h.length);
@@ -991,7 +1026,10 @@ async function share(done, mode, day) {
 // silent one as gone), {ty:'next', code} = rematch invite. Question i starts at start.at, or REVEAL ms after the last
 // answer of i-1 (server times), so every phone runs the same schedule. The same answer from k players = points / k.
 // Quick match: waiting players post {ty:'wait', code, name} to /t/shvlobby. The bot game runs the same engine locally.
-const VS = { SEC: 25, REVEAL: 6000, MAX: 8, ABC: 'ACDEFHJKMNPRTUVWXY3479' };
+// Quick rounds (rooms /t/shvq-<code>, lobby shvlobbyq; Haredi mode shvhq-, shvhlobbyq): the first correct answer (server
+// time) takes the question's points (by rarity), the others get 0, and the next question starts REVEAL ms after it. 20 s each.
+const VS = { SEC: 25, QSEC: 20, REVEAL: 6000, MAX: 8, ABC: 'ACDEFHJKMNPRTUVWXY3479' };
+const vsSec = () => (V && V.quick ? VS.QSEC : VS.SEC);
 let V = null, vsQuickTok = 0;
 const rid = (n) => Array.from({ length: n }, () => VS.ABC[Math.floor(Math.random() * VS.ABC.length)]).join('');
 const vsName = () => (S.name || '').trim() || 'שחקן ' + (S.fb.u || 'xyz').slice(-3).toUpperCase();
@@ -1007,7 +1045,7 @@ function vsStop() {
 }
 function vsNew(kind, topic) {
   vsStop();
-  V = { kind, topic, code: topic.replace(/^shvh?-/, ''), msgs: new Map(), keys: [], off: 0, offSet: kind === 'bot', me: kind === 'bot' ? 'me' : S.fb.u,
+  V = { kind, topic, code: topic.replace(/^shvh?q?-/, ''), quick: kind === 'bot' ? !!S.vsFast : /^shvh?q-/.test(topic), msgs: new Map(), keys: [], off: 0, offSet: kind === 'bot', me: kind === 'bot' ? 'me' : S.fb.u,
     view: '', answered: {}, forced: {}, botAt: {}, over: false, players: [], names: {} };
   V.iv = setInterval(vsTick, 200);
   if (kind !== 'bot') vsListen(V);
@@ -1017,7 +1055,7 @@ function vsTake(v0, k, m) {   // one room message: { u, t (server ms), m (json) 
   if (v0 !== V || !m || typeof m.m !== 'string' || V.msgs.has(k)) return;
   let o; try { o = JSON.parse(m.m); } catch (e) { return; }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return;
-  o.u = m.u; o.t = +m.t || 0;
+  o.u = m.u; o.t = +m.t || 0; o.k = k;
   V.msgs.set(k, o); V.keys.push(k); V.keys.sort();
   if (o.u === V.me && !V.offSet) { V.off = o.t - Date.now(); V.offSet = true; }   // this phone's clock vs the server's
   vsTick();
@@ -1113,9 +1151,10 @@ function vsTick() {
   const now = vsNow(), n = V.ids.length;
   let i = 0, at = +start.at || 0;
   const gone = Object.fromEntries(V.players.map((u) => [u, 0]));   // questions in a row a player was marked as gone
-  while (i < n && ans[i] && V.players.every((u) => ans[i][u])) {
-    for (const u of V.players) { const m = ans[i][u]; gone[u] = m.left && m.u !== u ? gone[u] + 1 : 0; }
-    at = Math.max(...V.players.map((u) => ans[i][u].t)) + VS.REVEAL;
+  while (i < n && vsDone(i)) {
+    for (const u of V.players) { const m = ans[i][u]; if (m) gone[u] = m.left && m.u !== u ? gone[u] + 1 : 0; }
+    const w = V.quick && vsWin(i);
+    at = (w ? w.t : Math.max(...V.players.map((u) => ans[i][u].t))) + VS.REVEAL;
     i++;
   }
   V.gone = gone;
@@ -1123,7 +1162,7 @@ function vsTick() {
   if (i >= n && now >= at) return vsEnd();
   if (now < at) return i > 0 ? vsShowRev(i - 1, at) : vsShowCount(at);
   vsShowQ(i, at);
-  const dl = at + VS.SEC * 1000;
+  const dl = at + vsSec() * 1000;
   if (!(ans[i] && ans[i][V.me]) && now > dl + 300 && !V.answered[i]) vsAnswer(i, null, true);
   if (V.kind === 'bot') return vsBot(i, at, ans);
   for (const u of V.opps) {   // players who went silent: gone ones at once, others 8 s after the time is up
@@ -1131,8 +1170,19 @@ function vsTick() {
     if (gone[u] >= 2 || now > dl + 8000) { V.forced[i + ':' + u] = 1; vsSend({ ty: 'ans', i, who: u, a: null, pts: 0, tier: -1, left: 1 }); }
   }
 }
+function vsWin(j) {   // quick rounds: the first correct answer to question j (server time, then message order)
+  const a = (V.st && V.st.ans[j]) || {};
+  let w = null;
+  for (const u of V.players) { const m = a[u]; if (m && m.a && !m.left && (!w || m.t < w.t || (m.t === w.t && m.k < w.k))) w = m; }
+  return w;
+}
+function vsDone(j) {   // question j is over: everyone answered (quick rounds: or someone answered correctly)
+  const a = (V.st && V.st.ans[j]) || {};
+  return V.players.every((u) => a[u]) || (V.quick && !!vsWin(j));
+}
 function vsPts(j, uid) {   // points of uid in question j; an answer shared by k players gives each 1/k
   const a = V.st.ans[j] || {}, m = a[uid];
+  if (V.quick) { const w = vsWin(j); return w && w.u === uid ? Math.max(0, Math.min(100, Math.round(+w.pts || 0))) : 0; }
   if (!m || !m.a || !V.players.every((u) => a[u])) return 0;
   const p = Math.max(0, Math.min(100, Math.round(+m.pts || 0)));
   const k = V.players.filter((u) => a[u].a === m.a).length;
@@ -1184,15 +1234,15 @@ $('vwStart').onclick = () => {
 function vsShowCount(at) {
   if (V.view !== 'c') {
     V.view = 'c';
-    showWait(V.players.length === 2 ? '⚔️ ' + V.names[V.me] + ' נגד ' + V.names[V.opps[0]] : '👥 ' + V.players.length + ' שחקנים: ' + V.players.map((u) => V.names[u]).join(', '), '', '');
+    showWait((V.quick ? '⚡ ' : '') + (V.players.length === 2 ? '⚔️ ' + V.names[V.me] + ' נגד ' + V.names[V.opps[0]] : '👥 ' + V.players.length + ' שחקנים: ' + V.players.map((u) => V.names[u]).join(', ')), V.quick ? 'סבבים מהירים: מי שעונה נכון ראשון לוקח את הנקודות!' : '', '');
   }
   $('vwText').textContent = 'מתחילים בעוד ' + Math.max(1, Math.ceil((at - vsNow()) / 1000)) + '...';
 }
 function vsShowQ(i, at) {
-  const q = QS[V.ids[i]], dl = at + VS.SEC * 1000, now = vsNow();
+  const q = QS[V.ids[i]], dl = at + vsSec() * 1000, now = vsNow();
   if (V.view !== 'q' + i) {
     V.view = 'q' + i;
-    $('vqNum').textContent = 'שאלה ' + (i + 1) + '/' + V.ids.length;
+    $('vqNum').textContent = (V.quick ? '⚡ ' : '') + 'שאלה ' + (i + 1) + '/' + V.ids.length;
     $('vqAsk').textContent = q ? q.q : '⚠️ השאלה הזאת חסרה אצלכם - הגרסה שלכם ישנה';
     $('vqIn').value = ''; $('vqIn').disabled = false; $('vqGo').disabled = false; $('vqFb').textContent = '';
     vsBoard('vqBoard', i);
@@ -1201,11 +1251,15 @@ function vsShowQ(i, at) {
     if (q) { loadStats(q); markSeen(q.id); } else { vsAnswer(i, null); checkUpdate().then(() => { if (updInfo) showUpd(true); else toast('השאלה לא נטענה - רעננו את הדף אחרי המשחק'); }); }
   }
   const left = Math.max(0, dl - now);
-  $('vqTimer').firstElementChild.style.width = (left / (VS.SEC * 1000)) * 100 + '%';
+  $('vqTimer').firstElementChild.style.width = (left / (vsSec() * 1000)) * 100 + '%';
   $('vqTimer').classList.toggle('low', left < 6000);
   const a = V.st.ans[i] || {};
   let wait;
-  if (V.opps.length === 1) {
+  if (V.quick) {
+    const out = V.opps.filter((u) => a[u]).map((u) => V.names[u]);
+    $('vqOpp').textContent = '⚡ מי שעונה נכון ראשון לוקח את הנקודות' + (out.length ? ' · ⌛ בלי תשובה: ' + out.join(', ') : '');
+    wait = V.opps.length === 1 ? V.names[V.opps[0]] : 'שאר השחקנים';
+  } else if (V.opps.length === 1) {
     const on = V.names[V.opps[0]];
     $('vqOpp').textContent = a[V.opps[0]] ? '✔ ' + on + ' כבר ענה/תה' : '⏳ ' + on + ' חושב/ת...';
     wait = on;
@@ -1249,7 +1303,7 @@ async function vsAnswer(i, en, timeout) {
 }
 function vsBot(i, at, ans) {   // the practice bot: picks a correct answer by popularity, sometimes misses
   if ((ans[i] && ans[i].bot) || V.botBusy) return;
-  if (!V.botAt[i]) V.botAt[i] = at + Math.min(VS.SEC * 1000 - 1500, 3500 + Math.random() * 14000);
+  if (!V.botAt[i]) V.botAt[i] = at + Math.min(vsSec() * 1000 - 1500, (V.quick ? 3000 : 3500) + Math.random() * (V.quick ? 12000 : 14000));
   if (Date.now() < V.botAt[i]) return;
   V.botBusy = true;
   const v0 = V, q = QS[V.ids[i]];
@@ -1268,9 +1322,21 @@ function vsBot(i, at, ans) {   // the practice bot: picks a correct answer by po
 function vsShowRev(i, at) {
   if (V.view !== 'r' + i) {
     V.view = 'r' + i;
-    const q = QS[V.ids[i]], a = V.st.ans[i];
+    const q = QS[V.ids[i]], a = V.st.ans[i] || {};
     vsBoard('vrBoard', i + 1);
     $('vrQ').textContent = 'שאלה ' + (i + 1) + ': ' + (q ? q.q : '');
+    if (V.quick) {
+      const w = vsWin(i), order = w ? [w.u].concat(V.players.filter((u) => u !== w.u)) : V.players.slice();
+      $('vrList').innerHTML = order.map((uid) => {
+        const m = a[uid], first = w && uid === w.u;
+        const what = first ? '⚡ ראשון/ה! ' + esc(m.a) + ' · ' + TIERS[vsTier(m)].n
+          : m && m.a ? 'מאוחר מדי: ' + esc(m.a) : m && m.left ? 'התנתק/ה' : m && m.to ? 'נגמר הזמן' : 'לא הספיק/ה';
+        return `<div class="it">${badge(first ? vsTier(m) : -1)}<span class="t">${esc(V.names[uid])}${uid === V.me ? ' (אתם)' : ''}<small>${what}</small></span><span class="p">+${vsPts(i, uid)}</span></div>`;
+      }).join('');
+      $('vrSame').hidden = false;
+      $('vrSame').textContent = w ? (w.u === V.me ? '⚡ הייתם הכי מהירים!' : '⚡ ' + V.names[w.u] + ' ענה/תה ראשון/ה') : 'אף אחד לא ענה נכון בזמן';
+      show('vsRev');
+    } else {
     const order = [V.me].concat(V.opps.slice().sort((x, y) => vsPts(i, y) - vsPts(i, x)));
     let shared = false;
     $('vrList').innerHTML = order.map((uid) => {
@@ -1282,6 +1348,7 @@ function vsShowRev(i, at) {
     $('vrSame').hidden = !shared;
     $('vrSame').textContent = V.players.length === 2 ? '🤝 אותה תשובה! חצי נקודות לכל אחד' : '🤝 תשובה משותפת - הנקודות מתחלקות בין מי שענה אותה';
     show('vsRev');
+    }
   }
   const n = Math.max(1, Math.ceil((at - vsNow()) / 1000));
   $('vrNext').textContent = (i + 1 >= V.ids.length ? 'התוצאה בעוד ' : 'השאלה הבאה בעוד ') + n + '...';
@@ -1299,12 +1366,17 @@ function vsEnd(left) {
     vsBoard('veBoard', n);
     $('veList').innerHTML = V.ids.map((id, j) => {
       const a = V.st.ans[j] || {}, mm = a[V.me];
+      if (V.quick) {
+        if (!vsDone(j)) return '';
+        const w = vsWin(j);
+        return `<div class="it">${badge(w ? vsTier(w) : -1)}<span class="t">${w ? esc(w.a) : '—'}<small>${esc(QS[id] ? QS[id].q : '')} · ${w ? '⚡ ' + esc(V.names[w.u] || '') : 'אף אחד'}</small></span><span class="p">+${vsPts(j, V.me)}</span></div>`;
+      }
       if (!mm || !V.players.every((u) => a[u])) return '';
       const others = V.opps.map((u) => (a[u].a || '—')).join(' · ');
       return `<div class="it">${badge(vsTier(mm))}<span class="t">${esc(mm.a || '—')}<small>${esc(QS[id] ? QS[id].q : '')}${two ? '' : ' · אחרים: ' + esc(others)}</small></span><span class="p">${two ? vsPts(j, V.me) + ':' + vsPts(j, V.opps[0]) : '+' + vsPts(j, V.me)}</span></div>`;
     }).join('');
     $('veInvite').hidden = true;
-    $('veAgain').textContent = V.kind === 'bot' ? '🤖 עוד משחק נגד הבוט' : two && !isGroup() ? '⚔️ משחק חוזר' : '👥 משחק חוזר לכל החדר';
+    $('veAgain').textContent = (V.quick ? '⚡ ' : '') + (V.kind === 'bot' ? '🤖 עוד משחק נגד הבוט' : two && !isGroup() ? '⚔️ משחק חוזר' : '👥 משחק חוזר לכל החדר');
     show('vsEnd');
     if (V.kind !== 'bot') { S.pend.push({ tp: LB('vs'), m: { r: res, n: vsName() } }); flush(); }
     afterGameAd();
@@ -1335,9 +1407,10 @@ $('veAgain').onclick = () => {
 };
 async function vsRematch(code, group) {
   vsQuickTok++;
+  const q = V ? V.quick : !!S.vsFast;
   showWait('⚔️ משחק חוזר', 'מחברים את כולם לחדר ' + code + '...', '');
   try { await fbTok(); } catch (e) { return vsMsg('אין חיבור לאינטרנט'); }
-  vsNew('online', RP() + code);
+  vsNew('online', RP(q) + code);
   V.rematch = { group };
 }
 function vsRematchStep(st) {   // first phone in the room hosts it; the others join it
@@ -1374,16 +1447,16 @@ function vsMsg(t) { vsStop(); go('vsHome'); $('vhMsg').textContent = t; }
 async function vsHost(group) {
   try { await fbTok(); } catch (e) { vsMsg('אין חיבור לאינטרנט'); return null; }
   const code = rid(5);
-  vsNew('online', RP() + code);
+  vsNew('online', RP(!!S.vsFast) + code);
   const h = { ty: 'host', name: vsName(), ids: pickIds() };
   if (group) h.mode = 'group';
   vsSend(h);
   return code;
 }
-function vsJoin(code) {   // resolves true when this player is in (a game, or a group room's lobby), false if missing or full
+function vsJoin(code, q) {   // resolves true when this player is in (a game, or a group room's lobby), false if missing or full
   return new Promise(async (res) => {
     try { await fbTok(); } catch (e) { return res(false); }
-    vsNew('online', RP() + code);
+    vsNew('online', RP(q) + code);
     const v0 = V, t0 = Date.now();
     let sent = false, done = false, chk = 0;
     const end = (ok) => { if (done) return; done = true; clearInterval(chk); res(ok); };
@@ -1402,15 +1475,18 @@ function vsJoin(code) {   // resolves true when this player is in (a game, or a 
 async function vsJoinFlow(code) {
   vsQuickTok++;
   showWait('⚔️ מצטרפים...', 'מתחברים לחדר ' + code, '');
-  if (!(await vsJoin(code))) vsMsg('החדר ' + code + ' לא נמצא, כבר מלא, או שהמשחק כבר התחיל' + (isH() ? ' (אתם במוד חרדים - חדרים רגילים לא נראים כאן)' : ' (אם זה חדר של מוד חרדים - הפעילו את מוד חרדים בדף הבית)'));
+  let q = false;   // a quick-rounds room? (they have their own topics)
+  try { await fbTok(); const r = await fbCall('/t/' + RP(true) + code + '.json?orderBy=%22%24key%22&limitToFirst=1'); if (r.ok) { const j = await r.json(); q = !!(j && typeof j === 'object' && Object.keys(j).length); } } catch (e) { /* a regular room */ }
+  if (!(await vsJoin(code, q))) vsMsg('החדר ' + code + ' לא נמצא, כבר מלא, או שהמשחק כבר התחיל' + (isH() ? ' (אתם במוד חרדים - חדרים רגילים לא נראים כאן)' : ' (אם זה חדר של מוד חרדים - הפעילו את מוד חרדים בדף הבית)'));
 }
+const vsLobbyTopic = () => (isH() ? 'shvhlobby' : 'shvlobby') + (S.vsFast ? 'q' : '');
 async function vsQuick() {
   const tok = ++vsQuickTok;
   showWait('🎲 מחפשים יריב...', 'בודקים מי מחכה עכשיו', '');
   try { await fbTok(); } catch (e) { return vsMsg('אין חיבור לאינטרנט'); }
   let waits = [];
   try {
-    const r = await fbCall('/t/' + (isH() ? 'shvhlobby' : 'shvlobby') + '.json?orderBy=%22%24key%22&limitToLast=30');
+    const r = await fbCall('/t/' + vsLobbyTopic() + '.json?orderBy=%22%24key%22&limitToLast=30');
     if (r.ok) {
       const j = (await r.json()) || {};
       waits = Object.keys(j).sort().reverse().map((k) => { try { const o = JSON.parse(j[k].m); o.u = j[k].u; o.t = +j[k].t; return o; } catch (e) { return null; } })
@@ -1423,12 +1499,12 @@ async function vsQuick() {
     if (tried.has(w.code)) continue;
     tried.add(w.code);
     showWait('🎲 מחפשים יריב...', 'מנסים להצטרף ל' + nm16(w.name), '');
-    if (await vsJoin(w.code)) return;
+    if (await vsJoin(w.code, !!S.vsFast)) return;
   }
   if (tok !== vsQuickTok) return;
   const code = await vsHost(false);
   if (!code) return;
-  const lobbyTopic = isH() ? 'shvhlobby' : 'shvlobby';
+  const lobbyTopic = vsLobbyTopic();
   const postWait = () => post(lobbyTopic, { ty: 'wait', code, name: vsName() });
   postWait();
   V.lobbyT = setInterval(postWait, 40000);
@@ -1443,8 +1519,14 @@ function vsBotGame() {
 }
 function renderVsHome() {
   $('vhName').value = S.name || '';
+  $('vhFast').checked = !!S.vsFast;
+  $('vhFastNote').textContent = S.vsFast ? 'מי שעונה נכון ראשון לוקח את הנקודות' : '';
+  $('vhRules').textContent = S.vsFast
+    ? '⚡ סבבים מהירים: כולם מקבלים את אותה שאלה בזמן אמת, ומי שעונה נכון ראשון לוקח את הנקודות (תשובה נדירה = יותר נקודות). 20 שניות לשאלה, 7 שאלות.'
+    : 'כולם מקבלים את אותן 7 שאלות בזמן אמת, 25 שניות לכל שאלה. תשובה נדירה = יותר נקודות. כמה שחקנים ענו אותה תשובה? הנקודות מתחלקות ביניהם.';
   $('vhStats').textContent = '🏆 ' + S.vs.w + ' · ✖ ' + S.vs.l + ' · 🤝 ' + S.vs.d;
 }
+$('vhFast').onchange = () => { S.vsFast = $('vhFast').checked; save(); renderVsHome(); toast(S.vsFast ? '⚡ סבבים מהירים' : 'דו-קרב רגיל'); };
 $('vhName').oninput = () => { S.name = $('vhName').value.trim().slice(0, 16); save(); };
 $('vhQuick').onclick = () => { $('vhMsg').textContent = ''; vsQuick(); };
 let vhBusy = false;
@@ -1800,7 +1882,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 18;
+const APP_V = 19;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -1925,8 +2007,9 @@ $('bSave').onclick = () => {
 const ADMINS = {
   'tom vinograd': '394873fd7e3c10e781a8ef0e648ab14b78aa275851b9c8b1654e55bf5374991a',
   'or bareli': '4dc2c180bf362d05bd928bf4cead565a203aa6d017840bf6073bdb87166c90cd',
+  'izi': '58bb042888202efed45d3ad5f46bd72b8f85bfd3ef4007e3be9b71b9163059c5',
 };
-const ADS = ['ads/ad-dify.jpg', 'ads/ad-uri-fitness.jpg', 'ads/ad-ori-ai.jpg', 'ads/ad-pe-harabe.jpg'];
+const ADS = ['ads/ad-dify.jpg', 'ads/ad-uri-fitness.jpg', 'ads/ad-ori-ai.jpg', 'ads/ad-pe-harabe.jpg', 'ads/ad-uri-course.jpg', 'ads/ad-uri-tikshuv.jpg'];
 let adsOn = S.adsOn !== false, adN = Math.floor(Math.random() * ADS.length);
 const isAdmin = () => !!(S.admin && ADMINS[S.admin.toLowerCase()]);
 async function sha256(t) {
