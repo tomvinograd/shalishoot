@@ -1579,7 +1579,8 @@ async function presRead() {
       if (!last[v.u] || last[v.u].t < t) last[v.u] = { t, g: o.g, n: typeof o.n === 'string' ? o.n.slice(0, 16) : '', w: /^[rh]q?$/.test(o.w) ? o.w : '' };
     }
   }
-  if (S.fb.u && PRES.g && !PRES.blocked && document.visibilityState === 'visible' && !(last[S.fb.u] && last[S.fb.u].g !== 'off' && maxT - last[S.fb.u].t < 140000)) last[S.fb.u] = { t: maxT || Date.now(), g: PRES.g, n: S.name || '' };   // my own beat not in yet
+  // me: always where I really am now (v65) - my newest beat may not be in yet, and an older one would show me in the game I left
+  if (S.fb.u && PRES.g && !PRES.blocked && document.visibilityState === 'visible') last[S.fb.u] = { t: (last[S.fb.u] && last[S.fb.u].t) || maxT || Date.now(), g: PRES.g, n: S.name || '', w: PRES.w || '' };
   const n = { all: 0 }, people = [];
   for (const [u, x] of Object.entries(last)) {
     if (x.g === 'off' || (maxT - x.t >= 140000 && u !== S.fb.u)) continue;
@@ -1613,7 +1614,7 @@ function waitHints() {
   $('gQuizWait').hidden = !W.length; $('gQuizWait').lastElementChild.textContent = '⚔️ ' + txt;
 }
 const setWaiting = (w) => { if ((PRES.w || '') !== (w || '')) { PRES.w = w || ''; presBeat(true); } };
-setInterval(() => { if ((!$('hub').hidden || !$('home').hidden || !$('vsHome').hidden) && document.visibilityState === 'visible' && !DBOFF && !saving()) presRead(); }, 40000);
+setInterval(() => { if ((!$('hub').hidden || !$('home').hidden || !$('vsHome').hidden) && document.visibilityState === 'visible' && !DBOFF && !saving()) presRead(); }, 20000);   // v65 (Tom): 20 s, was 40 - others see a change sooner
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { presBeat(true); if (!$('hub').hidden) presRead(); }
   else if (PRES.sentG) { PRES.sentG = ''; post('shon-' + Math.floor(Date.now() / 60000), { g: 'off' }); }
@@ -2805,7 +2806,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 64;
+const APP_V = 65;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {

@@ -29,7 +29,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 PROJECT = 'glimmerisle-93c86'
 DB = 'https://glimmerisle-93c86-default-rtdb.europe-west1.firebasedatabase.app'
 FREE_DL, FREE_ST, FREE_CN = 8 * 1024 ** 3, 1024 ** 3, 100   # 8 of the 10 GB: the rest for Glimmer Isle
-MB_PER_HOUR = 3
+MB_PER_HOUR = 3.5   # v65: the online list is read every 20 s (was 40) - presence downloads x2
 ROOM_PREFIXES = ('shv-', 'shvh-', 'shvq-', 'shvhq-', 'bdv-', 'shmv-', 'shav-', 'shwv-')   # shmv- = מטווח duel rooms, shav- = עד מתי's
 LOBBIES = ('shvlobby', 'shvlobbyq', 'shvhlobby', 'shvhlobbyq', 'bdlobby', 'shmlobby', 'shalobby', 'shwvlobby')   # bdlobby = Block Duel's search list, shmlobby = מטווח's, shalobby = עד מתי's
 
