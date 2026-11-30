@@ -203,6 +203,10 @@ body.haredi .daily { border-color: #5b8bd9; }
 .chatf input { flex: 1; margin: 0; } .chatf button { width: auto; margin: 0; }
 .dbclosed { position: relative; z-index: 3; max-width: 520px; margin: 12px auto -4px; padding: 12px 14px; border-radius: 14px; background: #3a2a10; border: 2px solid var(--gold);
   color: var(--khaki); font-size: 14px; line-height: 1.5; text-align: center; }
+.homewait { display: block; width: 100%; margin-top: 8px; padding: 9px 10px; border-radius: 12px; border: 2px solid #6dff9d; background: rgba(46, 125, 70, .35);
+  color: #c9ffd9; font-weight: 800; font-size: 15px; animation: waitPulse 1.6s ease-in-out infinite; }
+@keyframes waitPulse { 50% { box-shadow: 0 0 14px rgba(109, 255, 157, .45); } }
+.gon.homewaitc { color: #8dffb0; }
 .gsec { display: flex; align-items: center; gap: 10px; margin: 20px 2px 6px; color: var(--gold); font-weight: 900; font-size: 15px; letter-spacing: 3px; }
 .gsec::before, .gsec::after { content: ''; flex: 1; height: 8px; border-radius: 2px; opacity: .55;
   background: repeating-linear-gradient(-45deg, var(--gold) 0 8px, #1b2010 8px 16px); }
@@ -253,7 +257,7 @@ body.haredi .daily { border-color: #5b8bd9; }
 <div class="dbclosed" id="dbClosed" hidden>🔒 <b>חלקי האונליין נחים עד ה-1 בחודש</b><br>כדי שהאתר יישאר חינמי: צ'אט, דו-קרבות, טבלאות ושיעורי הנדירות חוזרים ב-1 לחודש. שלישות לבד, וורדל ושאר המשחקים עובדים כרגיל.</div>
 <section id="hub" class="screen" style="padding-top:calc(18px + env(safe-area-inset-top))">
   <div class="siteon"><span class="gon zero" data-on="all" hidden><i></i><span></span></span></div>
-  <div class="card gcard" id="gQuiz"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M32 13l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L32 31.6l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z" fill="#e7d9a8"/><path d="M19 40l13 7 13-7M19 46.5l13 7 13-7" fill="none" stroke="#e7d9a8" stroke-width="3.6" stroke-linejoin="round"/></svg></div><div class="gt"><span class="tag">טריוויה</span><b>שלישות</b><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span><span class="gon zero" data-on="quiz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
+  <div class="card gcard" id="gQuiz"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M32 13l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L32 31.6l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z" fill="#e7d9a8"/><path d="M19 40l13 7 13-7M19 46.5l13 7 13-7" fill="none" stroke="#e7d9a8" stroke-width="3.6" stroke-linejoin="round"/></svg></div><div class="gt"><span class="tag">טריוויה</span><b>שלישות</b><span class="gon homewaitc" id="gQuizWait" hidden><i></i><span></span></span><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span><span class="gon zero" data-on="quiz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gWordle"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><g fill="none" stroke="#e7d9a8" stroke-width="2.4"><rect x="15" y="17" width="10" height="10" rx="1.5"/><rect x="27" y="17" width="10" height="10" rx="1.5" fill="#6b8f3c"/><rect x="39" y="17" width="10" height="10" rx="1.5"/><rect x="15" y="29" width="10" height="10" rx="1.5" fill="#b08a2a"/><rect x="27" y="29" width="10" height="10" rx="1.5"/><rect x="39" y="29" width="10" height="10" rx="1.5" fill="#6b8f3c"/><rect x="15" y="41" width="10" height="7" rx="1.5"/><rect x="27" y="41" width="10" height="7" rx="1.5"/><rect x="39" y="41" width="10" height="7" rx="1.5"/></g></svg></div><div class="gt"><span class="tag">צופן</span><b id="gWordleT">וורדל צבאי</b><span class="sub" id="gWordleSub"></span><span class="gon zero" data-on="wordle" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gMtv"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M12 40h40" stroke="#e7d9a8" stroke-width="2.4" stroke-linecap="round"/><path d="M16 36v8M24 37.5v5M32 36v8M40 37.5v5M48 36v8" stroke="#e7d9a8" stroke-width="1.8" stroke-linecap="round"/><path d="M22 31h-3v18h3M42 31h3v18h-3" fill="none" stroke="#6b8f3c" stroke-width="3" stroke-linejoin="round"/><rect x="22" y="38" width="20" height="4" fill="#6b8f3c" opacity=".55"/><path d="M34 16c-4 0-6.5 3-6.5 6.3 0 4.4 6.5 10.7 6.5 10.7s6.5-6.3 6.5-10.7C40.5 19 38 16 34 16z" fill="#c0392b" stroke="#e7d9a8" stroke-width="1.4"/><circle cx="34" cy="22.3" r="2.2" fill="#e7d9a8"/></svg></div><div class="gt"><span class="tag">הערכות</span><b>מטווח</b><span class="sub" id="gMtvSub">כמה שניות יש ביממה? כוונו טווח - צר ופגע = הרבה נקודות. משימה יומית ודו-קרב</span><span class="gon zero" data-on="range" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="gsec">עוד משחקים</div>
@@ -329,6 +333,7 @@ body.haredi .daily { border-color: #5b8bd9; }
     <div style="font-size:18px;font-weight:800">⚔️ דו-קרב אונליין</div>
     <div class="sub">אותן 7 שאלות באותו זמן - אחד על אחד או חדר של עד 8</div>
     <button class="big" id="duelBtn">⚔️ לדו-קרב</button>
+    <button class="homewait" id="homeWait" hidden></button>
   </div>
   <div class="row"><button id="boardBtn">🏆 טבלת האלופים</button><button id="archBtn">📚 ארכיון</button></div>
   <div class="card">
@@ -914,6 +919,10 @@ function fbTok(force) {
     if (!j.id || !j.u) throw new Error('auth');
     F.r = j.r; F.u = j.u; save();
     fbId = j.id; fbExp = Date.now() + Math.max(60, (+j.e || 3600) - 300) * 1000;
+    try {   // the token's iat = the server's time when it was made: this phone's clock offset until a send measures it
+      const iat = JSON.parse(atob(j.id.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).iat;
+      if (iat > 1.6e9 && !CLK.rtt) CLK.off = iat * 1000 - Date.now();
+    } catch (e) { /* keep */ }
     return fbId;
   })().finally(() => { fbP = null; });
   return fbP;
@@ -1215,7 +1224,7 @@ function chatRender(stick) {
   if (v === 'on') {
     const gc = groupCode();
     const ppl = (PRES.people || []).slice().sort((a, b) => (b.u === S.fb.u) - (a.u === S.fb.u) || a.n.localeCompare(b.n, 'he'));
-    L.innerHTML = ppl.length ? ppl.map((x) => `<div class="cpl"><i></i><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}<small>${esc(GAME_NAME[x.g] || '')}</small></span>` +
+    L.innerHTML = ppl.length ? ppl.map((x) => `<div class="cpl"><i></i><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}<small>${esc(x.w ? '⚔️ מחפש/ת יריב בשלישות' : GAME_NAME[x.g] || '')}</small></span>` +
       (x.u !== S.fb.u && x.named ? (gc ? (INV.gsent.has(x.u + gc) ? '<button class="small" disabled>✔ הוזמן/ה</button>' : `<button class="small" data-ginv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לחדר הקבוצתי">📨 להזמין</button>`)
         : `<button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לדו-קרב">⚔️</button>`) + `<button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️</button>` : '') + '</div>').join('') +
       (gc ? '<p class="note">📨 = הזמנה לחדר הקבוצתי שלך (' + gc + ') - מופיעה אצלם במשחק · ✉️ = הודעה פרטית</p>' : '<p class="note">⚔️ = הזמנה לדו-קרב · ✉️ = הודעה פרטית. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>') : '<p class="note">טוענים...</p>';
@@ -1412,9 +1421,9 @@ function presSet(id) {
 function presBeat(force) {
   if (document.visibilityState !== 'visible' || !PRES.g || PRES.blocked || DBOFF) return;
   const now = Date.now();
-  if (!force && PRES.g === PRES.sentG && now - PRES.sent < 80000) return;
-  PRES.sent = now; PRES.sentG = PRES.g;
-  post('shon-' + Math.floor(now / 60000), { g: PRES.g, n: S.name || '' });
+  if (!force && PRES.g === PRES.sentG && (PRES.w || '') === (PRES.sentW || '') && now - PRES.sent < 80000) return;
+  PRES.sent = now; PRES.sentG = PRES.g; PRES.sentW = PRES.w || '';
+  post('shon-' + Math.floor(now / 60000), PRES.w ? { g: PRES.g, n: S.name || '', w: PRES.w } : { g: PRES.g, n: S.name || '' });
 }
 async function presRead() {
   if (!S.fb || !S.fb.u) { try { await fbTok(); } catch (e) { return; } }
@@ -1427,7 +1436,7 @@ async function presRead() {
       let o; try { o = JSON.parse(v.m); } catch (e) { continue; }
       const t = +v.t || 0; if (t > maxT) maxT = t;
       if (!v.u || !o || typeof o.g !== 'string') continue;
-      if (!last[v.u] || last[v.u].t < t) last[v.u] = { t, g: o.g, n: typeof o.n === 'string' ? o.n.slice(0, 16) : '' };
+      if (!last[v.u] || last[v.u].t < t) last[v.u] = { t, g: o.g, n: typeof o.n === 'string' ? o.n.slice(0, 16) : '', w: /^[rh]q?$/.test(o.w) ? o.w : '' };
     }
   }
   if (S.fb.u && PRES.g && !PRES.blocked && document.visibilityState === 'visible' && !(last[S.fb.u] && last[S.fb.u].g !== 'off' && maxT - last[S.fb.u].t < 140000)) last[S.fb.u] = { t: maxT || Date.now(), g: PRES.g, n: S.name || '' };   // my own beat not in yet
@@ -1435,7 +1444,7 @@ async function presRead() {
   for (const [u, x] of Object.entries(last)) {
     if (x.g === 'off' || (maxT - x.t >= 140000 && u !== S.fb.u)) continue;
     n.all++; n[x.g] = (n[x.g] || 0) + 1;
-    if (!S.mute.includes(u)) people.push({ u, g: x.g, n: x.n || 'שחקן ללא שם', named: !!x.n });
+    if (!S.mute.includes(u)) people.push({ u, g: x.g, n: x.n || 'שחקן ללא שם', named: !!x.n, w: x.w || '' });
   }
   PRES.people = people;
   PRES.others = people.filter((x) => x.u !== S.fb.u).length;
@@ -1445,9 +1454,22 @@ async function presRead() {
     el.lastElementChild.textContent = k === 'all' ? (c === 1 ? 'מחובר/ת אחד/ת באתר עכשיו' : c + ' מחוברים באתר עכשיו') + ' · מי? 👥' : c ? (c === 1 ? 'מחובר/ת אחד/ת עכשיו' : c + ' מחוברים עכשיו') : 'אף אחד לא מחובר כרגע';
   });
   if (!$('chatP').hidden && CHAT.view === 'on') chatRender(false);
+  PRES.readAt = Date.now();
+  waitHints();
 }
 setInterval(() => presBeat(false), 20000);
-setInterval(() => { if (!$('hub').hidden && document.visibilityState === 'visible' && !DBOFF && !saving()) presRead(); }, 40000);
+// Who is searching for a rival in the trivia duel now (from the presence beats): on the trivia home page and its card
+const WAIT_WHERE = { r: '', rq: ' בסבבים מהירים', h: ' במוד חרדים', hq: ' במוד חרדים, סבבים מהירים' };
+function waitHints() {
+  const W = (PRES.people || []).filter((x) => x.w && x.u !== S.fb.u);
+  const names = W.slice(0, 2).map((x) => x.n).join(' ו') + (W.length > 2 ? ' ועוד ' + (W.length - 2) : '');
+  const where = W.length === 1 ? WAIT_WHERE[W[0].w] || '' : '';
+  const txt = !W.length ? '' : (W.length === 1 ? names + ' מחפש/ת יריב עכשיו' : names + ' מחפשים יריב עכשיו') + where;
+  $('homeWait').hidden = !W.length; $('homeWait').textContent = '🟢 ' + txt + ' - לחצו להצטרף!';
+  $('gQuizWait').hidden = !W.length; $('gQuizWait').lastElementChild.textContent = '⚔️ ' + txt;
+}
+const setWaiting = (w) => { if ((PRES.w || '') !== (w || '')) { PRES.w = w || ''; presBeat(true); } };
+setInterval(() => { if ((!$('hub').hidden || !$('home').hidden || !$('vsHome').hidden) && document.visibilityState === 'visible' && !DBOFF && !saving()) presRead(); }, 40000);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { presBeat(true); if (!$('hub').hidden) presRead(); }
   else if (PRES.sentG) { PRES.sentG = ''; post('shon-' + Math.floor(Date.now() / 60000), { g: 'off' }); }
@@ -1478,6 +1500,7 @@ $('xBack').onclick = () => { extOn = ''; go('hub'); };
 $('xOut').onclick = () => { if (EXT[extOn]) location.href = EXT[extOn].url; };
 $('gWordle').onclick = () => go('wordle');
 function renderHome() {
+  if (!PRES.readAt || Date.now() - PRES.readAt > 15000) presRead().catch(() => {}); else waitHints();
   $('sugBtn').hidden = !isAdmin();
   applyMode();
   const d = todayNo(), done = S.daily[d], st = streak();
@@ -1654,7 +1677,7 @@ function vsStop() {
   if (!V) return;
   V.dead = true;
   if (V.es) V.es.close();
-  if (V.lobbyT && V.lobbyTopic) post(V.lobbyTopic, { ty: 'gone', code: V.code });
+  if (V.lobbyT && V.lobbyTopic) { post(V.lobbyTopic, { ty: 'gone', code: V.code }); setWaiting(''); }
   clearTimeout(V.poll); clearInterval(V.iv); clearTimeout(V.quickT); clearInterval(V.lobbyT);
   V = null;
 }
@@ -1781,7 +1804,7 @@ function vsTick() {
   }
   if (!V.players.includes(V.me)) { if (V.onFull) { const f = V.onFull; V.onFull = null; f(); } else if (!V.over) { V.over = true; vsMsg('המשחק בחדר הזה כבר התחיל'); } return; }
   if (V.onStart) { const f = V.onStart; V.onStart = null; f(); }
-  if (V.lobbyT) { clearInterval(V.lobbyT); V.lobbyT = 0; if (V.lobbyTopic) post(V.lobbyTopic, { ty: 'gone', code: V.code }); }
+  if (V.lobbyT) { clearInterval(V.lobbyT); V.lobbyT = 0; if (V.lobbyTopic) post(V.lobbyTopic, { ty: 'gone', code: V.code }); setWaiting(''); }
   if (start.qa && !V.qaDone) { V.qaDone = true; admqNeed(start.qa); }
   V.ids = (Array.isArray(start.ids) && start.ids.length ? start.ids : Array.isArray(host.ids) ? host.ids : []).slice(0, PER_GAME);
   V.opps = V.players.filter((u) => u !== V.me);
@@ -2148,7 +2171,7 @@ async function lobbyWaits(m, f, maxAge) {
     if (!r.ok) return [];
     const j = (await r.json()) || {}, last = {};
     for (const k of Object.keys(j).sort()) { try { const o = JSON.parse(j[k].m); if (o && j[k].u) { o.u = j[k].u; o.t = +j[k].t || 0; o.m = m; o.f = f; last[o.u] = o; } } catch (e) { /* skip */ } }
-    return Object.values(last).filter((o) => o.ty === 'wait' && o.u !== S.fb.u && /^[A-Z0-9]{5}$/.test(o.code) && Date.now() - o.t < (maxAge || 90000)).sort((a, b) => b.t - a.t);
+    return Object.values(last).filter((o) => o.ty === 'wait' && o.u !== S.fb.u && /^[A-Z0-9]{5}$/.test(o.code) && Math.abs(Date.now() + CLK.off - o.t) < (maxAge || 90000)).sort((a, b) => b.t - a.t);   // server time
   } catch (e) { return []; }
 }
 const myLobby = () => [S.mode || 'r', !!S.vsFast];
@@ -2218,6 +2241,7 @@ async function vsQuick() {
   const postWait = () => { post(lobbyTopic, { ty: 'wait', code, name: vsName(), s: since }); otherHint(); };
   postWait();
   V.lobbyT = setInterval(postWait, 25000); V.lobbyTopic = lobbyTopic;
+  setWaiting((isH() ? 'h' : 'r') + (S.vsFast ? 'q' : ''));
   showWait('🎲 מחפשים יריב...', 'ממתינים לשחקן נוסף. אפשר גם להזמין חבר עם הקוד:', code);
   V.quickT = setTimeout(() => { if (V && V.code === code && !vsState().start) $('vwBot').hidden = false; }, 25000);
 }
@@ -2263,6 +2287,7 @@ $('vhGroup').onclick = () => vsCreate(true);
 $('vhJoin').onclick = () => { const c = $('vhCode').value.trim().toUpperCase(); if (/^[A-Z0-9]{5}$/.test(c)) vsJoinFlow(c); else $('vhMsg').textContent = 'הקוד הוא 5 תווים'; };
 $('vhBot').onclick = () => { $('vhMsg').textContent = ''; vsBotGame(); };
 $('duelBtn').onclick = () => go('vsHome');
+$('homeWait').onclick = () => { go('vsHome'); $('vhMsg').textContent = ''; vsQuick(); };
 
 // ---------- archive of past daily games ----------
 function renderArchive() {
@@ -2595,7 +2620,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 42;
+const APP_V = 43;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
