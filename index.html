@@ -90,6 +90,8 @@ button.link { background: none; border: 0; color: var(--dim); text-decoration: u
 .rank .w { flex: 1; } .rank b { font-size: 18px; } .rank small { display: block; color: var(--dim); }
 .rank .p { font-weight: 900; color: var(--good); font-size: 18px; }
 textarea.ans { resize: vertical; min-height: 120px; line-height: 1.5; }
+select.ans { -webkit-appearance: none; appearance: none; background: #141909 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%23c8c09a' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat left 16px center; padding-left: 40px; }
+select.ans option { background: #141909; color: var(--text); }
 .filebtn { display: block; text-align: center; margin: 8px 0; padding: 12px; border: 2px dashed var(--line); border-radius: 14px; color: var(--dim); cursor: pointer; font-weight: 700; }
 .list button.it { width: 100%; margin: 0; border: 0; border-bottom: 1px solid #3a4325; border-radius: 0; background: none; text-align: right; font-weight: 600; padding: 10px 0; }
 .list .st { font-size: 13px; white-space: nowrap; }
@@ -377,8 +379,37 @@ body.haredi .daily { border-color: #5b8bd9; }
       <label class="switch"><input type="checkbox" id="adAds"> <span>📢 הצגת פרסומות</span></label>
       <p class="sub" id="adAdsNote"></p>
     </div>
+    <div class="card" style="text-align:right"><b>📝 השאלות</b><p class="sub">הוספה, עריכה ומחיקה של שאלות - עולה לכל השחקנים מיד, בלי אישור של Claude</p><button class="big" id="adQBtn">עריכת שאלות</button></div>
     <button id="adPreview">👀 הצגת פרסומת לדוגמה</button>
     <button id="adOut">יציאה</button>
+  </div>
+</section>
+
+<section id="adq" class="screen" hidden>
+  <div class="top"><button class="small" id="aqBack">→ לניהול</button><span class="pill" id="aqN"></span></div>
+  <h2>📝 עריכת שאלות</h2>
+  <div id="aqLock" hidden>
+    <p class="sub">כדי לערוך צריך להקליד שוב את הסיסמה שלך (פעם אחת בטלפון הזה)</p>
+    <input class="ans" id="aqPass" type="password" dir="ltr" placeholder="סיסמה" autocomplete="current-password">
+    <p class="fb" id="aqLockFb"></p>
+    <button class="big" id="aqUnlock">פתיחה</button>
+  </div>
+  <div id="aqMain">
+    <button class="big" id="aqNew">➕ שאלה חדשה</button>
+    <input class="ans" id="aqFind" dir="auto" placeholder="🔎 חיפוש שאלה..." style="margin-top:10px">
+    <div class="list" id="aqList"></div>
+  </div>
+  <div id="aqEd" hidden>
+    <p class="sub" style="text-align:right;margin-bottom:4px"><b>השאלה</b></p>
+    <input class="ans" id="aqQ" dir="auto" maxlength="80" placeholder="למשל: פרי הדר">
+    <p class="sub" style="text-align:right;margin-bottom:4px"><b>איפה היא מופיעה</b></p>
+    <select class="ans" id="aqH"><option value="r">מוד רגיל</option><option value="h">רק מוד חרדים</option><option value="b">שני המודים</option></select>
+    <p class="sub" style="text-align:right;margin-bottom:4px"><b>התשובות הנכונות</b> - שורה לכל תשובה. כתיבים נוספים אחרי / , ובסוף : וכמה היא נפוצה (מספר גדול = הרבה יענו אותה; בלי מספר = 1). תשובה שלא ברשימה נפסלת.</p>
+    <textarea class="ans" id="aqA" rows="12" dir="auto" placeholder="תפוז / orange : 20&#10;לימון / lemon : 15&#10;אשכולית : 5&#10;פומלה : 1"></textarea>
+    <p class="fb" id="aqFb"></p>
+    <button class="big" id="aqSave">💾 שמירה - עולה לכולם מיד</button>
+    <button id="aqDel" hidden>🗑️ מחיקת השאלה</button>
+    <button id="aqCancel">ביטול</button>
   </div>
 </section>
 
@@ -448,6 +479,7 @@ body.haredi .daily { border-color: #5b8bd9; }
   <div class="list" id="vwPlayers" hidden></div>
   <button class="big" id="vwStart" hidden></button>
   <button class="big" id="vwOther" hidden></button>
+  <button class="big" id="vwInvOn" hidden>📨 הזמנת חברים שמחוברים עכשיו</button>
   <button id="vwBot" hidden>🤖 אין יריב? שחקו נגד הבוט</button>
 </section>
 
@@ -528,7 +560,7 @@ body.haredi .daily { border-color: #5b8bd9; }
   <h2>איך משחקים</h2>
   <p><b>🕍 מוד חרדים:</b> מתג בדף הבית. במוד חרדים השאלות מותאמות (גמרא, פרשת שבוע, הלכה, חסידות, ניגונים ועוד, בלי סרטים, טלוויזיה ומוזיקה כללית), ויש משחק יומי, טבלת אלופים וחדרי דו-קרב נפרדים - שחקנים במוד חרדים משחקים רק עם שחקנים במוד חרדים.</p>
   <p>בכל משחק 7 שאלות, ולכל שאלה יש הרבה תשובות נכונות. כותבים תשובה אחת (בעברית או באנגלית) ויש 25 שניות. תשובה לא נכונה לא נקלטת - אפשר לנסות שוב עד שהזמן נגמר.</p>
-  <p>הנקודות מזיזות אתכם בבסיס: מהש״ג 🚧, לשק״ם 🛒, לפודקורט 🍔, לחדרי השומרים 🛏️, ועד הצוללת ⚓.</p>
+  <p>הנקודות מזיזות אתכם בבסיס: מהש״ג 🚧, לשק״ם 🛒, לפודקורט 🍔, לחדרי השומרים 🛏️, לנשקייה 🔫, ועד הצוללת ⚓.</p>
   <p>המשחק היומי זהה לכולם ומתחלף בחצות. במשחק החופשי אפשר לשחק בלי הגבלה.</p>
   <h2>הדרגות</h2>
   <p>הדרגה נקבעת לפי כמה מהשחקנים נתנו את אותה תשובה:</p>
@@ -577,7 +609,8 @@ const PLACES = [   // the score meter of one game
   { n: 'השק״ם', icon: '🛒', at: 80 },
   { n: 'הפודקורט', icon: '🍔', at: 180 },
   { n: 'חדרי השומרים', icon: '🛏️', at: 300 },
-  { n: 'הצוללת', icon: '⚓', at: 450 },
+  { n: 'הנשקייה', icon: '🔫', at: 450 },
+  { n: 'הצוללת', icon: '⚓', at: 560 },
 ];
 // Hybrid rarity: share = (players who gave it + K x Claude's share) / (players + K).
 // No players: Claude's estimate only; 10 players: half and half; 100 players: ~90% the players.
@@ -759,7 +792,7 @@ function setMode(m) {
   S.daily = d.daily || {}; S.arch = d.arch || {}; S.lb = d.lb || {}; S.cur = d.cur || null;
   S.mode = m; save();
 }
-const modePool = () => (isH() ? POOL.filter((id) => (QS[id].haredi || H_OK.has(id))) : POOL.filter((id) => !QS[id].haredi));
+const modePool = () => POOL.filter((id) => !QS[id].off && (isH() ? QS[id].haredi || H_OK.has(id) : !QS[id].haredi));   // off = deleted by an admin
 const LB = (x) => (isH() ? 'shlbh-' : 'shlb-') + x;   // leaderboard topics per mode
 const RP = (q) => (isH() ? 'shvh' : 'shv') + (q ? 'q' : '') + '-';   // duel / room topics per mode (q = quick rounds)
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window */ } };
@@ -818,8 +851,10 @@ function lev(a, b, sub = 1) {   // sub = the cost of a changed letter (2 = only 
 const QS = {};
 let POOL = [];
 function indexQuestions() {   // runs at start, and again if a question file arrives late
-for (const q of window.Q) {
-  if (q.list || !q.id || typeof q.a !== 'string') continue;
+  for (const q of window.Q) if (!q.list && q.id && typeof q.a === 'string') indexOne(q);
+  POOL = Object.keys(QS);
+}
+function indexOne(q) {
   q.list = q.a.split(';').map((e) => {
     const i = e.lastIndexOf(':');
     const names = e.slice(0, i).split('|').map((x) => x.trim()).filter(Boolean);
@@ -833,8 +868,6 @@ for (const q of window.Q) {
   for (const en of q.list) for (const nm of en.names) for (const v of variants(norm(nm))) { const k = skel(v); if (k.length >= 3) { if (!q.skel.has(k)) q.skel.set(k, new Set()); q.skel.get(k).add(en); } }
   q.memo = new Map();
   QS[q.id] = q;
-}
-POOL = Object.keys(QS);
 }
 indexQuestions();
 window.qLate = indexQuestions;
@@ -1000,10 +1033,10 @@ function todayNo() { const p = israelNow(); return Math.round((Date.UTC(p.year, 
 function untilTomorrow() { const p = israelNow(), left = 86400 - (p.hour * 3600 + p.minute * 60 + p.second); return Math.floor(left / 3600) + ':' + String(Math.floor((left % 3600) / 60)).padStart(2, '0'); }
 function dailyIds(d) {
   const pl = (isH() ? PLAN_H : PLAN).filter((x) => x.from <= d).pop();
-  return Array.from({ length: PER_GAME }, (_, i) => pl.ids[((d - pl.from) * PER_GAME + i) % pl.ids.length]).filter((id) => QS[id]);
+  return Array.from({ length: PER_GAME }, (_, i) => pl.ids[((d - pl.from) * PER_GAME + i) % pl.ids.length]).filter((id) => QS[id] && !QS[id].off);
 }
 // The version that added a question = the first daily plan that lists it (a phone on an older version lacks it).
-const sinceOf = (id) => { for (const pl of PLAN.concat(PLAN_H)) if (pl.ids.includes(id)) return pl.v || 1; return 1; };
+const sinceOf = (id) => { if (QS[id] && QS[id].adm) return ADMQ_V; for (const pl of PLAN.concat(PLAN_H)) if (pl.ids.includes(id)) return pl.v || 1; return 1; };
 // Free play and online games: questions never seen first (in random order), then a random mix from the older half of the
 // seen ones - so nothing comes back while there are questions this player (and the other players) have not had, and seen
 // ones never come back in the same groups. Today's and tomorrow's daily questions are kept out. maxV = the oldest version in the room.
@@ -1142,7 +1175,7 @@ async function inboxLoad() {   // who wrote to me personally
       let o; try { o = JSON.parse(j[k].m); } catch (e) { continue; }
       const u = j[k].u, t = +j[k].t || 0;
       if (!o || !u || u === S.fb.u) continue;
-      if (o.ty === 'inv' || o.ty === 'invno') { if (I.loaded && !S.mute.includes(u)) invTake(o, u, t); continue; }
+      if (o.ty === 'inv' || o.ty === 'invno') { if ((I.loaded || (o.ty === 'inv' && Date.now() + CLK.off - t < 60000)) && !S.mute.includes(u)) invTake(o, u, t); continue; }   // first read: invites under a minute old still show
       if (o.ty !== 'dm') continue;
       const d = S.dms[u] || (S.dms[u] = { n: '', last: 0, seen: 0 });
       d.n = String(o.n || d.n || 'שחקן').slice(0, 16); d.last = Math.max(d.last, t);
@@ -1176,10 +1209,12 @@ function chatRender(stick) {
   $('chatNote').textContent = writing && !S.name ? 'כדי לכתוב צריך שם - בוחרים אותו בכניסה הראשונה' : '';
   $('chatOnN').textContent = PRES.people ? ' (' + PRES.people.length + ')' : '';
   if (v === 'on') {
+    const gc = groupCode();
     const ppl = (PRES.people || []).slice().sort((a, b) => (b.u === S.fb.u) - (a.u === S.fb.u) || a.n.localeCompare(b.n, 'he'));
     L.innerHTML = ppl.length ? ppl.map((x) => `<div class="cpl"><i></i><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}<small>${esc(GAME_NAME[x.g] || '')}</small></span>` +
-      (x.u !== S.fb.u && x.named ? `<button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לדו-קרב">⚔️</button><button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️</button>` : '') + '</div>').join('') +
-      '<p class="note">⚔️ = הזמנה לדו-קרב · ✉️ = הודעה פרטית. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>' : '<p class="note">טוענים...</p>';
+      (x.u !== S.fb.u && x.named ? (gc ? (INV.gsent.has(x.u + gc) ? '<button class="small" disabled>✔ הוזמן/ה</button>' : `<button class="small" data-ginv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לחדר הקבוצתי">📨 להזמין</button>`)
+        : `<button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לדו-קרב">⚔️</button>`) + `<button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️</button>` : '') + '</div>').join('') +
+      (gc ? '<p class="note">📨 = הזמנה לחדר הקבוצתי שלך (' + gc + ') - מופיעה אצלם במשחק · ✉️ = הודעה פרטית</p>' : '<p class="note">⚔️ = הזמנה לדו-קרב · ✉️ = הודעה פרטית. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>') : '<p class="note">טוענים...</p>';
     return chatUnread();
   }
   if (v === 'dms') {
@@ -1275,8 +1310,9 @@ $('chatGo').onclick = chatSend;
 $('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('chatL').addEventListener('click', (e) => {
   const m = e.target.closest('[data-mute]'), h = e.target.closest('[data-hide]'), dm = e.target.closest('[data-dm]'), op = e.target.closest('[data-open]'), bk = e.target.closest('[data-back]');
-  const iv = e.target.closest('[data-inv]');
+  const iv = e.target.closest('[data-inv]'), gi = e.target.closest('[data-ginv]');
   if (iv) return vsInvite(iv.dataset.inv, iv.dataset.n);
+  if (gi) return groupInvite(gi.dataset.ginv, gi.dataset.n, gi);
   if (dm) return chatDm(dm.dataset.dm, dm.dataset.n);
   if (op) return chatShow('dm:' + op.dataset.open);
   if (bk) return chatShow('dms');
@@ -1293,7 +1329,20 @@ setInterval(async () => {   // unread counts on the button while the games page 
 // The inviter opens a 1-on-1 room and posts { ty: 'inv', n, code, q: quick rounds, h: Haredi mode } to the friend's inbox
 // /t/shin-<id>; the friend's site (any screen) shows a banner. "Not now" (or already in a duel) answers { ty: 'invno', code, busy }.
 // An invite counts for 2 minutes. Every phone with the site on screen checks its inbox every 15 s (only what is new).
-const INV = { out: null, in: null, hideT: 0 };
+const INV = { out: null, in: null, hideT: 0, gsent: new Set() };
+// A group room: any player in its lobby can invite online friends: { ty: 'inv', g: 1, code, ... } to their inbox.
+const groupCode = () => (V && V.kind === 'online' && !V.over && V.st && V.st.host && V.st.host.mode === 'group' && !V.st.start ? V.code : '');
+async function groupInvite(u, n, btn) {
+  const code = groupCode();
+  if (!code) return toast('החדר הקבוצתי כבר לא פתוח');
+  if (!S.name) return toast('קודם בוחרים שם');
+  btn.disabled = true;
+  const ok = await post('shin-' + u, { ty: 'inv', g: 1, n: S.name, code, q: V.quick ? 1 : 0, h: isH() ? 1 : 0 });
+  if (ok) INV.gsent.add(u + code);
+  toast(ok ? '📨 ההזמנה נשלחה ל' + nm16(n) : 'ההזמנה לא נשלחה - בדקו את האינטרנט');
+  chatRender(false);
+}
+$('vwInvOn').onclick = () => { if (!S.name) return toast('קודם בוחרים שם'); chatOpen('on'); };
 async function vsInvite(u, n) {
   if (!S.name) return toast('קודם בוחרים שם');
   chatClose();
@@ -1311,15 +1360,15 @@ function invTake(o, u, t) {
   if (Date.now() - t > 120000 || !/^[A-Z0-9]{5}$/.test(String(o.code))) return;
   const n = String(o.n || 'שחקן').slice(0, 16);
   if (o.ty === 'invno') {
-    if (INV.out && INV.out.code === o.code && V && V.code === o.code && !(V.st && V.st.start)) {
-      $('vwText').textContent = n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו') + '. אפשר לחכות, או לשלוח את הקוד למישהו אחר.';
+    if (V && V.code === o.code && !(V.st && V.st.start)) {
+      if (INV.out && INV.out.code === o.code) $('vwText').textContent = n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו') + '. אפשר לחכות, או לשלוח את הקוד למישהו אחר.';
       toast('😕 ' + n + (o.busy ? ' באמצע משחק' : ' לא יכול/ה עכשיו'));
     }
     return;
   }
   if (V && !V.over && V.kind !== 'bot' && V.st && V.st.start) { post('shin-' + u, { ty: 'invno', code: o.code, n: S.name || '', busy: 1 }); return; }   // in a duel now
-  INV.in = { u, n, code: o.code, h: !!o.h, q: !!o.q };
-  $('invT').innerHTML = '⚔️ ' + esc(n) + ' מזמין/ה אותך לדו-קרב!<small>' + (o.q ? '⚡ סבבים מהירים · ' : '') + (o.h ? '🕍 מוד חרדים · ' : '') + 'עכשיו, אחד על אחד</small>';
+  INV.in = { u, n, code: o.code, h: !!o.h, q: !!o.q, g: !!o.g };
+  $('invT').innerHTML = (o.g ? '👥 ' + esc(n) + ' מזמין/ה אותך לחדר קבוצתי!' : '⚔️ ' + esc(n) + ' מזמין/ה אותך לדו-קרב!') + '<small>' + (o.q ? '⚡ סבבים מהירים · ' : '') + (o.h ? '🕍 מוד חרדים · ' : '') + (o.g ? 'עד 8 שחקנים, מתחילים כשכולם בפנים' : 'עכשיו, אחד על אחד') + '</small>';
   $('invBar').hidden = false;
   try { if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } catch (e) { /* no vibration */ }
   clearTimeout(INV.hideT);
@@ -1351,7 +1400,7 @@ function presSet(id) {
   PRES.g = id === 'ext' ? extOn || 'hub' : id === 'wordle' || id === 'wboard' ? 'wordle' : QUIZ_SCREENS.has(id) ? 'quiz' : 'hub';
   presBeat(false);
   if (id === 'hub') { presRead(); if (!chatRoom(chatTopic()).keys.length) roomLoad(chatRoom(chatTopic())).then(() => inboxLoad()).then(chatUnread); }
-  $('chatBtn').hidden = id !== 'hub'; if (id !== 'hub' && !$('chatP').hidden) chatClose();
+  $('chatBtn').hidden = id !== 'hub'; if (id !== 'hub' && !$('chatP').hidden && !(id === 'vsWait' && groupCode())) chatClose();   // inviting to a group room: stays open
 }
 function presBeat(force) {
   if (document.visibilityState !== 'visible' || !PRES.g || PRES.blocked || DBOFF) return;
@@ -1709,6 +1758,7 @@ function vsTick() {
       V.starting = true;
       const st0 = { ty: 'start', at: vsNow() + 3000, g: j.u, gname: nm16(j.name) };
       if (j.pv >= 2) st0.ids = freshPick(PER_GAME, seenFromDuel(j.seen), Math.min(APP_V, avOf(j)));   // new to both players (older guests use host.ids)
+      if (st0.ids) st0.qa = admqPack(st0.ids);
       vsSend(st0);
     }
     return;
@@ -1724,6 +1774,7 @@ function vsTick() {
   if (!V.players.includes(V.me)) { if (V.onFull) { const f = V.onFull; V.onFull = null; f(); } else if (!V.over) { V.over = true; vsMsg('המשחק בחדר הזה כבר התחיל'); } return; }
   if (V.onStart) { const f = V.onStart; V.onStart = null; f(); }
   if (V.lobbyT) { clearInterval(V.lobbyT); V.lobbyT = 0; if (V.lobbyTopic) post(V.lobbyTopic, { ty: 'gone', code: V.code }); }
+  if (start.qa && !V.qaDone) { V.qaDone = true; admqNeed(start.qa); }
   V.ids = (Array.isArray(start.ids) && start.ids.length ? start.ids : Array.isArray(host.ids) ? host.ids : []).slice(0, PER_GAME);
   V.opps = V.players.filter((u) => u !== V.me);
   if (V.over) return vsEnd();
@@ -1740,6 +1791,7 @@ function vsTick() {
   if (V.opps.every((u) => gone[u] >= 2)) return vsEnd(true);   // everyone else left
   if (i >= n && now >= at) return vsEnd();
   if (now < at) return i > 0 ? vsShowRev(i - 1, at) : vsShowCount(at);
+  if (!QS[V.ids[i]]) { if (!admqBusy) admqLoad(); return; }   // an admin question this phone has not read yet
   vsShowQ(i, at);
   const dl = at + vsSec() * 1000;
   if (!(ans[i] && ans[i][V.me]) && now > dl + 300 && !V.answered[i]) vsAnswer(i, null, true);
@@ -1797,6 +1849,7 @@ function vsLobby(st) {   // a group room before the start: who is in, the host's
   $('vwPlayers').innerHTML = `<div class="it"><span class="t"><b>בחדר: ${lobby.length}/${VS.MAX}</b></span></div>` +
     lobby.map((m, k) => `<div class="it"><span class="t">${k ? '🎮' : '👑'} ${esc(nm16(m.name))}${m.u === V.me ? ' (אתם)' : ''}${k && avOf(m) < APP_V ? ' <small style="display:inline;color:var(--gold)">· גרסה ישנה - כדאי לרענן</small>' : ''}</span></div>`).join('');
   $('vwStart').hidden = !host;
+  $('vwInvOn').hidden = lobby.length >= VS.MAX;
   $('vwStart').disabled = lobby.length < 2;
   $('vwStart').textContent = lobby.length < 2 ? 'ממתינים לשחקן נוסף...' : '▶ התחלת המשחק (' + lobby.length + ' שחקנים)';
 }
@@ -1808,7 +1861,8 @@ $('vwStart').onclick = () => {
   for (const m of V.st.joins.slice(0, VS.MAX - 1)) for (const [id, t] of Object.entries(seenFromDuel(m.seen))) seen[id] = Math.max(seen[id] || 0, t);
   V.starting = true; $('vwStart').disabled = true;
   const maxV = Math.min(APP_V, ...V.st.joins.slice(0, VS.MAX - 1).map(avOf));
-  vsSend({ ty: 'start', at: vsNow() + 3500, ids: freshPick(PER_GAME, seen, maxV), players: lobby.map((m) => ({ u: m.u, n: nm16(m.name) })) });
+  const ids = freshPick(PER_GAME, seen, maxV);
+  vsSend({ ty: 'start', at: vsNow() + 3500, ids, qa: admqPack(ids), players: lobby.map((m) => ({ u: m.u, n: nm16(m.name) })) });
 };
 function vsShowCount(at) {
   if (V.view !== 'c') {
@@ -2027,7 +2081,7 @@ function showWait(title, text, code) {
   $('vwTitle').textContent = title; $('vwText').textContent = text;
   $('vwCode').hidden = !code; $('vwCode').textContent = code || '';
   $('vwShare').hidden = !code; $('vwHint').textContent = code ? 'פותחים את הקישור, או מקלידים את הקוד בדו-קרב ← "קוד מחבר"' : '';
-  $('vwBot').hidden = true; $('vwOther').hidden = true; $('vwPlayers').hidden = true; $('vwStart').hidden = true;
+  $('vwBot').hidden = true; $('vwOther').hidden = true; $('vwInvOn').hidden = true; $('vwPlayers').hidden = true; $('vwStart').hidden = true;
   show('vsWait');
 }
 const vsLink = (code) => location.origin + location.pathname + (isH() ? '#vsh=' : '#vs=') + code;
@@ -2531,7 +2585,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 39;
+const APP_V = 40;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -2658,8 +2712,8 @@ $('bSave').onclick = () => {
 
 // ---------- admins and ads ----------
 // Admin names and password hashes (SHA-256 of "shalishoot|<name in lower case>|<password>"). The site has no server,
-// so this is a light lock, not real security. Ads are shown ONLY to a logged-in admin whose switch is on (on by
-// default); the switch is kept on that admin's phone. Other players never see ads.
+// so this is a light lock, not real security. Every player sees an ad after each game; a logged-in admin can turn
+// them off for their own phone (the switch, on by default).
 const ADMINS = {
   'tom vinograd': '394873fd7e3c10e781a8ef0e648ab14b78aa275851b9c8b1654e55bf5374991a',
   'or bareli': '4dc2c180bf362d05bd928bf4cead565a203aa6d017840bf6073bdb87166c90cd',
@@ -2674,7 +2728,7 @@ async function sha256(t) {
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 function showAd(force) {
-  if (!force && !(isAdmin() && adsOn)) return;
+  if (!force && isAdmin() && !adsOn) return;
   adN = (adN + 1) % ADS.length;
   $('adImg').src = ADS[adN];
   $('adX').disabled = true;
@@ -2694,7 +2748,7 @@ function renderAdmin() {
       $('adDb').innerHTML = m ? `מצב: <b>${lvName[DBLV]}</b><br>הורדות החודש (הערכה לפי זמן המשחק): <b>${m.dl}%</b> מ-8 GB · מחוברים עכשיו: <b>${m.cn}</b><br>` +
         `<small>עודכן ${new Date(m.at).toLocaleString('he-IL')} · חיסכון מ-70%, סגירה מ-88% · המספרים המדויקים: מסוף Firebase ← Realtime Database ← Usage</small>` : 'השומר עוד לא דיווח (צריך את מפתח החשבון של Google - ראו tools/db_guard.py)';
     });
-    $('adAdsNote').textContent = adsOn ? 'מופעל: אחרי כל משחק תוצג לך אחת מ-' + ADS.length + ' הפרסומות (רק אצלך - שחקנים אחרים לא רואים)' : 'כבוי: לא יוצגו לך פרסומות';
+    $('adAdsNote').textContent = adsOn ? 'מופעל: אחרי כל משחק תוצג לך אחת מ-' + ADS.length + ' הפרסומות. כל השחקנים רואים פרסומת אחרי כל משחק.' : 'כבוי אצלך בלבד: לא יוצגו לך פרסומות. שאר השחקנים רואים פרסומת אחרי כל משחק.';
   }
 }
 $('adGo').onclick = async () => {
@@ -2702,6 +2756,7 @@ $('adGo').onclick = async () => {
   const ok = ADMINS[user.toLowerCase()] && (await sha256('shalishoot|' + user.toLowerCase() + '|' + pass)) === ADMINS[user.toLowerCase()];
   if (!ok) { $('adFb').textContent = 'שם משתמש או סיסמה שגויים'; return; }
   S.admin = user.split(' ').map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' '); save();
+  admqUnlock(user, pass);
   $('adPass').value = ''; $('adFb').textContent = '';
   renderAdmin();
 };
@@ -2712,7 +2767,195 @@ $('adAds').onchange = () => {
   renderAdmin();
 };
 $('adPreview').onclick = () => showAd(true);
-$('adOut').onclick = () => { S.admin = null; save(); renderAdmin(); };
+$('adOut').onclick = () => { S.admin = null; save(); ADMQ.key = null; try { localStorage.removeItem('shalishoot-qkey'); } catch (e) { /* none */ } renderAdmin(); };
+
+// ---------- admins edit the questions (live, no Claude in the loop) ----------
+// Every change goes to /t/shqadm as signed parts (the database takes ~4000 characters a message): m = { tx, sig: ECDSA
+// P-256 signature of tx }, tx = { op: 'part', id, at, i, n, d: piece i of n of the change's JSON text }.
+// A change = { op: 'set' | 'del' | 'undel', id, q, a, h: 'r' | 'h' | 'b' (regular / Haredi only / both), by, at }.
+// Only changes signed with the admins' key count. The page holds the private key encrypted with each admin's password
+// (ADMQ_WRAP, made by tools/admin_keys.py - the key itself is kept outside the repo), so signing needs an admin password.
+// 'set' adds a question or replaces one (a built-in one too: same id, so its players' answers stay with it); 'del' takes
+// it out of every game (the daily one too); 'undel' brings it back. Phones read the changes when the site opens and every
+// 20 minutes (only what is new; the rest is kept on the phone). A duel's start message lists its admin questions
+// (qa: { id: at }); a phone that lacks one, or has an older edit, reads the changes before that question.
+const ADMQ_V = 40;   // the first version that knows admin questions (older phones never get them in duels)
+const ADMQ_KEY = {"kty": "EC", "crv": "P-256", "x": "HHvp-MvKilRz0mnkoNtiWWf2WTI1UaYG1Ar4NAaaSZc", "y": "vKs54VxO5F76Bi_JRtqeoY83n4p6jf1XL0h_kiNEoVk"};
+const ADMQ_WRAP = {"tom vinograd": {"s": "PfU8sVDJvZnO6cyEgOKDzg==", "iv": "xhmYxl/xt57xM9My", "n": 150000, "c": "XnDD0Q78P4kXdKijpp9goYAyO6frgoDj/qh08oQQ7CXZnh7QLOgTiHPepZL0DOnCMkVvgUs4crOaH3nnRN7lvwOpvKjOb6U/yUq1t57dCPzfi7mYpKshknVuZgHh0IoTZTh/wiqGM3ww/fGlDxdO8mFEq1HO9Kd1Y3c8MZCYc4el05P3QrK/xGom/YLfWvoidfX/8UjwKUjZY+Ff43/IzJy11wcfb0zvbeH8qu3j7LycnjbuhdmI2/Pkd+0uYWcsQSDJo7kaDiwS"}, "or bareli": {"s": "/4TOIm3ySlk1Pdq0ILCApQ==", "iv": "5Ivh5y+8eoj6nCuE", "n": 150000, "c": "igfHC/ZB16myJs5TLhDmV+/UpL18cXJ0CCC8uSIYw3rTCtJtb/fQoK+O/kxaflwgILLLY9dCVs7UOFbAlPb0HX8eOdm+ceDE67v02yN5JUcT5fxIDBCg8EClqopgggZ6/lWq+JUxRTmr7DAuyimmjgc0F4WpU/7sLg2mEMtenJzBPf523SpZ3yDJkdr9WF20WO5lxfv6qW/un/vYnlHhzawNFrBDldshB49ljZjnDgVj8CcDb2l2Na2zVIIscmmEiEcV8EIIUrW9"}, "izi": {"s": "PglhIexc8XRhCzcq1lHwvQ==", "iv": "+s+rO7CthVAfb9+q", "n": 150000, "c": "vwH7y9RYqq+0nNHBdjvNd5qRb0SsZFUKbAqc0Kzks0RZMJf7Vo5fjXryDAF+mzLg/bRW4S9QjYhxCT6w5RsB3DREHmqXwF/Lc1akg0s53I0zf7VwFKh2BF/aqXRFf9v3bgJ8GH7VaSnUtp13TyFUf3YuNXaA/336FjF8HaobY5iEvt+HdfFbxTze2FzlJFmm7V5Py3e9tb4dMsSbq0MezDOmZgacgUpuVloJX0qGw82evcjMmu7uu6snNQdeNo60DbEjuQBxR5a+"}};
+const ADMQ = { st: {}, key: null, vkey: null };
+const b64bytes = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
+async function admqVerifyKey() { return ADMQ.vkey || (ADMQ.vkey = await crypto.subtle.importKey('jwk', ADMQ_KEY, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])); }
+const ADMQ_ID = /^[a-z0-9][a-z0-9-]{1,40}$/;
+async function admqRead(msgs) {   // the signed changes, oldest first -> ADMQ.st { id: { c: last 'set', del } }
+  const key = await admqVerifyKey(), st = {}, parts = {};
+  for (const k of Object.keys(msgs).sort()) {
+    try {
+      const m = JSON.parse(msgs[k].m);
+      if (!m || typeof m.tx !== 'string' || typeof m.sig !== 'string') continue;
+      if (!(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64bytes(m.sig), new TextEncoder().encode(m.tx)))) continue;
+      let c = JSON.parse(m.tx);
+      if (c && c.op === 'part') {   // put the parts together; the change counts when its last part arrives
+        if (!(c.n >= 1 && c.n <= 30 && c.i >= 0 && c.i < c.n && typeof c.d === 'string')) continue;
+        const g = parts[c.id + '|' + c.at] || (parts[c.id + '|' + c.at] = { n: c.n, d: [], done: false });
+        g.d[c.i] = c.d;
+        if (g.done || g.d.filter((x) => typeof x === 'string').length < g.n) continue;
+        g.done = true;
+        const id = c.id; c = JSON.parse(g.d.join(''));
+        if (!c || c.id !== id) continue;
+      }
+      if (!c || !ADMQ_ID.test(String(c.id))) continue;
+      const x = st[c.id] || (st[c.id] = { c: null, del: false });
+      if (c.op === 'set' && typeof c.q === 'string' && typeof c.a === 'string' && c.a.includes(':')) { x.c = c; x.del = false; }
+      else if (c.op === 'del') x.del = true;
+      else if (c.op === 'undel') x.del = false;
+    } catch (e) { /* skip a broken one */ }
+  }
+  ADMQ.st = st;
+  admqApply();
+}
+function admqMake(id, c) {   // a question object from an admin change, indexed like the built-in ones
+  const q = { id, q: c.q.slice(0, 80), a: c.a, haredi: c.h === 'h', adm: 1, admAt: c.at || 0, by: c.by || '' };
+  indexOne(q);
+  if (c.h === 'b') H_OK.add(id); else H_OK.delete(id);
+  return q;
+}
+function admqApply() {
+  for (const [id, x] of Object.entries(ADMQ.st)) {
+    if (x.c && !(QS[id] && QS[id].adm && QS[id].admAt === x.c.at)) admqMake(id, x.c);
+    if (QS[id]) QS[id].off = !!x.del;
+  }
+  POOL = Object.keys(QS);
+}
+window.qLate = () => { indexQuestions(); admqApply(); };   // a late question file must not undo an admin change
+async function admqLoad() {
+  let cache = null;
+  try { cache = JSON.parse(localStorage.getItem('shalishoot-qadm') || 'null'); } catch (e) { /* none */ }
+  const msgs = (cache && cache.msgs) || {};
+  let pk = (cache && cache.pk) || '';
+  try {
+    await fbTok();
+    const r = await fbCall('/t/shqadm.json' + (pk ? '?orderBy=%22%24key%22&startAt=%22' + encodeURIComponent(pk) + '%22' : ''));
+    if (r.ok) { const j = (await r.json()) || {}; for (const k of Object.keys(j)) { msgs[k] = j[k]; if (k > pk) pk = k; } }
+  } catch (e) { /* offline or closed: the kept ones */ }
+  try { localStorage.setItem('shalishoot-qadm', JSON.stringify({ pk, msgs })); } catch (e) { /* full / private */ }
+  await admqRead(msgs);
+}
+setInterval(() => { if (document.visibilityState === 'visible' && !DBOFF) admqLoad(); }, 20 * 60000);
+function admqPack(ids) {   // the admin questions of a duel and their edit times, for the start message
+  const out = {};
+  for (const id of ids || []) { const q = QS[id]; if (q && q.adm) out[id] = q.admAt || 0; }
+  return Object.keys(out).length ? out : undefined;
+}
+let admqBusy = null;
+function admqNeed(qa) {   // a duel's admin questions: read the changes if this phone lacks one or has an older edit
+  if (!qa || typeof qa !== 'object') return;
+  if (Object.entries(qa).some(([id, at]) => !QS[id] || (QS[id].admAt || 0) < +at)) admqBusy = admqBusy || admqLoad().finally(() => { admqBusy = null; });
+}
+async function admqUnlock(name, pass) {   // decrypt the signing key with the admin's password; kept on this phone
+  const w = ADMQ_WRAP[String(name).toLowerCase()];
+  if (!w) return false;
+  try {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64bytes(w.s), iterations: w.n, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const jwk = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64bytes(w.iv) }, k, b64bytes(w.c))));
+    ADMQ.key = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+    try { localStorage.setItem('shalishoot-qkey', JSON.stringify(jwk)); } catch (e) { /* this visit only */ }
+    return true;
+  } catch (e) { return false; }
+}
+(async () => {   // an admin who unlocked before
+  try { const j = JSON.parse(localStorage.getItem('shalishoot-qkey') || 'null'); if (j && isAdmin()) ADMQ.key = await crypto.subtle.importKey('jwk', j, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']); } catch (e) { /* lock again */ }
+})();
+async function admqSend(c) {
+  if (!ADMQ.key || !isAdmin()) return false;
+  c.by = S.admin; c.at = Date.now();
+  const full = JSON.stringify(c), sig88 = 'x'.repeat(88);
+  const cut = (size) => { const out = []; for (let i = 0; i < full.length; i += size) out.push(full.slice(i, i + size)); return out; };
+  const txOf = (d, i, n) => JSON.stringify({ op: 'part', id: c.id, at: c.at, i, n, d });
+  let size = 3000, parts = cut(size);
+  while (size > 200 && parts.some((d, i) => JSON.stringify({ tx: txOf(d, i, parts.length), sig: sig88 }).length > 3800)) parts = cut(size = Math.floor(size * 0.7));
+  if (parts.length > 30) return false;
+  for (let i = 0; i < parts.length; i++) {
+    const tx = txOf(parts[i], i, parts.length);
+    const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, ADMQ.key, new TextEncoder().encode(tx)));
+    if (!(await post('shqadm', { tx, sig: btoa(String.fromCharCode(...sig)) }))) return false;
+  }
+  await admqLoad();
+  return true;
+}
+// the editor
+const AQ = { id: null };
+const aqMode = (id) => (QS[id].haredi ? 'h' : H_OK.has(id) ? 'b' : 'r');
+const AQ_MODE = { r: 'מוד רגיל', h: 'רק חרדים', b: 'שני המודים' };
+function renderAq() {
+  const locked = !ADMQ.key;
+  $('aqLock').hidden = !locked; $('aqMain').hidden = locked || AQ.id !== null; $('aqEd').hidden = locked || AQ.id === null;
+  const all = Object.values(QS);
+  $('aqN').textContent = all.filter((q) => !q.off).length + ' שאלות';
+  if (locked || AQ.id !== null) return;
+  const f = norm($('aqFind').value || '');
+  const list = all.filter((q) => !f || norm(q.q).includes(f) || q.id.includes(f))
+    .sort((a, b) => (b.admAt || 0) - (a.admAt || 0) || a.q.localeCompare(b.q, 'he')).slice(0, 80);
+  $('aqList').innerHTML = list.map((q) => `<div class="it" style="${q.off ? 'opacity:.55' : ''}"><span class="t">${esc(q.q)}<small>${q.list.length} תשובות · ${AQ_MODE[aqMode(q.id)]}${q.adm ? ' · ✏️ ' + esc(q.by || 'מנהל') : ''}${q.off ? ' · 🗑️ נמחקה' : ''}</small></span>` +
+    (q.off ? `<button class="small" data-aqun="${esc(q.id)}">↩️ החזרה</button>` : `<button class="small" data-aqed="${esc(q.id)}">✏️</button>`) + '</div>').join('') ||
+    '<div class="it"><span class="t">לא נמצאו שאלות</span></div>';
+}
+function aqOpen(id) {
+  AQ.id = id || '';
+  const q = id && QS[id];
+  $('aqQ').value = q ? q.q : '';
+  $('aqH').value = q ? aqMode(id) : isH() ? 'h' : 'r';
+  $('aqA').value = q ? q.list.map((en) => en.names.join(' / ') + ' : ' + (+en.w.toFixed(2))).join('\n') : '';
+  $('aqDel').hidden = !q; $('aqFb').textContent = '';
+  renderAq(); scrollTo(0, 0);
+}
+function aqParse(text) {   // the answer lines -> the game's format "name|other|...:weight;..."
+  const out = [];
+  for (const line of String(text).split(/\r?\n/)) {
+    let l = line.replace(/;/g, ' ').trim();
+    if (!l) continue;
+    let w = 1;
+    const m = l.match(/[:：]\s*(\d+(?:\.\d+)?)\s*$/);
+    if (m) { w = Math.max(0.01, Math.min(1000, +m[1] || 1)); l = l.slice(0, m.index).trim(); }
+    const names = l.split(/[/|]/).map((x) => x.replace(/:/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (names.length) out.push(names.join('|') + ':' + w);
+  }
+  return out;
+}
+$('adQBtn').onclick = () => { AQ.id = null; show('adq'); renderAq(); };
+$('aqBack').onclick = () => { if (AQ.id !== null) { AQ.id = null; renderAq(); } else go('admin'); };
+$('aqFind').oninput = renderAq;
+$('aqNew').onclick = () => aqOpen('');
+$('aqCancel').onclick = () => { AQ.id = null; renderAq(); };
+$('aqUnlock').onclick = async () => {
+  $('aqLockFb').textContent = '...';
+  const ok = await admqUnlock(S.admin || '', $('aqPass').value);
+  $('aqPass').value = ''; $('aqLockFb').textContent = ok ? '' : 'הסיסמה לא נכונה';
+  renderAq();
+};
+$('aqList').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-aqed]'), un = e.target.closest('[data-aqun]');
+  if (ed) aqOpen(ed.dataset.aqed);
+  if (un) { un.disabled = true; const ok = await admqSend({ op: 'undel', id: un.dataset.aqun }); toast(ok ? '↩️ השאלה חזרה למשחק' : 'לא נשמר - בדקו את האינטרנט'); renderAq(); }
+});
+$('aqSave').onclick = async () => {
+  const q = $('aqQ').value.replace(/\s+/g, ' ').trim(), a = aqParse($('aqA').value), h = $('aqH').value;
+  if (q.length < 2) { $('aqFb').textContent = 'חסרה השאלה'; return; }
+  if (a.length < 3) { $('aqFb').textContent = 'צריך לפחות 3 תשובות נכונות'; return; }
+  const id = AQ.id || 'a-' + Array.from({ length: 6 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 32)]).join('');
+  $('aqSave').disabled = true; $('aqFb').textContent = 'שומרים...';
+  const ok = await admqSend({ op: 'set', id, q, a: a.join(';'), h });
+  $('aqSave').disabled = false;
+  if (!ok) { $('aqFb').textContent = 'לא נשמר - בדקו את האינטרנט'; return; }
+  toast(AQ.id ? '✔ השאלה עודכנה לכולם' : '✔ השאלה נוספה למשחק'); AQ.id = null; renderAq();
+};
+$('aqDel').onclick = async () => {
+  const id = AQ.id;
+  if (!id || !confirm('למחוק את השאלה "' + QS[id].q + '" מכל המשחקים? (אפשר להחזיר אותה אחר כך)')) return;
+  const ok = await admqSend({ op: 'del', id });
+  if (!ok) { $('aqFb').textContent = 'לא נמחק - בדקו את האינטרנט'; return; }
+  toast('🗑️ השאלה נמחקה'); AQ.id = null; renderAq();
+};
 
 // ---------- the DB guard (tools/db_guard.py, every hour on GitHub Actions) ----------
 // It reads the real usage from Google and posts a signed status to /t/shstatus: ok / save (70%+ of the monthly
@@ -2778,6 +3021,7 @@ $('fullTry').onclick = () => siteGate(startApp0);
 const startApp = () => siteGate(startApp0);
 const startApp0 = () => {
   renderHub(); show('hub');
+  admqLoad();
   if (/wordle/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('wordle'); }
   const xg = location.hash.match(/#(think|blocks|bricks)\b/);
   if (xg) { history.replaceState(null, '', location.pathname + location.search); openExt(xg[1]); }
