@@ -181,6 +181,7 @@ async function wbRender() {
   $('wbTitle').textContent = '🏆 טבלת ' + wName();
   $('wbList').innerHTML = '<div class="lbrow"><span class="t">טוענים...</span></div>';
   const tab = wbTab, d = todayNo();
+  await namesLoad();
   const msgs = await lbRead(tab === 'day' ? WTP('d' + d) : WTP('all'));
   if (tab !== wbTab) return;
   if (!msgs) { $('wbList').innerHTML = '<div class="lbrow"><span class="t">אין חיבור לאינטרנט</span></div>'; return; }
@@ -204,7 +205,7 @@ async function wbRender() {
   const meI = rows.findIndex((x) => x.u === S.fb.u);
   $('wbMe').textContent = meI >= 0 ? 'המקום שלך: ' + (meI + 1) + ' מתוך ' + rows.length : rows.length + ' שחקנים';
   const tm = (s) => (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ' ש׳' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'));
-  const row = (x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}` +
+  const row = (x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(boardName(x))}${x.u === S.fb.u ? ' (אתם)' : ''}` +
     (tab === 'day' ? ` <small style="color:var(--dim)">· ${tm(x.s)}</small>` : ` <small style="color:var(--dim)">· ${x.days} ימים</small>`) + '</span>' +
     `<span class="v">${tab === 'day' ? (x.g <= 6 ? x.g + '/6' : 'X/6') : x.v + ' נק׳'}</span></div>`;
   let html = rows.slice(0, 50).map(row).join('');

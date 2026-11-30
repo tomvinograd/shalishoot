@@ -207,6 +207,8 @@ body.haredi .daily { border-color: #5b8bd9; }
   color: #c9ffd9; font-weight: 800; font-size: 15px; animation: waitPulse 1.6s ease-in-out infinite; }
 @keyframes waitPulse { 50% { box-shadow: 0 0 14px rgba(109, 255, 157, .45); } }
 .gon.homewaitc { color: #8dffb0; }
+.myname { width: auto; display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 14px; }
+.myname.bad { border-color: var(--bad); color: #ffb4a8; }
 .gsec { display: flex; align-items: center; gap: 10px; margin: 20px 2px 6px; color: var(--gold); font-weight: 900; font-size: 15px; letter-spacing: 3px; }
 .gsec::before, .gsec::after { content: ''; flex: 1; height: 8px; border-radius: 2px; opacity: .55;
   background: repeating-linear-gradient(-45deg, var(--gold) 0 8px, #1b2010 8px 16px); }
@@ -263,6 +265,7 @@ body.haredi .daily { border-color: #5b8bd9; }
 <div class="dbclosed" id="dbClosed" hidden>🔒 <b>חלקי האונליין נחים עד ה-1 בחודש</b><br>כדי שהאתר יישאר חינמי: צ'אט, דו-קרבות, טבלאות ושיעורי הנדירות חוזרים ב-1 לחודש. שלישות לבד, וורדל ושאר המשחקים עובדים כרגיל.</div>
 <section id="hub" class="screen" style="padding-top:calc(18px + env(safe-area-inset-top))">
   <div class="siteon"><span class="gon zero" data-on="all" hidden><i></i><span></span></span></div>
+  <div style="text-align:center;margin:-2px 0 8px"><button class="small myname" id="myName"></button></div>
   <div class="card gcard" id="gQuiz"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M32 13l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L32 31.6l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z" fill="#e7d9a8"/><path d="M19 40l13 7 13-7M19 46.5l13 7 13-7" fill="none" stroke="#e7d9a8" stroke-width="3.6" stroke-linejoin="round"/></svg></div><div class="gt"><span class="tag">טריוויה</span><b>שלישות</b><span class="gon homewaitc" id="gQuizWait" hidden><i></i><span></span></span><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span><span class="gon zero" data-on="quiz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gWordle"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><g fill="none" stroke="#e7d9a8" stroke-width="2.4"><rect x="15" y="17" width="10" height="10" rx="1.5"/><rect x="27" y="17" width="10" height="10" rx="1.5" fill="#6b8f3c"/><rect x="39" y="17" width="10" height="10" rx="1.5"/><rect x="15" y="29" width="10" height="10" rx="1.5" fill="#b08a2a"/><rect x="27" y="29" width="10" height="10" rx="1.5"/><rect x="39" y="29" width="10" height="10" rx="1.5" fill="#6b8f3c"/><rect x="15" y="41" width="10" height="7" rx="1.5"/><rect x="27" y="41" width="10" height="7" rx="1.5"/><rect x="39" y="41" width="10" height="7" rx="1.5"/></g></svg></div><div class="gt"><span class="tag">צופן</span><b id="gWordleT">וורדל צבאי</b><span class="sub" id="gWordleSub"></span><span class="gon zero" data-on="wordle" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gMtv"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M12 40h40" stroke="#e7d9a8" stroke-width="2.4" stroke-linecap="round"/><path d="M16 36v8M24 37.5v5M32 36v8M40 37.5v5M48 36v8" stroke="#e7d9a8" stroke-width="1.8" stroke-linecap="round"/><path d="M22 31h-3v18h3M42 31h3v18h-3" fill="none" stroke="#6b8f3c" stroke-width="3" stroke-linejoin="round"/><rect x="22" y="38" width="20" height="4" fill="#6b8f3c" opacity=".55"/><path d="M34 16c-4 0-6.5 3-6.5 6.3 0 4.4 6.5 10.7 6.5 10.7s6.5-6.3 6.5-10.7C40.5 19 38 16 34 16z" fill="#c0392b" stroke="#e7d9a8" stroke-width="1.4"/><circle cx="34" cy="22.3" r="2.2" fill="#e7d9a8"/></svg></div><div class="gt"><span class="tag">הערכות</span><b>מטווח</b><span class="sub" id="gMtvSub">כמה שניות יש ביממה? כוונו טווח - צר ופגע = הרבה נקודות. משימה יומית ודו-קרב</span><span class="gon zero" data-on="range" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
@@ -358,7 +361,7 @@ body.haredi .daily { border-color: #5b8bd9; }
   <h1>שלישות</h1>
   <p class="tag">משחקים צבאיים קטנים: טריוויה של תשובות נדירות, וורדל צבאי ועוד.</p>
   <div class="card">
-    <h2 style="margin-top:4px">👋 ברוכים הבאים! איך קוראים לכם?</h2>
+    <h2 style="margin-top:4px" id="wTitle">👋 ברוכים הבאים! איך קוראים לכם?</h2>
     <p class="sub">השם יופיע בטבלאות של כל המשחקים ובדו-קרבות</p>
     <input class="ans" id="wName" maxlength="16" dir="auto" placeholder="השם שלכם" autocomplete="nickname">
     <p class="fb" id="wFb"></p>
@@ -398,6 +401,10 @@ body.haredi .daily { border-color: #5b8bd9; }
       <p class="fb" id="adUpFb"></p>
       <div class="adthumbs" id="adList"></div>
     </div>
+    <div class="card" style="text-align:right"><b>🛡️ מילים ושמות אסורים</b><p class="sub">שם שיש בו מילה אסורה יוצג כ"שחקן" ואי אפשר לבחור בו; הודעת צ'אט עם מילה אסורה מוסתרת אצל כולם. (הודעה אחת אפשר גם להסתיר עם 🗑️ בצ'אט.)</p>
+      <input class="ans" id="modIn" dir="auto" maxlength="40" placeholder="מילה או שם לחסימה">
+      <button class="big" id="modAdd" style="margin-top:8px">🚫 חסימה אצל כולם</button>
+      <p class="fb" id="modFb"></p><div class="list" id="modList"></div></div>
     <div class="card" style="text-align:right"><b>📝 השאלות</b><p class="sub">הוספה, עריכה ומחיקה של שאלות - עולה לכל השחקנים מיד, בלי אישור של Claude</p><button class="big" id="adQBtn">עריכת שאלות</button></div>
     <div class="card" style="text-align:right"><b>🎯 שאלות מטווח</b><p class="sub">שאלות שהתשובה עליהן מספר - הוספה, עריכה ומחיקה, עולה לכולם מיד</p><button class="big" id="adMtBtn">עריכת שאלות מטווח</button></div>
     <button id="adPreview">👀 הצגת פרסומת לדוגמה</button>
@@ -1132,6 +1139,9 @@ function modeSwitch(on) {
 $('hMode').onchange = () => modeSwitch($('hMode').checked);
 function renderHub() {
   applyMode();
+  const bad = !!S.name && banned(S.name);
+  $('myName').className = 'small myname' + (bad ? ' bad' : '');
+  $('myName').textContent = !S.name ? '👤 בחירת שם ✏️' : bad ? '⚠️ השם שלך נחסם - לחצו להחלפה' : '👤 ' + S.name + ' ✏️';
   const d = todayNo(), w = S.wd && S.wd[isH() ? 'h' : 'r'] && S.wd[isH() ? 'h' : 'r'].days && S.wd[isH() ? 'h' : 'r'].days[d];
   $('gWordleT').textContent = isH() ? 'וורדל חרדי' : 'וורדל צבאי';
   $('gWordleSub').textContent = (isH() ? 'מילה מעולם התורה והקהילה' : 'מילה צבאית') + ' של 5 אותיות ב-6 ניסיונות' +
@@ -1212,7 +1222,7 @@ async function inboxLoad() {   // who wrote to me personally
 function roomList(R) {
   const hidden = new Set(), out = [];
   for (const k of R.keys) { const o = R.msgs.get(k); if (o.ty === 'hide' && ADMIN_NAMES.has(String(o.n || '').toLowerCase())) hidden.add(o.k2); }
-  for (const k of R.keys) { const o = R.msgs.get(k); if (o.ty === 'msg' && typeof o.x === 'string' && o.x.trim() && !hidden.has(k) && !S.mute.includes(o.u)) out.push(o); }
+  for (const k of R.keys) { const o = R.msgs.get(k); if (o.ty === 'msg' && typeof o.x === 'string' && o.x.trim() && !hidden.has(k) && !S.mute.includes(o.u) && !banned(o.x)) out.push(o); }   // banned words: hidden for everyone
   return out.slice(-80);
 }
 const dmUnread = () => Object.entries(S.dms).filter(([u, d]) => d.last > (d.seen || 0) && !S.mute.includes(u)).length;
@@ -1245,7 +1255,7 @@ function chatRender(stick) {
   }
   if (v === 'dms') {
     const list = Object.entries(S.dms).filter(([u]) => !S.mute.includes(u)).sort((a, b) => b[1].last - a[1].last);
-    L.innerHTML = list.length ? list.map(([u, d]) => `<div class="cpl" data-open="${esc(u)}"><span class="t">${esc(d.n || 'שחקן')}<small>${d.last ? tm(d.last) : ''}</small></span>` +
+    L.innerHTML = list.length ? list.map(([u, d]) => `<div class="cpl" data-open="${esc(u)}"><span class="t">${esc(nm16(d.n) || 'שחקן')}<small>${d.last ? tm(d.last) : ''}</small></span>` +
       (d.last > (d.seen || 0) ? '<b class="cnew">חדש</b>' : '') + '<span class="go">◀</span></div>').join('')
       : '<p class="note">אין עדיין שיחות פרטיות. פותחים שיחה מהרשימה "🟢 מחוברים", או ב-✉️ ליד הודעה בצ\'אט הכללי.</p>';
     return chatUnread();
@@ -1253,8 +1263,8 @@ function chatRender(stick) {
   const dmU = v.startsWith('dm:') ? v.slice(3) : '', R = chatRoom(dmU ? dmTopic(dmU) : chatTopic()), admin = isAdmin() && !dmU;
   const list = roomList(R);
   L.innerHTML = (dmU ? `<div class="cdmh"><button class="small" data-back="1">→ שיחות</button><b>✉️ ${esc((S.dms[dmU] || {}).n || 'שחקן')}</b></div>` : '') +
-    (list.map((o) => `<div class="cm ${o.u === S.fb.u ? 'me' : ''}"><div class="cn">${esc(String(o.n || 'שחקן').slice(0, 16))}<small>${tm(o.t)}</small>` +
-      (o.u !== S.fb.u && !dmU ? `<button data-dm="${esc(o.u)}" data-n="${esc(String(o.n || 'שחקן').slice(0, 16))}" title="הודעה פרטית">✉️</button>` : '') +
+    (list.map((o) => `<div class="cm ${o.u === S.fb.u ? 'me' : ''}"><div class="cn">${esc(nm16(o.n) || 'שחקן')}<small>${tm(o.t)}</small>` +
+      (o.u !== S.fb.u && !dmU ? `<button data-dm="${esc(o.u)}" data-n="${esc(nm16(o.n) || 'שחקן')}" title="הודעה פרטית">✉️</button>` : '') +
       (o.u !== S.fb.u ? `<button data-mute="${esc(o.u)}" title="השתקה">🔇</button>` : '') + (admin ? `<button data-hide="${esc(o.k)}" title="הסתרה לכולם">🗑️</button>` : '') +
       `</div>${esc(o.x.slice(0, 200))}</div>`).join('') || `<p class="note">${dmU ? 'כתבו את ההודעה הראשונה 👋' : 'עוד אין הודעות - כתבו ראשונים! 👋'}</p>`);
   if (atEnd) L.scrollTop = L.scrollHeight;
@@ -1318,6 +1328,8 @@ async function chatSend() {
   const x = $('chatIn').value.replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!x) return;
   if (!S.name) return toast('קודם בוחרים שם');
+  if (banned(x)) return toast('🚫 ההודעה מכילה מילה אסורה - היא לא תישלח');
+  if (banned(S.name)) return toast('🚫 השם שלך נחסם - החליפו אותו בדף המשחקים (👤)');
   if (Date.now() - CHAT.lastSend < 3000) return toast('רגע, לאט לאט 🙂');
   const topic = chatCurTopic(), dmU = CHAT.view.startsWith('dm:') ? CHAT.view.slice(3) : '';
   if (!topic) return;
@@ -1385,7 +1397,7 @@ async function vsInvite(u, n) {
 }
 function invTake(o, u, t) {
   if (Date.now() - t > 120000 || !/^[A-Z0-9]{5}$/.test(String(o.code))) return;
-  const n = String(o.n || 'שחקן').slice(0, 16);
+  const n = nm16(o.n) || 'שחקן';
   if (o.ty === 'invno') {
     if (V && V.code === o.code && !(V.st && V.st.start)) {
       if (INV.out && INV.out.code === o.code) $('vwText').textContent = n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו') + '. אפשר לחכות, או לשלוח את הקוד למישהו אחר.';
@@ -1457,7 +1469,8 @@ async function presRead() {
   for (const [u, x] of Object.entries(last)) {
     if (x.g === 'off' || (maxT - x.t >= 140000 && u !== S.fb.u)) continue;
     n.all++; n[x.g] = (n[x.g] || 0) + 1;
-    if (!S.mute.includes(u)) people.push({ u, g: x.g, n: x.n || 'שחקן ללא שם', named: !!x.n, w: x.w || '' });
+    const nn = x.n && !banned(x.n) ? x.n : '';
+    if (!S.mute.includes(u)) people.push({ u, g: x.g, n: nn || 'שחקן ללא שם', named: !!nn, w: x.w || '' });
   }
   PRES.people = people;
   PRES.others = people.filter((x) => x.u !== S.fb.u).length;
@@ -1773,7 +1786,7 @@ function clockFrom(k, t0, t1) {
   CLK.off = ts - (t0 + t1) / 2; CLK.rtt = rtt;
   if (V && V.kind !== 'bot') { V.off = CLK.off; V.rtt = rtt; V.offSet = true; }
 }
-const nm16 = (x) => String(x || '').slice(0, 16);
+const nm16 = (x) => { const t = String(x || '').slice(0, 16); return banned(t) ? 'שחקן' : t; };   // another player's name as shown (a banned one = שחקן)
 function vsState() {
   const L = V.keys.map((k) => V.msgs.get(k));
   const host = L.find((m) => m.ty === 'host');
@@ -2275,7 +2288,7 @@ function renderVsHome() {
   vsWaitCount();
 }
 $('vhFast').onchange = () => { S.vsFast = $('vhFast').checked; save(); renderVsHome(); toast(S.vsFast ? '⚡ סבבים מהירים' : 'דו-קרב רגיל'); };
-$('vhName').oninput = () => { S.name = $('vhName').value.trim().slice(0, 16); save(); };
+$('vhName').onchange = () => { const err = setName($('vhName').value); if (err) { toast(err); $('vhName').value = S.name || ''; } };
 $('vhQuick').onclick = () => { $('vhMsg').textContent = ''; vsQuick(); };
 let vhBusy = false;
 async function vsCreate(group) {
@@ -2633,7 +2646,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 44;
+const APP_V = 45;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -2661,13 +2674,14 @@ addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate()
 
 // ---------- name on the first visit ----------
 function askName(then) {
+  $('wTitle').textContent = '👋 ברוכים הבאים! איך קוראים לכם?'; $('wGo').textContent = '✔ יאללה, מתחילים'; $('wFb').textContent = '';
   $('wName').value = S.name || '';
   show('welcome');
   setTimeout(() => $('wName').focus(), 150);
   $('wGo').onclick = () => {
-    const n = $('wName').value.trim().replace(/\s+/g, ' ').slice(0, 16);
-    if (n.length < 2) { $('wFb').textContent = 'כתבו שם (לפחות 2 אותיות)'; return; }
-    S.name = n; save(); lbBackfill();
+    const err = setName($('wName').value);
+    if (err) { $('wFb').textContent = err; return; }
+    lbBackfill();
     then();
   };
 }
@@ -2704,6 +2718,7 @@ async function lbReadNet(topic) {
 let lbTab = 'day';
 async function renderBoard() {
   $('bName').value = S.name || '';
+  await namesLoad();
   ['Day', 'All', 'Vs'].forEach((t) => $('bTab' + t).classList.toggle('on', lbTab === t.toLowerCase()));
   $('bList').innerHTML = '<div class="lbrow"><span class="t">טוענים...</span></div>';
   const tab = lbTab, d = todayNo();
@@ -2739,7 +2754,7 @@ async function renderBoard() {
   const meI = rows.findIndex((x) => x.u === S.fb.u);
   $('bMe').textContent = meI >= 0 ? 'המקום שלך: ' + (meI + 1) + ' מתוך ' + rows.length : rows.length + ' שחקנים';
   const unit = tab === 'vs' ? '🏆' : 'נק׳';
-  const row = (x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}${tab === 'all' ? ' <small style="color:var(--dim)">· ' + x.extra + ' ימים</small>' : tab === 'vs' ? ' <small style="color:var(--dim)">· ' + x.extra + ' משחקים</small>' : ''}</span><span class="v">${x.v} ${unit}</span></div>`;
+  const row = (x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(boardName(x))}${x.u === S.fb.u ? ' (אתם)' : ''}${tab === 'all' ? ' <small style="color:var(--dim)">· ' + x.extra + ' ימים</small>' : tab === 'vs' ? ' <small style="color:var(--dim)">· ' + x.extra + ' משחקים</small>' : ''}</span><span class="v">${x.v} ${unit}</span></div>`;
   let html = rows.slice(0, 50).map(row).join('');
   if (meI >= 50) html += '<div class="lbrow"><span class="t" style="text-align:center">...</span></div>' + row(rows[meI], meI);
   $('bList').innerHTML = html || '<div class="lbrow"><span class="t">עוד אין תוצאות - היו הראשונים!</span></div>';
@@ -2749,9 +2764,9 @@ $('bTabDay').onclick = () => { lbTab = 'day'; renderBoard(); };
 $('bTabAll').onclick = () => { lbTab = 'all'; renderBoard(); };
 $('bTabVs').onclick = () => { lbTab = 'vs'; renderBoard(); };
 $('bSave').onclick = () => {
-  const n = $('bName').value.trim().replace(/\s+/g, ' ').slice(0, 16);
-  if (n.length < 2) return toast('השם קצר מדי');
-  S.name = n; save();
+  const err = setName($('bName').value);
+  if (err) return toast(err);
+  const n = S.name;
   // the board shows each player's latest name, so post it once to every board this player is on
   S.pend.push({ tp: LB('all'), m: { d: 0, s: 0, n } }, { tp: LB('vs'), m: { r: 'n', n } });
   const d = todayNo(); if (S.daily[d]) S.pend.push({ tp: LB('d' + d), m: { s: S.daily[d].score, n } });
@@ -2840,7 +2855,7 @@ function renderAdmin() {
   if (who) {
     $('adWho').textContent = who;
     $('adAds').checked = adsOn;
-    renderAdList();
+    renderAdList(); renderMod();
     guardRead().then(() => {
       const m = DBST, lvName = { ok: '✅ רגיל', save: '⚠️ חיסכון (מקסימום 40 שחקנים)', off: '⛔ אונליין סגור עד ה-1' };
       $('adDb').innerHTML = m ? `מצב: <b>${lvName[DBLV]}</b><br>הורדות החודש (הערכה לפי זמן המשחק): <b>${m.dl}%</b> מ-8 GB · מחוברים עכשיו: <b>${m.cn}</b><br>` +
@@ -2944,6 +2959,90 @@ $('adUpGo').onclick = async () => {
 setTimeout(adsLoad, 0);   // after the whole script (the signing key code comes later)
 setInterval(() => { if (document.visibilityState === 'visible' && !DBOFF) adsLoad(); }, 20 * 60000);
 $('adOut').onclick = () => { S.admin = null; save(); ADMQ.key = null; try { localStorage.removeItem('shalishoot-qkey'); } catch (e) { /* none */ } renderAdmin(); };
+
+// ---------- names: changing my name, the latest name of every player ----------
+// setName: the one way a name is chosen (first visit, the games-page button, the board, the duel page). It posts
+// { n } to /t/shnames; the boards of every game show each player's latest name from there (and a banned one as שחקן).
+const NAMES = {};
+function setName(raw) {   // '' when done, or why not
+  const n = String(raw || '').trim().replace(/\s+/g, ' ').slice(0, 16);
+  if (n.length < 2) return 'כתבו שם (לפחות 2 אותיות)';
+  if (banned(n)) return '🚫 השם הזה לא מאושר - בחרו שם אחר';
+  if (n === S.name) return '';
+  S.name = n; save();
+  NAMES[S.fb.u] = n;
+  S.pend.push({ tp: 'shnames', m: { n } }); flush();
+  if (typeof presBeat === 'function') presBeat(true);
+  if (!$('hub').hidden) renderHub();
+  return '';
+}
+async function namesLoad() { const msgs = await lbRead('shnames'); for (const o of msgs || []) if (o.u && typeof o.n === 'string') NAMES[o.u] = o.n.slice(0, 16); }
+const boardName = (x) => nm16(NAMES[x.u] || x.n) || 'שחקן';
+function changeName() {   // the welcome screen, as a name changer
+  $('wTitle').textContent = '✏️ החלפת שם'; $('wGo').textContent = '✔ שמירה'; $('wFb').textContent = '';
+  $('wName').value = S.name || '';
+  show('welcome');
+  setTimeout(() => $('wName').focus(), 150);
+  $('wGo').onclick = () => {
+    const old = S.name, err = setName($('wName').value);
+    if (err) { $('wFb').textContent = err; return; }
+    toast(S.name === old ? 'השם נשאר ' + S.name : '✔ השם הוחלף ל' + S.name);
+    go('hub');
+  };
+}
+$('myName').onclick = changeName;
+
+// ---------- banned words and names (admins) ----------
+// Signed changes in /t/shmod { op: 'ban' | 'unban', id: the word or name }. A name that contains a banned word shows as
+// "שחקן" everywhere and cannot be chosen; a chat message with one is hidden for everyone and refused when sent.
+// Words of 2 letters count only as whole words; longer ones also inside words, and 4+ letters also with spaces between.
+var MOD = { words: [], list: [] };   // var: names may be shown before this line runs
+function banned(text) {
+  if (!MOD || !MOD.words.length || !text) return false;
+  const t = ' ' + norm(text) + ' ', flat = t.replace(/ /g, '');
+  return MOD.words.some((w) => t.includes(' ' + w + ' ') || (w.length >= 3 && t.includes(w)) || (w.replace(/ /g, '').length >= 4 && flat.includes(w.replace(/ /g, ''))));
+}
+async function modLoad() {
+  const st = {};
+  for (const c of await signedChanges(await signedFetch('shmod', 'shalishoot-mod'))) {
+    const w = String(c.id).slice(0, 40);
+    if (c.op === 'ban') st[w] = { on: true, by: c.by || '' }; else if (c.op === 'unban') st[w] = { on: false, by: c.by || '' };
+  }
+  MOD.list = Object.entries(st).filter(([, x]) => x.on).map(([w, x]) => ({ w, by: x.by }));
+  MOD.words = MOD.list.map((x) => norm(x.w)).filter((w) => w.length >= 2);
+  if (!$('chatP').hidden) chatRender(false);
+  if (!$('hub').hidden) renderHub();
+  if (!$('admin').hidden) renderMod();
+}
+function renderMod() {
+  $('modList').innerHTML = MOD.list.map((x) => `<div class="it"><span class="t">🚫 ${esc(x.w)}<small>${esc(x.by ? 'נחסם ע״י ' + x.by : '')}</small></span><button class="small" data-unban="${esc(x.w)}">↩️ ביטול</button></div>`).join('') ||
+    '<div class="it"><span class="t">עוד אין מילים חסומות</span></div>';
+}
+async function modUnlocked() {
+  if (ADMQ.key) return true;
+  const pw = prompt('כדי לחסום צריך להקליד את הסיסמה שלך (פעם אחת בטלפון הזה):');
+  return !!(pw && await admqUnlock(S.admin || '', pw));
+}
+$('modAdd').onclick = async () => {
+  const w = $('modIn').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+  if (norm(w).length < 2) { $('modFb').textContent = 'כתבו מילה או שם (לפחות 2 אותיות)'; return; }
+  if (!(await modUnlocked())) { $('modFb').textContent = 'הסיסמה לא נכונה'; return; }
+  $('modAdd').disabled = true;
+  const ok = await admqSend({ op: 'ban', id: w }, 'shmod');
+  $('modAdd').disabled = false;
+  $('modFb').textContent = ok ? '' : 'לא נשמר - בדקו את האינטרנט';
+  if (ok) { $('modIn').value = ''; toast('🚫 "' + w + '" נחסם אצל כולם'); }
+};
+$('modIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('modAdd').click(); });
+$('modList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-unban]');
+  if (!b || !(await modUnlocked())) return;
+  b.disabled = true;
+  const ok = await admqSend({ op: 'unban', id: b.dataset.unban }, 'shmod');
+  toast(ok ? '↩️ החסימה בוטלה' : 'לא נשמר - בדקו את האינטרנט');
+});
+setTimeout(modLoad, 0);
+setInterval(() => { if (document.visibilityState === 'visible' && !DBOFF) modLoad(); }, 20 * 60000);
 
 // ---------- admins edit the questions (live, no Claude in the loop) ----------
 // Every change goes to /t/shqadm as signed parts (the database takes ~4000 characters a message): m = { tx, sig: ECDSA
@@ -3064,7 +3163,7 @@ async function admqSend(c, topic = 'shqadm') {   // topic: shqadm = trivia quest
     const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, ADMQ.key, new TextEncoder().encode(tx)));
     if (!(await post(topic, { tx, sig: btoa(String.fromCharCode(...sig)) }))) return false;
   }
-  if (topic === 'shqadm') await admqLoad(); else if (topic === 'shadadm') await adsLoad(); else if (typeof mtAdmLoad === 'function') await mtAdmLoad();
+  if (topic === 'shqadm') await admqLoad(); else if (topic === 'shadadm') await adsLoad(); else if (topic === 'shmod') await modLoad(); else if (typeof mtAdmLoad === 'function') await mtAdmLoad();
   return true;
 }
 // the editor

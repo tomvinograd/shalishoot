@@ -411,6 +411,7 @@ async function mtRenderBoard() {
   ['day', 'all', 'vs'].forEach((t) => $('mtbTab-' + t).classList.toggle('on', MT.tab === t));
   $('mtbList').innerHTML = '<div class="lbrow"><span class="t">טוענים...</span></div>';
   const tab = MT.tab, d = mtDay();
+  await namesLoad();
   const msgs = await lbRead(tab === 'day' ? 'shmt-d' + d : tab === 'all' ? 'shmt-all' : 'shmt-vs');
   if (tab !== MT.tab) return;
   if (!msgs) { $('mtbList').innerHTML = '<div class="lbrow"><span class="t">אין חיבור לאינטרנט</span></div>'; return; }
@@ -440,7 +441,7 @@ async function mtRenderBoard() {
   const rows = [...P.entries()].map(([u, x]) => ({ u, ...x, n: x.n || 'שחקן' })).filter((x) => tab !== 'vs' || x.games).sort((a, b) => b.v - a.v);
   const meI = rows.findIndex((x) => x.u === S.fb.u);
   $('mtbMe').textContent = meI >= 0 ? 'המקום שלך: ' + (meI + 1) + ' מתוך ' + rows.length : rows.length + ' שחקנים';
-  const row = (x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}` +
+  const row = (x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(boardName(x))}${x.u === S.fb.u ? ' (אתם)' : ''}` +
     (tab === 'all' ? ` <small style="color:var(--dim)">· ${x.days} ימים</small>` : tab === 'vs' ? ` <small style="color:var(--dim)">· ${x.games} משחקים</small>` : '') +
     `</span><span class="v">${x.v}${tab === 'vs' ? ' 🏆' : ' נק׳'}</span></div>`;
   let html = rows.slice(0, 50).map(row).join('');
@@ -768,7 +769,7 @@ function mtRenderVs() {
   $('mtVsMsg').textContent = '';
   mtWaitCount();
 }
-$('mtVsName').oninput = () => { S.name = $('mtVsName').value.trim().slice(0, 16); save(); };
+$('mtVsName').onchange = () => { const err = setName($('mtVsName').value); if (err) { toast(err); $('mtVsName').value = S.name || ''; } };
 $('mtQuickBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); mtQuick(); };
 $('mtRoomBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); MT.qtok++; mvWait('👥 חדר מטווח', 'פותחים חדר...', ''); mvHost(true); };
 $('mtJoinBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); mtJoinCode($('mtCode').value); };
