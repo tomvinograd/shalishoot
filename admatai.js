@@ -3,10 +3,11 @@
 // post, flush, lbRead, MEDAL, nm16, afterGameAd, isAdmin, ADMQ, admqSend, admqUnlock, signedChanges, signedFetch, CLK,
 // clockFrom, chatOpen, DBOFF, h2hResults, h2hList, kickOk, namesLoad, boardName, setName, rid, norm). Rules (Tom, 30 Nov
 // 2026): every question has a number as its answer. The player presses and holds: a counter climbs from a starting number,
-// and letting go locks the number on the counter. The closer to the answer, the more points (Tom 30 Nov, v53: steeper,
-// and a little over still scores): a year - exact = 120 "בול", short by d: 100 x (1 - d/20), over by d: 100 x (1 - d/4)
-// (4+ years over = 0 💥); a quantity - 98%..101% of the answer = 120, below: 100 x (1 + ln(r) / ln 3) (90% = 90,
-// half = 37, a third = 0), above: 100 x (1 - ln(r) / ln 1.15) (5% over = 65, 10% = 32, 15%+ = 0 💥). The counter: a year climbs 8 a second, a
+// and letting go locks the number on the counter. The closer to the answer, the more points (Tom 30 Nov: v53 a little
+// over still scores, v55 gentler - too many zeros): a year - exact = 120 "בול", short by d: 100 x (1 - d/40) but at
+// least 5, over by d: 100 x (1 - d/10) (10+ years over = 0 💥); a quantity - 98%..101% of the answer = 120, below:
+// 100 x (1 + ln(r) / ln 10) but at least 5 (90% = 95, half = 70, a quarter = 40), above: 100 x (1 - ln(r) / ln 1.5)
+// (10% over = 76, 20% = 55, 1.5x+ = 0 💥). Stopping before the answer always scores; only far over = 0. The counter: a year climbs 8 a second, a
 // quantity x10 every 3 seconds; it starts (the same for everyone: a hash of the question) 5-134 years or 2x-5000x below the
 // answer, so the start does not give the answer away. 25 s to press, up to 20 s of holding. 7 questions.
 // Daily (day 1 = 30 Nov 2026, the same 7 for everyone), free practice, archive, boards, online duel (quick match, rooms
@@ -83,19 +84,19 @@ function amRulAt(q, x) {   // move the ruler so that x is under the arrow
   const W = $('amRul').clientWidth || 340;
   $('amStrip').style.transform = `translateX(${(W / 2 - (amRulPos(q, x) - a.rulBase)).toFixed(1)}px)`;
 }
-const AM_YU = 20, AM_YO = 4, AM_NU = 3, AM_NO = 1.15;   // where the points reach 0: years short / over, quantity ratio below / above
+const AM_YU = 40, AM_YO = 10, AM_NU = 10, AM_NO = 1.5, AM_MIN = 5;   // the curves: years short / over, quantity ratio below / above; before the answer never under AM_MIN
 function amPts(q, v) {
   if (!q || v == null || !Number.isFinite(+v)) return 0;
   v = +v;
   if (q.t === 'y') {
     const d = v - q.a;
     if (d === 0) return AM_BUL;
-    return Math.max(0, Math.round(d < 0 ? 100 * (1 + d / AM_YU) : 100 * (1 - d / AM_YO)));
+    return d < 0 ? Math.max(AM_MIN, Math.round(100 * (1 + d / AM_YU))) : Math.max(0, Math.round(100 * (1 - d / AM_YO)));
   }
   if (v <= 0 || !(q.a > 0)) return 0;
   const r = v / q.a;
   if (r >= 0.98 && r <= 1.01) return AM_BUL;
-  return Math.max(0, Math.round(r < 1 ? 100 * (1 + Math.log(r) / Math.log(AM_NU)) : 100 * (1 - Math.log(r) / Math.log(AM_NO))));
+  return r < 1 ? Math.max(AM_MIN, Math.round(100 * (1 + Math.log(r) / Math.log(AM_NU)))) : Math.max(0, Math.round(100 * (1 - Math.log(r) / Math.log(AM_NO))));
 }
 const amOver = (q, v) => v != null && Number.isFinite(+v) && +v > q.a && amPts(q, v) === 0;   // 💥 = too far over: 0 points
 const amEmoji = (p, o) => (o ? '💥' : p >= AM_BUL ? '🎯' : p >= 70 ? '🟩' : p > 0 ? '🟨' : '⬜');
@@ -207,8 +208,8 @@ document.body.insertAdjacentHTML('beforeend', `
   <details class="card fmt" style="text-align:right"><summary style="text-align:center;cursor:pointer;font-weight:800">🎖️ איך משחקים ואיך מחושבות הנקודות?</summary>
     <p>קוראים את השאלה בנחת (25 שניות), ואז לוחצים על הכפתור ומחזיקים: המספר מתחיל לעלות. עוזבים כשחושבים שהגעתם לתשובה - המספר ננעל. לוחצים רק פעם אחת.</p>
     <p>ככל שעוצרים קרוב יותר לתשובה - יותר נקודות. בול על התשובה = 120 נקודות 🎯 (בכמויות: עד 2% מתחת או 1% מעל).</p>
-    <p>לפני התשובה: בשנים - שנה לפני = 95, 5 שנים = 75, 10 שנים = 50, 20 ומעלה = 0. בכמויות - 90% מהתשובה = 90 נקודות, חצי = 37, שליש = 0.</p>
-    <p>אפשר לעבור קצת ועדיין לקבל נקודות: בשנים - שנה אחרי = 75, שנתיים = 50, 3 שנים = 25, 4 ומעלה = 0 💥. בכמויות - 5% מעל = 65, 10% = 32, 15% ומעלה = 0 💥. לעבור עולה יותר מלעצור לפני!</p>
+    <p>עצרתם לפני התשובה - תמיד מקבלים נקודות: בשנים - שנה לפני = 98, 5 שנים = 88, 10 שנים = 75, 20 שנים = 50, ורחוק יותר - לפחות 5. בכמויות - 90% מהתשובה = 95 נקודות, חצי = 70, רבע = 40, ורחוק יותר - לפחות 5.</p>
+    <p>אפשר גם לעבור קצת: בשנים - שנה אחרי = 90, שנתיים = 80, 5 שנים = 50, 10 ומעלה = 0 💥. בכמויות - 10% מעל = 76, 20% = 55, פי 1.5 ומעלה = 0 💥. רק מי שעובר בהרבה מקבל 0.</p>
     <p>📏 מתחת למספר יש סרגל שזז בקצב קבוע: בערך שנתה בכל שנייה. רואים מראש לאן המספר מגיע ומתי לעזוב. שנים עולות 8 בשנייה, כמויות פי 10 כל 3 שניות.</p>
     <button id="amTutBtn">🎓 שאלת אימון (בלי נקודות)</button>
   </details>
