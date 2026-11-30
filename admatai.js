@@ -7,15 +7,16 @@
 // over still scores, v55 gentler - too many zeros): a year - exact = 120 "בול", short by d: 100 x (1 - d/40) but at
 // least 5, over by d: 100 x (1 - d/10) (10+ years over = 0 💥); a quantity - 98%..101% of the answer = 120, below:
 // 100 x (1 + ln(r) / ln 10) but at least 5 (90% = 95, half = 70, a quarter = 40), above: 100 x (1 - ln(r) / ln 1.5)
-// (10% over = 76, 20% = 55, 1.5x+ = 0 💥). Stopping before the answer always scores; only far over = 0. The counter: a year climbs 8 a second, a
-// quantity x10 every 3 seconds; it starts (the same for everyone: a hash of the question) 5-134 years or 2x-5000x below the
+// (10% over = 76, 20% = 55, 1.5x+ = 0 💥). Stopping before the answer always scores; only far over = 0. The counter (v56, Tom: a bit slower): a year climbs 6 a
+// second, a quantity x10 every 4 seconds; it starts (the same for everyone: a hash of the question) 5-134 years or 2x-5000x below the
 // answer, so the start does not give the answer away. 25 s to press, up to 20 s of holding. 7 questions.
 // Daily (day 1 = 30 Nov 2026, the same 7 for everyone), free practice, archive, boards, online duel (quick match, rooms
 // with friends 2-8), admin editor. Topics: stops /t/shamq-<id> {v, p, d}; boards /t/sham-d<day> {s, n},
 // /t/sham-all {d, s, n}, /t/sham-vs {r: w|l|d, n}; admin changes /t/shamadm (signed); rooms /t/shav-<code>; quick-match
 // list /t/shalobby.
 'use strict';
-const AM_PER = 7, AM_SEC = 25, AM_HOLD = 20, AM_REV = 6000, AM_GRACE = 3000, AM_BUL = 120, AM_MAX = AM_PER * AM_BUL;
+const AM_YPS = 6, AM_NSEC = 4;   // the climb: years per second / seconds per x10
+const AM_PER = 7, AM_SEC = 25, AM_HOLD = 25, AM_REV = 6000, AM_GRACE = 3000, AM_BUL = 120, AM_MAX = AM_PER * AM_BUL;
 const AM = { qs: {}, order: [], adm: {}, stats: {}, tab: 'day', aq: null };
 const amDay = () => todayNo() - 1;   // Shalishoot's day 1 = 29 Nov; this game's day 1 = 30 Nov
 const amNum = (s) => { const t = String(s == null ? '' : s).replace(/[,\s'׳]/g, ''); return /^-?\d*\.?\d+$/.test(t) ? +t : NaN; };
@@ -47,15 +48,15 @@ function amRound(q, x) {   // what the counter shows (and locks): whole numbers,
 }
 function amRaw(q, ms) {   // the exact value after holding ms milliseconds
   const s = Math.max(0, ms) / 1000, st = amStartOf(q);
-  return q.t === 'y' ? st + 8 * s : st * Math.pow(10, s / 3);
+  return q.t === 'y' ? st + AM_YPS * s : st * Math.pow(10, s / AM_NSEC);
 }
 function amVal(q, ms) {   // the counter after holding ms milliseconds (what it shows and locks)
   const x = amRaw(q, ms);
   return q.t === 'y' ? Math.floor(x) : amRound(q, x);
 }
 // ---------- the ruler (v54): marks slide past a fixed arrow at a steady pace ----------
-// A quantity grows x10 every 3 s - fast-looking digits - but on a log ruler every mark comes at the same pace
-// (1 -> 2 -> 5 -> 10: about one mark a second). Years: a mark every 10 years = every 1.25 s.
+// A quantity grows x10 every 4 s - fast-looking digits - but on a log ruler every mark comes at the same pace
+// (1 -> 2 -> 5 -> 10: a mark every 1.2-1.6 s). Years: a mark every 10 years = every 1.7 s.
 const AM_PXD = 180, AM_PXY = 6;   // ruler pixels per decade (quantities) / per year
 const amRulPos = (q, x) => (q.t === 'y' ? x * AM_PXY : Math.log10(Math.max(x, 1e-9)) * AM_PXD);
 function amRulLab(q, x) {
@@ -210,7 +211,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <p>ככל שעוצרים קרוב יותר לתשובה - יותר נקודות. בול על התשובה = 120 נקודות 🎯 (בכמויות: עד 2% מתחת או 1% מעל).</p>
     <p>עצרתם לפני התשובה - תמיד מקבלים נקודות: בשנים - שנה לפני = 98, 5 שנים = 88, 10 שנים = 75, 20 שנים = 50, ורחוק יותר - לפחות 5. בכמויות - 90% מהתשובה = 95 נקודות, חצי = 70, רבע = 40, ורחוק יותר - לפחות 5.</p>
     <p>אפשר גם לעבור קצת: בשנים - שנה אחרי = 90, שנתיים = 80, 5 שנים = 50, 10 ומעלה = 0 💥. בכמויות - 10% מעל = 76, 20% = 55, פי 1.5 ומעלה = 0 💥. רק מי שעובר בהרבה מקבל 0.</p>
-    <p>📏 מתחת למספר יש סרגל שזז בקצב קבוע: בערך שנתה בכל שנייה. רואים מראש לאן המספר מגיע ומתי לעזוב. שנים עולות 8 בשנייה, כמויות פי 10 כל 3 שניות.</p>
+    <p>📏 מתחת למספר יש סרגל שזז בקצב קבוע: בערך שנתה כל שנייה וחצי. רואים מראש לאן המספר מגיע ומתי לעזוב. שנים עולות 6 בשנייה, כמויות פי 10 כל 4 שניות.</p>
     <button id="amTutBtn">🎓 שאלת אימון (בלי נקודות)</button>
   </details>
 </section>
@@ -297,7 +298,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <p class="sub" style="text-align:right;margin-bottom:4px"><b>יחידה</b> (לא חובה: מטרים, ימים, ק״מ...)</p>
     <input class="ans" id="aaU" dir="auto" maxlength="20">
     <p class="sub" style="text-align:right;margin-bottom:4px"><b>סוג</b></p>
-    <select class="ans" id="aaT"><option value="n">כמות (המספר עולה פי 10 כל 3 שניות)</option><option value="y">שנה (המספר עולה 8 שנים בשנייה)</option></select>
+    <select class="ans" id="aaT"><option value="n">כמות (המספר עולה פי 10 כל 4 שניות)</option><option value="y">שנה (המספר עולה 6 שנים בשנייה)</option></select>
     <p class="note" id="aaStart" style="text-align:right"></p>
     <p class="fb" id="aaFb"></p>
     <button class="big" id="aaSave">💾 שמירה - עולה לכולם מיד</button>
@@ -364,7 +365,7 @@ function amAsk(q, end, onLock) {
   AMA = { q, end, done: false, onLock, hold: 0, tut: !!q.tut };
   $('amQ').textContent = q.q; $('amUnit').textContent = q.u ? 'התשובה ב' + q.u : q.t === 'y' ? 'התשובה היא שנה' : '';
   $('amCnt').className = 'amcnt'; $('amCnt').textContent = amFmt(q, amStartOf(q));
-  $('amHint').textContent = 'הסרגל זז בקצב קבוע - בערך שנתה בשנייה. עזבו כמה שיותר קרוב לתשובה!';
+  $('amHint').textContent = 'הסרגל זז בקצב קבוע - בערך שנתה כל שנייה וחצי. עזבו כמה שיותר קרוב לתשובה!';
   $('amTut').hidden = !q.tut; $('amTut').textContent = q.tut ? '🎓 לחצו על הכפתור הירוק והחזיקו אותו 👇' : '';
   $('amSkip').textContent = q.tut ? 'דילוג על האימון' : 'לא יודע/ת (0 נק׳)';
   AMA.rulBase = amRulBuild(q);
@@ -994,7 +995,7 @@ function aaPreview() {   // where the counter will start, for the answer typed
   const a = amNum($('aaA').value), t = $('aaT').value;
   if (!Number.isFinite(a) || (t === 'n' && a <= 0)) { $('aaStart').textContent = ''; return; }
   const q = { id: AM.aq || 'new', a, t };
-  $('aaStart').textContent = 'המונה יתחיל מ-' + amFmt(q, amStartOf(q)) + (t === 'y' ? ' ויעלה 8 שנים בשנייה' : ' ויעלה פי 10 כל 3 שניות') + (AM.aq ? '' : ' (המספר המדויק נקבע בשמירה)');
+  $('aaStart').textContent = 'המונה יתחיל מ-' + amFmt(q, amStartOf(q)) + (t === 'y' ? ' ויעלה 6 שנים בשנייה' : ' ויעלה פי 10 כל 4 שניות') + (AM.aq ? '' : ' (המספר המדויק נקבע בשמירה)');
 }
 $('aaA').addEventListener('input', aaPreview); $('aaT').addEventListener('change', aaPreview);
 $('aaBack').onclick = () => { if (AM.aq !== null) { AM.aq = null; amRenderAdm(); } else go('admin'); };

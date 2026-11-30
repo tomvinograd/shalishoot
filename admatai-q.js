@@ -1,5 +1,5 @@
 // עד מתי וכמה עוד: the built-in questions, in daily order (day d plays numbers 7(d-1) .. 7d-1). Made by tools/admatai_questions.py
-// [id, question, answer, unit, kind]  kind: n = a quantity (the counter climbs x10 every 3 s), y = a year (+8 a second).
+// [id, question, answer, unit, kind]  kind: n = a quantity (the counter climbs x10 every 4 s), y = a year (+6 a second).
 // Ids are permanent: players' stops are stored under them, and the counter's start comes from them. Admins add, edit and delete on the admin page.
 window.AMQ = [
   ["y-balfour", "באיזו שנה ניתנה הצהרת בלפור?", 1917, "", "y"],

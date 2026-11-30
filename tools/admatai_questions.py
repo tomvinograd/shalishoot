@@ -1,6 +1,6 @@
 """Write admatai-q.js: the built-in questions of "עד מתי וכמה עוד", in daily order (each day: 3 years and 4 quantities,
-a fixed shuffle). Each: id, question, answer, unit, kind (n = a quantity: the counter climbs x10 every 3 s; y = a year:
-+8 a second). Only questions with one clear answer; none repeats a מטווח question (mataveh-q.js)."""
+a fixed shuffle). Each: id, question, answer, unit, kind (n = a quantity: the counter climbs x10 every 4 s; y = a year:
++6 a second). Only questions with one clear answer; none repeats a מטווח question (mataveh-q.js)."""
 import json, random
 from pathlib import Path
 
@@ -229,7 +229,7 @@ while len(ys) >= 3 and len(ns) >= 4:
     order += day
 order += ys + ns
 out = ['// עד מתי וכמה עוד: the built-in questions, in daily order (day d plays numbers 7(d-1) .. 7d-1). Made by tools/admatai_questions.py',
-       '// [id, question, answer, unit, kind]  kind: n = a quantity (the counter climbs x10 every 3 s), y = a year (+8 a second).',
+       '// [id, question, answer, unit, kind]  kind: n = a quantity (the counter climbs x10 every 4 s), y = a year (+6 a second).',
        '// Ids are permanent: players\' stops are stored under them, and the counter\'s start comes from them. Admins add, edit and delete on the admin page.',
        'window.AMQ = [']
 for q in order:
