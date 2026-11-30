@@ -33,6 +33,7 @@ button.big { background: linear-gradient(#6b7a33, #4e5a24); border-color: #a3b15
 button.small { width: auto; padding: 8px 12px; font-size: 15px; margin: 0; }
 button.link { background: none; border: 0; color: var(--dim); text-decoration: underline; font-size: 14px; font-weight: 400; padding: 6px; width: auto; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.xexit { width: auto; flex: 0 0 auto; margin: 0; padding: 4px 11px; font-size: 16px; line-height: 1.2; }   /* ✕: leave a game (v59) */
 .pill { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; font-size: 14px; color: var(--dim); white-space: nowrap; }
 .pill b { color: var(--khaki); }
 .card { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 16px; margin: 10px 0; text-align: center; }
@@ -510,7 +511,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 <div class="adov" id="adOv" hidden><div class="adbox"><span class="adtag">פרסומת</span><img id="adImg" alt="פרסומת"><button id="adX" class="adx" disabled>✕</button></div></div>
 
 <section id="play" class="screen" hidden>
-  <div class="top"><span class="pill" id="pNum"></span><span class="pill">נקודות: <b id="pScore">0</b></span></div>
+  <div class="top"><span class="pill" id="pNum"></span><span class="pill">נקודות: <b id="pScore">0</b></span><button class="small xexit" id="pExit" title="יציאה">✕</button></div>
   <div class="meter" id="pMeter"></div>
   <div class="ask" id="pAsk"></div>
   <p class="note" id="pBy" hidden></p>
@@ -523,7 +524,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 </section>
 
 <section id="reveal" class="screen" hidden>
-  <div class="top"><span class="pill" id="rNum"></span><span class="pill">נקודות: <b id="rScore">0</b></span></div>
+  <div class="top"><span class="pill" id="rNum"></span><span class="pill">נקודות: <b id="rScore">0</b></span><button class="small xexit" id="rExit" title="יציאה">✕</button></div>
   <div class="meter" id="rMeter"></div>
   <div class="placeName" id="rPlace"></div>
   <div style="text-align:center;color:var(--dim);font-size:15px" id="rQ"></div>
@@ -587,6 +588,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 </section>
 
 <section id="vsRev" class="screen" hidden>
+  <div class="top" style="justify-content:flex-end;margin-bottom:2px"><button class="small" id="vrQuit">🏳️ פרישה</button></div>
   <div class="vboard" id="vrBoard"></div>
   <p class="note" id="vrQ" style="font-size:15px"></p>
   <div class="list" id="vrList"></div>
@@ -2227,6 +2229,22 @@ function vsRematchStep(st) {   // first phone in the room hosts it; the others j
 }
 $('veHome').onclick = () => { vsStop(); go('home'); };
 $('vqQuit').onclick = () => { if (confirm('לפרוש מהמשחק?')) { vsStop(); go('vsHome'); } };
+$('vrQuit').onclick = () => $('vqQuit').onclick();
+// ✕ in a solo game (v59): practice - leave at once; daily/archive in the middle of a question - the question counts as
+// skipped (0), the game goes on from the next question later
+function quitSolo() {
+  if (!G) return go('home');
+  const onQ = !$('play').hidden && G.res.length < G.ids.length && !$('pGo').disabled;
+  if (onQ && G.mode !== 'free') {
+    if (!confirm('לצאת? השאלה הזאת תיחשב כוויתור (0 נקודות). אפשר להמשיך אחר כך מהשאלה הבאה.')) return;
+    stopTimer();
+    G.res.push({ id: G.ids[G.res.length], miss: true, pts: 0 }); save();
+    if (G.res.length >= G.ids.length) return finish();
+  }
+  stopTimer(); go('home');
+}
+$('pExit').onclick = quitSolo;
+$('rExit').onclick = quitSolo;
 
 function showWait(title, text, code) {
   $('vwTitle').textContent = title; $('vwText').textContent = text;
@@ -2741,7 +2759,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 58;
+const APP_V = 59;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {

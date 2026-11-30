@@ -218,7 +218,7 @@ document.body.insertAdjacentHTML('beforeend', `
   </details>
 </section>
 <section id="amvPlay" class="screen" hidden>
-  <div class="top"><span class="pill" id="amNo"></span><span class="pill amtime" id="amTime">⏱ 25</span><span class="pill">נקודות: <b id="amScore">0</b></span></div>
+  <div class="top"><span class="pill" id="amNo"></span><span class="pill amtime" id="amTime">⏱ 25</span><span class="pill">נקודות: <b id="amScore">0</b></span><button class="small xexit" id="amExit" title="יציאה">✕</button></div>
   <div class="amtbar"><i id="amBar"></i></div>
   <div class="vchips" id="amVsBoard" hidden></div>
   <div class="amq" id="amQ"></div>
@@ -232,7 +232,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <p class="note" id="amWaitNote" style="text-align:center"></p>
 </section>
 <section id="amvRev" class="screen" hidden>
-  <div class="top"><span class="pill" id="amRNo"></span><span class="pill">נקודות: <b id="amRScore">0</b></span></div>
+  <div class="top"><span class="pill" id="amRNo"></span><span class="pill">נקודות: <b id="amRScore">0</b></span><button class="small xexit" id="amRExit" title="יציאה">✕</button></div>
   <div class="amq" id="amRQ" style="font-size:18px"></div>
   <div class="ambig" id="amRAns"></div>
   <div class="aml" id="amRLine"></div>
@@ -460,6 +460,25 @@ function amLockNow(v) {
   addEventListener('blur', () => { if (touchId == null) amRelease(); });   // a keyboard/mouse hold when the window loses focus
 })();
 $('amSkip').onclick = () => amLockNow(null);
+// ✕ (v59): a duel - confirm, the others go on; practice / the practice question - leave at once; daily/archive in the
+// middle of a question - it counts as no answer (0), continue later from the next one
+function amExit() {
+  const a = AMA, stop = () => { if (a && !a.done) { a.done = true; clearInterval(a.t); cancelAnimationFrame(a.raf); } };
+  if (AV && AV.st && AV.st.start && !AV.over && !(a && a.tut)) {
+    if (!confirm('לצאת מהדו-קרב? השאר ימשיכו בלעדיך.')) return;
+    stop(); avStop(); go('amvVs'); return;
+  }
+  const g = AMG, onQ = !$('amvPlay').hidden && a && !a.done && !a.tut;
+  if (g && onQ && g.kind !== 'pr') {
+    if (!confirm('לצאת? השאלה הזאת תיחשב כלא נענתה (0 נקודות). אפשר להמשיך אחר כך מהשאלה הבאה.')) return;
+    stop();
+    g.res.push({ id: g.ids[g.i], v: null, p: 0, o: 0 }); g.i++; save();
+    if (g.i >= g.ids.length) return amEnd();
+  }
+  stop(); go('amv');
+}
+$('amExit').onclick = amExit;
+$('amRExit').onclick = amExit;
 // The practice question (v54): the first time a player plays (a daily, practice, archive or any duel), one question
 // with no points that shows the ruler; then the game they chose. Again any time: the rules' "🎓 שאלת אימון".
 const AM_TUT = { id: 'tut', q: 'כמה ימים יש בשנה (לא מעוברת)?', a: 365, u: 'ימים', t: 'n', tut: 1, st: 10, stA: 365 };

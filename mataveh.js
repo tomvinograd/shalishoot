@@ -120,7 +120,7 @@ document.body.insertAdjacentHTML('beforeend', `
   </details>
 </section>
 <section id="mtvPlay" class="screen" hidden>
-  <div class="top"><span class="pill" id="mtNo"></span><span class="pill mttime" id="mtTime">⏱ 45</span><span class="pill">נקודות: <b id="mtScore">0</b></span></div>
+  <div class="top"><span class="pill" id="mtNo"></span><span class="pill mttime" id="mtTime">⏱ 45</span><span class="pill">נקודות: <b id="mtScore">0</b></span><button class="small xexit" id="mtExit" title="יציאה">✕</button></div>
   <div class="mttbar"><i id="mtBar"></i></div>
   <div class="vchips" id="mtVsBoard" hidden></div>
   <div class="mtq" id="mtQ"></div>
@@ -132,7 +132,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <p class="note" id="mtWaitNote" style="text-align:center"></p>
 </section>
 <section id="mtvRev" class="screen" hidden>
-  <div class="top"><span class="pill" id="mtRNo"></span><span class="pill">נקודות: <b id="mtRScore">0</b></span></div>
+  <div class="top"><span class="pill" id="mtRNo"></span><span class="pill">נקודות: <b id="mtRScore">0</b></span><button class="small xexit" id="mtRExit" title="יציאה">✕</button></div>
   <div class="mtq" id="mtRQ" style="font-size:18px"></div>
   <div class="mtbig" id="mtRAns"></div>
   <div class="mtl" id="mtRLine"></div>
@@ -301,6 +301,24 @@ function mtLive() {
 $('mtLo').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('mtHi').focus(); } });
 $('mtHi').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); mtLockNow(false); } });
 $('mtLock').onclick = () => mtLockNow(false);
+// ✕ (v59): a duel - confirm, the others go on; practice - leave at once; daily/archive in the middle of a question -
+// it counts as no answer (0), continue later from the next one
+function mtExit() {
+  if (MV && MV.st && MV.st.start && !MV.over) {
+    if (!confirm('לצאת מהדו-קרב? השאר ימשיכו בלעדיך.')) return;
+    mvStop(); go('mtvVs'); return;
+  }
+  const g = MTG, a = MTA, onQ = !$('mtvPlay').hidden && a && !a.done;
+  if (g && onQ && g.kind !== 'pr') {
+    if (!confirm('לצאת? השאלה הזאת תיחשב כלא נענתה (0 נקודות). אפשר להמשיך אחר כך מהשאלה הבאה.')) return;
+    a.done = true; clearInterval(a.t);
+    g.res.push({ id: g.ids[g.i], lo: null, hi: null, p: 0 }); g.i++; save();
+    if (g.i >= g.ids.length) return mtEnd();
+  } else if (a && !a.done) { a.done = true; clearInterval(a.t); }
+  go('mtv');
+}
+$('mtExit').onclick = mtExit;
+$('mtRExit').onclick = mtExit;
 $('mtSkip').onclick = () => { $('mtLo').value = ''; $('mtHi').value = ''; mtLockNow(true); };
 function mtLockNow(force) {
   const a = MTA;
