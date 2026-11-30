@@ -1491,7 +1491,7 @@ function invTake(o, u, t) {
   if ((V && !V.over && V.kind !== 'bot' && V.st && V.st.start) || (typeof mtBusy === 'function' && mtBusy()) || (typeof amBusy === 'function' && amBusy())) { post('shin-' + u, { ty: 'invno', code: o.code, n: S.name || '', busy: 1 }); return; }   // in a duel now
   INV.in = { u, n, code: o.code, h: !!o.h, q: !!o.q, g: !!o.g, gm: o.gm === 'mtv' || o.gm === 'amv' ? o.gm : '' };
   if (o.gm === 'amv') $('invT').innerHTML = o.g ? '⏳ ' + esc(n) + ' מזמין/ה אותך לחדר עד מתי וכמה עוד!<small>חדר עם חברים - עד 8 שחקנים, מתחילים כשכולם בפנים</small>'
-    : '⏳ ' + esc(n) + ' מזמין/ה אותך לדו-קרב עד מתי וכמה עוד!<small>עכשיו, אחד על אחד - מחזיקים ועוזבים לפני התשובה</small>';
+    : '⏳ ' + esc(n) + ' מזמין/ה אותך לדו-קרב עד מתי וכמה עוד!<small>עכשיו, אחד על אחד - מחזיקים ועוזבים קרוב לתשובה</small>';
   else if (o.gm === 'mtv') $('invT').innerHTML = o.g ? '🎯 ' + esc(n) + ' מזמין/ה אותך לחדר מטווח!<small>חדר עם חברים - עד 8 שחקנים, מתחילים כשכולם בפנים</small>'
     : '🎯 ' + esc(n) + ' מזמין/ה אותך לדו-קרב מטווח!<small>עכשיו, אחד על אחד - 7 שאלות של טווחים</small>';
   else $('invT').innerHTML = (o.g ? '👥 ' + esc(n) + ' מזמין/ה אותך לחדר קבוצתי!' : '⚔️ ' + esc(n) + ' מזמין/ה אותך לדו-קרב!') + '<small>' + (o.q ? '⚡ סבבים מהירים · ' : '') + (o.h ? '🕍 מוד חרדים · ' : '') + (o.g ? 'עד 8 שחקנים, מתחילים כשכולם בפנים' : 'עכשיו, אחד על אחד') + '</small>';
@@ -2741,7 +2741,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 53;
+const APP_V = 54;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {

@@ -44,10 +44,44 @@ function amRound(q, x) {   // what the counter shows (and locks): whole numbers,
   if (Number.isInteger(q.a) && x >= 1) return Math.floor(x);
   return x >= 10 ? Math.floor(x) : Math.floor(x * 10) / 10;
 }
-function amVal(q, ms) {   // the counter after holding ms milliseconds
+function amRaw(q, ms) {   // the exact value after holding ms milliseconds
   const s = Math.max(0, ms) / 1000, st = amStartOf(q);
-  if (q.t === 'y') return Math.floor(st + 8 * s);
-  return amRound(q, st * Math.pow(10, s / 3));
+  return q.t === 'y' ? st + 8 * s : st * Math.pow(10, s / 3);
+}
+function amVal(q, ms) {   // the counter after holding ms milliseconds (what it shows and locks)
+  const x = amRaw(q, ms);
+  return q.t === 'y' ? Math.floor(x) : amRound(q, x);
+}
+// ---------- the ruler (v54): marks slide past a fixed arrow at a steady pace ----------
+// A quantity grows x10 every 3 s - fast-looking digits - but on a log ruler every mark comes at the same pace
+// (1 -> 2 -> 5 -> 10: about one mark a second). Years: a mark every 10 years = every 1.25 s.
+const AM_PXD = 180, AM_PXY = 6;   // ruler pixels per decade (quantities) / per year
+const amRulPos = (q, x) => (q.t === 'y' ? x * AM_PXY : Math.log10(Math.max(x, 1e-9)) * AM_PXD);
+function amRulLab(q, x) {
+  if (q.t === 'y') return String(x);
+  const f = (n) => String(+n.toPrecision(3));
+  return x >= 1e9 ? f(x / 1e9) + ' מיליארד' : x >= 1e6 ? f(x / 1e6) + ' מיליון' : x >= 1e4 ? f(x / 1e3) + ' אלף' : x.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+function amRulBuild(q) {
+  const st = amStartOf(q), end = amRaw(q, AM_HOLD * 1000), base = amRulPos(q, st), h = [];
+  const tick = (x, major) => {
+    const px = (amRulPos(q, x) - base).toFixed(1);
+    h.push(`<i class="${major ? 't' : 't m'}" style="left:${px}px"></i>` + (major ? `<b style="left:${px}px">${esc(amRulLab(q, x))}</b>` : ''));
+  };
+  if (q.t === 'y') { for (let y = Math.floor(st / 5) * 5 - 60; y <= end + 60; y += 5) tick(y, y % 10 === 0); }
+  else {
+    for (let k = Math.floor(Math.log10(st)) - 1; k <= Math.ceil(Math.log10(end)) + 1; k++) {
+      for (const m of [1, 2, 3, 4, 5, 7]) { const x = m * Math.pow(10, k); if (x >= st / 30) tick(+x.toPrecision(3), m === 1 || m === 2 || m === 5); }
+    }
+  }
+  $('amStrip').innerHTML = h.join('');
+  return base;
+}
+function amRulAt(q, x) {   // move the ruler so that x is under the arrow
+  const a = AMA;
+  if (!a || a.rulBase == null) return;
+  const W = $('amRul').clientWidth || 340;
+  $('amStrip').style.transform = `translateX(${(W / 2 - (amRulPos(q, x) - a.rulBase)).toFixed(1)}px)`;
 }
 const AM_YU = 20, AM_YO = 4, AM_NU = 3, AM_NO = 1.15;   // where the points reach 0: years short / over, quantity ratio below / above
 function amPts(q, v) {
@@ -125,6 +159,15 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .amhold.on { background: radial-gradient(circle at 50% 35%, #d8b445, #86691a); transform: scale(.97); }
 .amhold:disabled { opacity: .55; cursor: default; }
+.amrul { position: relative; height: 42px; margin: 6px 0 0; overflow: hidden; direction: ltr; border-radius: 10px; background: rgba(0,0,0,.28); border: 1px solid var(--line);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+.amstrip { position: absolute; left: 0; top: 0; height: 100%; will-change: transform; }
+.amstrip i.t { position: absolute; bottom: 0; width: 2px; height: 13px; margin-left: -1px; background: var(--khaki); }
+.amstrip i.t.m { height: 7px; opacity: .55; }
+.amstrip b { position: absolute; top: 4px; transform: translateX(-50%); font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.amarrow { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #e74c3c; box-shadow: 0 0 6px #e74c3c; z-index: 1; }
+.amarrow::before { content: ''; position: absolute; left: -5px; top: 0; border: 6.5px solid transparent; border-top-color: #e74c3c; }
+.amtut { text-align: center; background: rgba(232,195,90,.14); border: 2px dashed var(--gold); border-radius: 12px; padding: 6px 10px; margin: 6px 0 0; font-weight: 700; }
 .amhint { text-align: center; color: var(--dim); font-size: 14px; min-height: 1.4em; margin: 2px 0 0; }
 .amtbar { height: 8px; background: rgba(255,255,255,.08); border-radius: 4px; overflow: hidden; margin: 6px 0 10px; }
 .amtbar i { display: block; height: 100%; background: linear-gradient(90deg, #c0392b, var(--gold)); transition: width .25s linear; }
@@ -149,7 +192,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .amgrid { font-size: 24px; letter-spacing: 3px; text-align: center; margin: 8px 0; }
 @keyframes ambust { 0% { box-shadow: inset 0 0 0 100vmax rgba(192,57,43,.55); } 100% { box-shadow: inset 0 0 0 100vmax rgba(192,57,43,0); } }
 .ambust { animation: ambust .9s ease-out; }
-@media (max-height: 700px) { .amhold { height: 108px; } .amcnt { font-size: 50px; } .amq { font-size: 20px; margin: 6px 0 8px; } }
+@media (max-height: 700px) { .amhold { height: 104px; } .amcnt { font-size: 46px; } .amrul { height: 38px; } .amq { font-size: 20px; margin: 6px 0 8px; } }
 </style>`);
 const AM_TOP = (back, pill) => `<div class="top"><button class="small" data-go="${back}">→ ${back === 'hub' ? 'כל המשחקים' : 'לעד מתי'}</button>${pill || ''}</div>`;
 document.body.insertAdjacentHTML('beforeend', `
@@ -166,7 +209,8 @@ document.body.insertAdjacentHTML('beforeend', `
     <p>ככל שעוצרים קרוב יותר לתשובה - יותר נקודות. בול על התשובה = 120 נקודות 🎯 (בכמויות: עד 2% מתחת או 1% מעל).</p>
     <p>לפני התשובה: בשנים - שנה לפני = 95, 5 שנים = 75, 10 שנים = 50, 20 ומעלה = 0. בכמויות - 90% מהתשובה = 90 נקודות, חצי = 37, שליש = 0.</p>
     <p>אפשר לעבור קצת ועדיין לקבל נקודות: בשנים - שנה אחרי = 75, שנתיים = 50, 3 שנים = 25, 4 ומעלה = 0 💥. בכמויות - 5% מעל = 65, 10% = 32, 15% ומעלה = 0 💥. לעבור עולה יותר מלעצור לפני!</p>
-    <p>שנים עולות 8 בשנייה. כמויות עולות פי 10 כל 3 שניות - ככל שמחזיקים, הן מאיצות.</p>
+    <p>📏 מתחת למספר יש סרגל שזז בקצב קבוע: בערך שנתה בכל שנייה. רואים מראש לאן המספר מגיע ומתי לעזוב. שנים עולות 8 בשנייה, כמויות פי 10 כל 3 שניות.</p>
+    <button id="amTutBtn">🎓 שאלת אימון (בלי נקודות)</button>
   </details>
 </section>
 <section id="amvPlay" class="screen" hidden>
@@ -175,7 +219,9 @@ document.body.insertAdjacentHTML('beforeend', `
   <div class="vchips" id="amVsBoard" hidden></div>
   <div class="amq" id="amQ"></div>
   <div class="amunit" id="amUnit"></div>
+  <div class="amtut" id="amTut" hidden></div>
   <div class="amcnt" id="amCnt"></div>
+  <div class="amrul" id="amRul"><div class="amstrip" id="amStrip"></div><i class="amarrow"></i></div>
   <div class="amhint" id="amHint"></div>
   <button class="amhold" id="amHold">✋ לחצו והחזיקו</button>
   <button id="amSkip">לא יודע/ת (0 נק׳)</button>
@@ -290,6 +336,7 @@ function amRender(id) {   // go() calls this before showing a screen of this gam
 // ---------- one solo game: daily / practice / archive ----------
 let AMG = null;   // { kind, day, ids, i, res: [{id, v, p, o}] }
 function amStart(kind, day) {
+  if (!amSt().tut && !(kind === 'day' && amSt().days[day])) return amTutorial(() => amStart(kind, day));
   const x = amSt();
   if (kind === 'day' && x.days[day]) return go('amv');
   if (x.cur && x.cur.kind === kind && (kind === 'pr' || x.cur.day === day) && x.cur.i < x.cur.ids.length && x.cur.ids.every((id) => AM.qs[id])) AMG = x.cur;
@@ -313,10 +360,14 @@ function amShowQ() {
 let AMA = null;
 function amAsk(q, end, onLock) {
   if (AMA) { clearInterval(AMA.t); cancelAnimationFrame(AMA.raf); }
-  AMA = { q, end, done: false, onLock, hold: 0 };
+  AMA = { q, end, done: false, onLock, hold: 0, tut: !!q.tut };
   $('amQ').textContent = q.q; $('amUnit').textContent = q.u ? 'התשובה ב' + q.u : q.t === 'y' ? 'התשובה היא שנה' : '';
   $('amCnt').className = 'amcnt'; $('amCnt').textContent = amFmt(q, amStartOf(q));
-  $('amHint').textContent = 'המספר עולה כל עוד מחזיקים. עזבו כמה שיותר קרוב לתשובה!';
+  $('amHint').textContent = 'הסרגל זז בקצב קבוע - בערך שנתה בשנייה. עזבו כמה שיותר קרוב לתשובה!';
+  $('amTut').hidden = !q.tut; $('amTut').textContent = q.tut ? '🎓 לחצו על הכפתור הירוק והחזיקו אותו 👇' : '';
+  $('amSkip').textContent = q.tut ? 'דילוג על האימון' : 'לא יודע/ת (0 נק׳)';
+  AMA.rulBase = amRulBuild(q);
+  { const st = amStartOf(q); amRulAt(q, st); requestAnimationFrame(() => amRulAt(q, st)); }   // now, and again once the screen has its width
   const H = $('amHold');
   H.disabled = $('amSkip').disabled = false; H.hidden = $('amSkip').hidden = false;
   H.classList.remove('on'); H.textContent = '✋ לחצו והחזיקו';
@@ -343,11 +394,13 @@ function amPress(e) {
   $('amHold').classList.add('on'); $('amHold').textContent = '🖐️ עוזבים = עוצרים';
   $('amCnt').className = 'amcnt on'; $('amSkip').disabled = true;
   $('amHint').textContent = 'עד מתי? כמה עוד?';
+  if (a.tut) $('amTut').textContent = '📏 רואים איך הסרגל זז? עזבו כשהחץ האדום מגיע ל-' + amFmt(a.q, a.q.a) + '!';
   const step = () => {
     if (AMA !== a || a.done) return;
     const ms = performance.now() - a.hold;
     if (ms >= AM_HOLD * 1000) { amRelease(); return; }
     $('amCnt').textContent = amFmt(a.q, amVal(a.q, ms));
+    amRulAt(a.q, amRaw(a.q, ms));
     a.raf = requestAnimationFrame(step);
   };
   step();
@@ -355,8 +408,9 @@ function amPress(e) {
 function amRelease() {
   const a = AMA;
   if (!a || a.done || !a.hold) return;
-  const v = amVal(a.q, Math.min(performance.now() - a.hold, AM_HOLD * 1000));
+  const ms = Math.min(performance.now() - a.hold, AM_HOLD * 1000), v = amVal(a.q, ms);
   $('amCnt').textContent = amFmt(a.q, v); $('amCnt').className = 'amcnt lock';
+  amRulAt(a.q, amRaw(a.q, ms));
   try { if (navigator.vibrate) navigator.vibrate(35); } catch (x) { /* no vibration */ }
   amLockNow(v);
 }
@@ -367,6 +421,7 @@ function amLockNow(v) {
   $('amHold').disabled = $('amSkip').disabled = true; $('amHold').classList.remove('on');
   $('amHold').textContent = v == null ? '⏱ לא נענתה' : '🔒 ' + amFmt(a.q, v);
   $('amHint').textContent = '';
+  if (a.tut) $('amTut').hidden = true;
   a.onLock(v);
 }
 (() => {
@@ -381,6 +436,26 @@ function amLockNow(v) {
   addEventListener('blur', amRelease);
 })();
 $('amSkip').onclick = () => amLockNow(null);
+// The practice question (v54): the first time a player plays (a daily, practice, archive or any duel), one question
+// with no points that shows the ruler; then the game they chose. Again any time: the rules' "🎓 שאלת אימון".
+const AM_TUT = { id: 'tut', q: 'כמה ימים יש בשנה (לא מעוברת)?', a: 365, u: 'ימים', t: 'n', tut: 1, st: 10, stA: 365 };
+function amTutorial(then) {
+  const q = Object.assign({}, AM_TUT), done = () => { const x = amSt(); if (!x.tut) { x.tut = 1; save(); } then(); };
+  $('amVsBoard').hidden = true; $('amWaitNote').textContent = '';
+  $('amNo').textContent = '🎓 שאלת אימון - בלי נקודות'; $('amScore').textContent = '0';
+  amAsk(q, Date.now() + 120000, (v) => {
+    if (v == null) { done(); return; }
+    setTimeout(() => {
+      if ($('amvPlay').hidden) return;
+      amReveal(q, { v, p: amPts(q, v), o: amOver(q, v) ? 1 : 0 }, null, 0, '🎓 שאלת אימון');
+      $('amRNext').hidden = false; $('amRNext').textContent = '▶ הבנתי - למשחק!';
+      $('amRNext').onclick = done;
+    }, 650);
+  });
+  show('amvPlay');
+}
+const amFirst = (then) => (amSt().tut ? then() : amTutorial(then));
+$('amTutBtn').onclick = () => amTutorial(() => go('amv'));
 function amStatPost(q, v, p, d) { S.pend.push({ tp: 'shamq-' + q.id, m: { v, p, d: d || 0 } }); save(); flush(); }
 function amSolo(v) {
   const g = AMG, q = amQ(g.ids[g.i]), p = amPts(q, v), o = amOver(q, v) ? 1 : 0;
@@ -449,6 +524,7 @@ function amReveal(q, mine, players, total, no) {
     $('amRStats').textContent = '';
   } else {
     $('amRLine').innerHTML = amLine(q, [], mine);
+    if (q.tut) { $('amRStats').textContent = 'ככה זה עובד בכל שאלה: הסרגל זז באותו קצב, ואתם מחליטים מתי לעזוב 🙂'; show('amvRev'); return; }
     $('amRStats').textContent = 'בודקים איך הלך לשאר השחקנים...';
     amStatsOf(q).then((list) => {
       if ($('amRQ').textContent !== q.q) return;
@@ -807,6 +883,7 @@ function avTryJoin(code) {   // true when this player is in: a game started with
   });
 }
 async function amJoinCode(code) {
+  if (!amSt().tut) return amTutorial(() => amJoinCode(code));   // links and accepted invites: the practice question first
   code = String(code || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{5}$/.test(code)) { go('amvVs'); $('amVsMsg').textContent = 'הקוד הוא 5 תווים'; return; }
   AM.qtok++;
@@ -874,6 +951,7 @@ function amRenderVs() {
 $('amVsName').onchange = () => { const err = setName($('amVsName').value); if (err) { toast(err); $('amVsName').value = S.name || ''; } };
 // a duel with a friend who is online: the invite shows up inside their game (inbox { ty: 'inv', gm: 'amv', code })
 async function amInvite(u, n) {
+  if (!amSt().tut) return amTutorial(() => amInvite(u, n));
   if (!S.name) return toast('קודם בוחרים שם');
   if (typeof chatClose === 'function') chatClose();
   AM.qtok++;
@@ -886,8 +964,8 @@ async function amInvite(u, n) {
   setTimeout(() => { if (AV === v && !v.st.start) $('amwText').textContent = nm16(n) + ' לא ענה/תה. אפשר לחכות, או לשלוח את הקוד למישהו אחר.'; }, 120000);
 }
 $('amInvOnBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); chatOpen('on'); };
-$('amQuickBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); amQuick(); };
-$('amRoomBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); AM.qtok++; avWait('👥 חדר עד מתי', 'פותחים חדר...', ''); avHost(true); };
+$('amQuickBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); amFirst(() => amQuick()); };
+$('amRoomBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); amFirst(() => { AM.qtok++; avWait('👥 חדר עד מתי', 'פותחים חדר...', ''); avHost(true); }); };
 $('amJoinBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); amJoinCode($('amCode').value); };
 $('amCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('amJoinBtn').click(); });
 
