@@ -227,10 +227,10 @@ body.haredi .daily { border-color: #5b8bd9; }
 .hometag { margin: 0 0 10px; font-size: 14px; }
 details.rules { margin: 0 0 8px; color: var(--dim); font-size: 14px; text-align: right; }
 details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); text-align: center; }
-#wdGrid.wgrid { width: min(100%, 330px, calc((100vh - 390px) * .82)); width: min(100%, 330px, calc((100dvh - 390px) * .82)); }   /* the keyboard stays on screen */
+#wdGrid.wgrid { width: min(100%, 330px, calc((100vh - 395px) * .82)); width: min(100%, 330px, calc((100dvh - 395px) * .82)); }   /* the keyboard stays on screen */
 #rNext, #mtRNext { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 5; }   /* "next" always visible */
 @media (max-height: 760px) {
-  .k { padding: 11px 0; font-size: 18px; }
+  .kb .k { height: 52px; }
   .wc { font-size: 24px; }
   button.big { padding: 12px; font-size: 19px; }
   .card { padding: 12px; margin: 8px 0; }
@@ -241,7 +241,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
   .gcard { padding: 8px 12px; margin: 6px 0; }
   .gcard .gt .sub { -webkit-line-clamp: 1; }
   .gcard .gi { flex-basis: 44px; height: 44px; } .gcard .gi svg { width: 44px; height: 44px; }
-  .k { padding: 10px 0; }
+  .kb .k { height: 48px; }
 }
 .gsec { display: flex; align-items: center; gap: 10px; margin: 20px 2px 6px; color: var(--gold); font-weight: 900; font-size: 15px; letter-spacing: 3px; }
 .gsec::before, .gsec::after { content: ''; flex: 1; height: 8px; border-radius: 2px; opacity: .55;
@@ -256,12 +256,12 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 .wc.g { background: #4f9a3a; } .wc.y { background: #c79a1e; } .wc.x { background: #3a3f33; }
 @keyframes pop { 50% { transform: scale(1.1); } }
 @keyframes flip { 0% { transform: rotateX(90deg); } 100% { transform: none; } }
-.kb { margin: 10px -10px 0; max-width: 500px; user-select: none; direction: ltr; }   /* letters as on a Hebrew keyboard: ק at the left; into the side margins */
-@media (min-width: 540px) { .kb { margin: 10px auto 0; } }
-.kr { display: flex; gap: 4px; margin: 5px 0; justify-content: center; }
-/* every letter key the same width: the longest row = 8 letters + שלח and ⌫ (1.35 each) = 10.7 widths and 9 gaps */
-.k { flex: 0 0 calc((100% - 36px) / 10.7); min-width: 0; margin: 0; padding: 14px 0; font-size: 20px; border-radius: 8px; border: 0; background: #59633f; color: #fff; }
-.k.wide { flex-basis: calc((100% - 36px) / 10.7 * 1.35); font-size: 15px; }
+.kb { margin: 10px -12px 0; max-width: 520px; user-select: none; direction: ltr; }   /* letters as on a Hebrew keyboard: ק at the left; into the side margins */
+@media (min-width: 560px) { .kb { margin: 10px auto 0; } }
+.kr { display: flex; gap: 4px; margin: 6px 0; justify-content: center; }
+/* big keys for big fingers: every row has at most 8 keys (שלח and ⌫ sit in the 6-letter top row), all the same width */
+.k { flex: 0 0 calc((100% - 28px) / 8); min-width: 0; margin: 0; padding: 0; height: 56px; font-size: 24px; border-radius: 9px; border: 0; background: #59633f; color: #fff; }
+.k.act { background: #6f7a4a; font-size: 16px; font-weight: 800; }
 .k.g { background: #4f9a3a; } .k.y { background: #c79a1e; } .k.x { background: #2a2f23; color: #8a8a7a; }
 .wst { display: inline-block; width: 24%; } .wst b { display: block; font-size: 24px; color: var(--khaki); } .wst span { font-size: 12px; color: var(--dim); }
 .wdist { margin-top: 10px; text-align: right; }
@@ -2689,7 +2689,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 49;
+const APP_V = 50;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {

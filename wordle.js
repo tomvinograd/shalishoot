@@ -81,9 +81,10 @@ function wRender() {
   const best = {};   // the keyboard: best color seen for each letter
   for (const w of r.g) wColors(w, WG.ans).forEach((c, k) => { best[w[k]] = Math.max(best[w[k]] ?? -1, c); });
   const rows = ['קראטופ', 'שדגכעיחל', 'זסבהנמצת'];
-  $('wdKb').innerHTML = rows.map((row, i) => '<div class="kr">' + (i === 2 ? '<button class="k wide" data-k="enter">שלח</button>' : '') +
+  // שלח and ⌫ in the top row (it has only 6 letters), so no row has more than 8 keys and every key can be wide
+  $('wdKb').innerHTML = rows.map((row, i) => '<div class="kr">' + (i === 0 ? '<button class="k act" data-k="enter">שלח</button>' : '') +
     [...row].map((c) => `<button class="k ${best[c] === 2 ? 'g' : best[c] === 1 ? 'y' : best[c] === 0 ? 'x' : ''}" data-k="${c}">${c}</button>`).join('') +
-    (i === 2 ? '<button class="k wide" data-k="del">⌫</button>' : '') + '</div>').join('');
+    (i === 0 ? '<button class="k act" data-k="del">⌫</button>' : '') + '</div>').join('');
   $('wdKb').hidden = !!r.st;
   wEnd();
 }
