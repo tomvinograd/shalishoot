@@ -2769,44 +2769,57 @@ function renderHow() {
   }).reverse().join('');
 }
 
-// ---------- install as an app (as in Block Duel) ----------
+// ---------- install as an app (v66) ----------
+// Android Chrome/Edge/Samsung: the browser's own install window (beforeinstallprompt) when it offers it; otherwise, and
+// on iPhone (Apple lets no site install itself), numbered steps for this browser. A link opened inside WhatsApp /
+// Instagram / Facebook etc. cannot install - open it in the browser first. Already installed: no popup and no button
+// (S.inst is set when the app runs installed - Android shares it with the browser - or getInstalledRelatedApps says so).
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-$('installBtn').hidden = standalone;
-let installPrompt = null;
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
-addEventListener('appinstalled', () => { $('installBtn').hidden = $('installHelp').hidden = $('instOv').hidden = true; });
-// the install popup (v62, Tom): on the games page, once per visit, for players who have not installed and did not tick
+if (standalone && !S.inst) { S.inst = 1; save(); }
+const UA = navigator.userAgent;
+const isIOS = /iphone|ipad|ipod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Telegram|TikTok|musical_ly|Snapchat|; wv\)/i.test(UA);
+let installPrompt = null, installed = !!S.inst;
+const installUI = () => { $('installBtn').hidden = standalone || installed; if (installed) $('instOv').hidden = true; };
+installUI();
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; installed = false; installUI(); });
+addEventListener('appinstalled', () => { installed = true; S.inst = 1; save(); $('installHelp').hidden = true; installUI(); toast('📲 הותקן! אפשר לפתוח מהמסך הבית'); });
+if (!standalone && navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then((L) => { if (L && L.length) { installed = true; installUI(); } }).catch(() => {});
+function installHowHtml() {   // numbered steps for this phone and browser
+  const ol = (L) => '<ol style="margin:6px 0;padding-inline-start:22px;line-height:1.6">' + L.map((x) => '<li>' + x + '</li>').join('') + '</ol>';
+  if (inApp) return '<b>פתחתם את הקישור מתוך אפליקציה (וואטסאפ, אינסטגרם...)</b> - משם אי אפשר להתקין.' +
+    ol(['לוחצים על ⋮ או ••• בפינה', 'בוחרים "פתיחה בדפדפן" (Chrome / Safari)', 'שם לוחצים שוב על "התקנה"']) + '<button class="small" id="instCopy" style="width:auto">📋 או העתיקו את הקישור</button>';
+  if (isIOS && /CriOS|EdgiOS/.test(UA)) return ol(['לוחצים על כפתור השיתוף <b>⬆️</b> שליד שורת הכתובת', 'בוחרים <b>"הוספה למסך הבית"</b>', 'לוחצים <b>"הוסף"</b>']) + 'לא מופיע? פותחים את האתר ב-Safari ועושים אותו דבר.';
+  if (isIOS) return ol(['לוחצים על כפתור השיתוף <b>⬆️</b> בתחתית המסך (ב-Safari)', 'גוללים למטה ובוחרים <b>"הוספה למסך הבית" ➕</b>', 'לוחצים <b>"הוסף"</b> למעלה']) + 'משתמשים בדפדפן אחר? פותחים את האתר ב-Safari.';
+  if (/SamsungBrowser/.test(UA)) return ol(['לוחצים על התפריט <b>☰</b> למטה', 'בוחרים <b>"הוסף דף אל"</b> ← <b>"מסך הבית"</b>', 'מאשרים <b>"הוסף"</b>']);
+  return ol(['לוחצים על <b>⋮</b> בפינה העליונה של הדפדפן', 'בוחרים <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b>', 'מאשרים <b>"התקנה"</b>']) + 'אין אפשרות כזאת? פותחים את הקישור ב-Chrome. אם כתוב "פתיחה באפליקציה" - האתר כבר מותקן.';
+}
+const copyLink = async () => { const link = location.origin + location.pathname; try { await navigator.clipboard.writeText(link); toast('הקישור הועתק - הדביקו אותו בדפדפן'); } catch (e) { prompt('העתיקו:', link); } };
+async function installNow(howEl) {   // the browser's window if it offers one, else the steps
+  if (installPrompt && !inApp) {
+    const pr = installPrompt; installPrompt = null;
+    try { pr.prompt(); const c = await pr.userChoice; if (c && c.outcome === 'accepted') { $('instOv').hidden = true; return; } } catch (e) { /* fall back to the steps */ }
+  }
+  howEl.innerHTML = installHowHtml(); howEl.hidden = false;
+  const cp = howEl.querySelector('#instCopy'); if (cp) cp.onclick = copyLink;
+}
+// the install popup (v62): on the games page, once per visit, for players who have not installed and did not tick
 // "don't ask again"; after the new-game popup, never over another popup or the chat
 let instShown = false;
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-const installHowText = () => (isIOS
-  ? 'באייפון: פותחים את האתר ב-Safari, לוחצים על כפתור השיתוף (הריבוע עם החץ למעלה) ואז "הוסף למסך הבית".'
-  : 'לוחצים על תפריט ⋮ בדפדפן ואז "התקנת אפליקציה" או "הוספה למסך הבית". אם האפשרות לא מופיעה, פותחים את הקישור ב-Chrome.');
 function installPop() {
-  if (standalone || S.instNo || instShown || !S.name || $('hub').hidden || !$('ngOv').hidden || !$('adOv').hidden || !$('invBar').hidden || !$('chatP').hidden) return;
+  if (standalone || installed || S.instNo || instShown || !S.name || $('hub').hidden || !$('ngOv').hidden || !$('adOv').hidden || !$('invBar').hidden || !$('chatP').hidden) return;
   instShown = true;
   $('instNo').checked = false; $('instHow').hidden = true;
   $('instOv').hidden = false;
 }
 $('instLater').onclick = () => { if ($('instNo').checked) { S.instNo = 1; save(); } $('instOv').hidden = true; };
-$('instGo').onclick = async () => {
-  if (installPrompt) {
-    const pr = installPrompt; installPrompt = null; pr.prompt();
-    try { const c = await pr.userChoice; if (c && c.outcome === 'accepted') $('instOv').hidden = true; } catch (e) { /* older browser */ }
-    return;
-  }
-  $('instHow').textContent = installHowText(); $('instHow').hidden = false;
-};
-$('installBtn').onclick = async () => {
-  if (installPrompt) { const pr = installPrompt; installPrompt = null; pr.prompt(); return; }
-  $('installHelp').textContent = installHowText();
-  $('installHelp').hidden = false;
-};
+$('instGo').onclick = () => installNow($('instHow'));
+$('installBtn').onclick = () => installNow($('installHelp'));
 
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 65;
+const APP_V = 66;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
