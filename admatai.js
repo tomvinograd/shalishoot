@@ -160,6 +160,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .amcnt.lock { color: var(--gold); opacity: 1; }
 .amhold { display: block; height: 130px; margin: 12px 0 8px; border-radius: 24px; border: 3px solid var(--gold); background: radial-gradient(circle at 50% 35%, #6b8f3c, #36481d); color: #fff; font-size: 25px; font-weight: 900;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#amvPlay { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }   /* v58: no text selection to start on a long press */
 .amhold.on { background: radial-gradient(circle at 50% 35%, #d8b445, #86691a); transform: scale(.97); }
 .amhold:disabled { opacity: .55; cursor: default; }
 .amrul { position: relative; height: 42px; margin: 6px 0 0; overflow: hidden; direction: ltr; border-radius: 10px; background: rgba(0,0,0,.28); border: 1px solid var(--line);
@@ -429,14 +430,34 @@ function amLockNow(v) {
 }
 (() => {
   const H = $('amHold');
-  H.addEventListener('pointerdown', (e) => { e.preventDefault(); amPress(e); });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => H.addEventListener(ev, amRelease));
+  // Fingers (v58): touch events. preventDefault on touchstart/touchmove keeps the phone from starting its own long-press
+  // gesture; the hold ends only when THIS finger lifts (anywhere on the screen) or the system cancels the touch
+  // (a call, the notification shade). Pointer events from fingers are ignored - their pointercancel / lostpointercapture
+  // used to end the hold by itself.
+  let touchId = null;
+  H.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (touchId != null || !e.changedTouches.length) return;
+    touchId = e.changedTouches[0].identifier;
+    amPress(null);
+  }, { passive: false });
+  H.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  const touchEnd = (e) => {
+    if (touchId == null || ![...e.changedTouches].some((x) => x.identifier === touchId)) return;
+    touchId = null;
+    amRelease();
+  };
+  document.addEventListener('touchend', touchEnd);
+  document.addEventListener('touchcancel', touchEnd);
+  // mouse and pen: pointer events, captured so the release counts anywhere
+  H.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; e.preventDefault(); amPress(e); });
+  ['pointerup', 'pointercancel'].forEach((ev) => H.addEventListener(ev, (e) => { if (e.pointerType !== 'touch') amRelease(); }));
   H.addEventListener('contextmenu', (e) => e.preventDefault());
   const key = (e) => (e.key === ' ' || e.key === 'Enter') && !$('amvPlay').hidden && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
   document.addEventListener('keydown', (e) => { if (key(e)) { e.preventDefault(); if (!e.repeat) amPress(null); } });
   document.addEventListener('keyup', (e) => { if (key(e)) { e.preventDefault(); amRelease(); } });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') amRelease(); });
-  addEventListener('blur', amRelease);
+  addEventListener('blur', () => { if (touchId == null) amRelease(); });   // a keyboard/mouse hold when the window loses focus
 })();
 $('amSkip').onclick = () => amLockNow(null);
 // The practice question (v54): the first time a player plays (a daily, practice, archive or any duel), one question
