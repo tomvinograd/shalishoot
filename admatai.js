@@ -8,7 +8,7 @@
 // least 5, over by d: 100 x (1 - d/10) (10+ years over = 0 💥); a quantity - 98%..101% of the answer = 120, below:
 // 100 x (1 + ln(r) / ln 10) but at least 5 (90% = 95, half = 70, a quarter = 40), above: 100 x (1 - ln(r) / ln 1.5)
 // (10% over = 76, 20% = 55, 1.5x+ = 0 💥). Stopping before the answer always scores; only far over = 0. The counter (v56, Tom: a bit slower): a year climbs 6 a
-// second, a quantity x10 every 4 seconds; it starts (the same for everyone: a hash of the question) 5-134 years or 2x-5000x below the
+// second, a quantity x10 every 4 seconds; it starts (the same for everyone: a hash of the question) 5-64 years or 2x-500x below the
 // answer, so the start does not give the answer away. 25 s to press, up to 20 s of holding. 7 questions.
 // Daily (day 1 = 30 Nov 2026, the same 7 for everyone), free practice, archive, boards, online duel (quick match, rooms
 // with friends 2-8), admin editor. Topics: stops /t/shamq-<id> {v, p, d}; boards /t/sham-d<day> {s, n},
@@ -16,7 +16,8 @@
 // list /t/shalobby.
 'use strict';
 const AM_YPS = 6, AM_NSEC = 4;   // the climb: years per second / seconds per x10
-const AM_PER = 7, AM_SEC = 25, AM_HOLD = 25, AM_REV = 6000, AM_GRACE = 3000, AM_BUL = 120, AM_MAX = AM_PER * AM_BUL;
+const AM_PER = 7, AM_SEC = 25, AM_HOLD = 15,   // AM_HOLD (v57, Tom): never hold more than 15 s; the answer comes within ~12.5 s
+     AM_REV = 6000, AM_GRACE = 3000, AM_BUL = 120, AM_MAX = AM_PER * AM_BUL;
 const AM = { qs: {}, order: [], adm: {}, stats: {}, tab: 'day', aq: null };
 const amDay = () => todayNo() - 1;   // Shalishoot's day 1 = 29 Nov; this game's day 1 = 30 Nov
 const amNum = (s) => { const t = String(s == null ? '' : s).replace(/[,\s'׳]/g, ''); return /^-?\d*\.?\d+$/.test(t) ? +t : NaN; };
@@ -31,9 +32,9 @@ function amStartOf(q) {   // where the counter starts
   if (q.st != null && q.stA === q.a) return q.st;
   const r = amHash(q.id + '|' + q.a);
   let st;
-  if (q.t === 'y') st = Math.max(q.a > 20 ? 0 : -Infinity, Math.floor((q.a - 5 - Math.floor(r * 130)) / 10) * 10);   // early years (70 CE): not below year 0
+  if (q.t === 'y') st = Math.max(q.a > 20 ? 0 : -Infinity, Math.floor((q.a - 5 - Math.floor(r * 60)) / 10) * 10);   // early years (70 CE): not below year 0
   else {
-    const x = q.a / Math.pow(10, 0.3 + 3.4 * r), k = Math.pow(10, Math.floor(Math.log10(x))), m = x / k;
+    const x = q.a / Math.pow(10, 0.3 + 2.4 * r), k = Math.pow(10, Math.floor(Math.log10(x))), m = x / k;
     st = (m >= 5 ? 5 : m >= 2 ? 2 : 1) * k;   // a round number: 1, 2 or 5 x 10^k
     if (Number.isInteger(q.a) && q.a >= 1) st = Math.max(1, Math.round(st));
     if (st >= q.a) st = q.a / 2;
@@ -211,7 +212,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <p>ככל שעוצרים קרוב יותר לתשובה - יותר נקודות. בול על התשובה = 120 נקודות 🎯 (בכמויות: עד 2% מתחת או 1% מעל).</p>
     <p>עצרתם לפני התשובה - תמיד מקבלים נקודות: בשנים - שנה לפני = 98, 5 שנים = 88, 10 שנים = 75, 20 שנים = 50, ורחוק יותר - לפחות 5. בכמויות - 90% מהתשובה = 95 נקודות, חצי = 70, רבע = 40, ורחוק יותר - לפחות 5.</p>
     <p>אפשר גם לעבור קצת: בשנים - שנה אחרי = 90, שנתיים = 80, 5 שנים = 50, 10 ומעלה = 0 💥. בכמויות - 10% מעל = 76, 20% = 55, פי 1.5 ומעלה = 0 💥. רק מי שעובר בהרבה מקבל 0.</p>
-    <p>📏 מתחת למספר יש סרגל שזז בקצב קבוע: בערך שנתה כל שנייה וחצי. רואים מראש לאן המספר מגיע ומתי לעזוב. שנים עולות 6 בשנייה, כמויות פי 10 כל 4 שניות.</p>
+    <p>📏 מתחת למספר יש סרגל שזז בקצב קבוע: בערך שנתה כל שנייה וחצי. רואים מראש לאן המספר מגיע ומתי לעזוב. שנים עולות 6 בשנייה, כמויות פי 10 כל 4 שניות. אף פעם לא צריך להחזיק יותר מ-15 שניות.</p>
     <button id="amTutBtn">🎓 שאלת אימון (בלי נקודות)</button>
   </details>
 </section>
