@@ -209,6 +209,13 @@ body.haredi .daily { border-color: #5b8bd9; }
 .gon.homewaitc { color: #8dffb0; }
 .myname { width: auto; display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 14px; }
 .myname.bad { border-color: var(--bad); color: #ffb4a8; }
+.ndot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #e74c3c; margin-inline-start: 6px; vertical-align: middle; box-shadow: 0 0 0 2px rgba(231,76,60,.3); }
+.newsit { text-align: right; margin: 10px 0; }
+.newsit .nh { color: var(--dim); font-size: 13px; margin-bottom: 2px; }
+.newsit .nt { font-size: 17px; font-weight: 800; line-height: 1.35; }
+.newsit ul { margin: 6px 0 0; padding-inline-start: 20px; color: var(--dim); font-size: 14px; line-height: 1.45; }
+.newsit.fresh { border-color: var(--gold); }
+.newtag { display: inline-block; background: var(--gold); color: #1b2010; font-size: 11px; font-weight: 900; border-radius: 6px; padding: 1px 6px; margin-inline-start: 6px; }
 .kickbtn { position: fixed; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30; width: auto; margin: 0; padding: 9px 13px; border-radius: 999px; font-size: 20px; }
 .kickm { position: fixed; inset: 0; z-index: 45; background: #000b; display: grid; place-items: center; padding: 16px; }
 .kickm .kbox { width: min(380px, 100%); background: #1e2410; border: 2px solid var(--line); border-radius: 14px; padding: 14px; text-align: right; }
@@ -301,7 +308,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 <div class="dbclosed" id="dbClosed" hidden>🔒 <b>חלקי האונליין נחים עד ה-1 בחודש</b><br>כדי שהאתר יישאר חינמי: צ'אט, דו-קרבות, טבלאות ושיעורי הנדירות חוזרים ב-1 לחודש. שלישות לבד, וורדל ושאר המשחקים עובדים כרגיל.</div>
 <section id="hub" class="screen" style="padding-top:calc(18px + env(safe-area-inset-top))">
   <div class="siteon"><span class="gon zero" data-on="all" hidden><i></i><span></span></span></div>
-  <div style="text-align:center;margin:-2px 0 8px"><button class="small myname" id="myName"></button></div>
+  <div style="text-align:center;margin:-2px 0 8px"><button class="small myname" id="myName"></button> <button class="small myname" id="newsBtn">🆕 מה חדש</button></div>
   <div class="card gcard" id="gQuiz"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M32 13l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L32 31.6l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z" fill="#e7d9a8"/><path d="M19 40l13 7 13-7M19 46.5l13 7 13-7" fill="none" stroke="#e7d9a8" stroke-width="3.6" stroke-linejoin="round"/></svg></div><div class="gt"><span class="tag">טריוויה</span><b>שלישות</b><span class="gon homewaitc" id="gQuizWait" hidden><i></i><span></span></span><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span><span class="gon zero" data-on="quiz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gWordle"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><g fill="none" stroke="#e7d9a8" stroke-width="2.4"><rect x="15" y="17" width="10" height="10" rx="1.5"/><rect x="27" y="17" width="10" height="10" rx="1.5" fill="#6b8f3c"/><rect x="39" y="17" width="10" height="10" rx="1.5"/><rect x="15" y="29" width="10" height="10" rx="1.5" fill="#b08a2a"/><rect x="27" y="29" width="10" height="10" rx="1.5"/><rect x="39" y="29" width="10" height="10" rx="1.5" fill="#6b8f3c"/><rect x="15" y="41" width="10" height="7" rx="1.5"/><rect x="27" y="41" width="10" height="7" rx="1.5"/><rect x="39" y="41" width="10" height="7" rx="1.5"/></g></svg></div><div class="gt"><span class="tag">צופן</span><b id="gWordleT">וורדל צבאי</b><span class="sub" id="gWordleSub"></span><span class="gon zero" data-on="wordle" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gMtv"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M12 40h40" stroke="#e7d9a8" stroke-width="2.4" stroke-linecap="round"/><path d="M16 36v8M24 37.5v5M32 36v8M40 37.5v5M48 36v8" stroke="#e7d9a8" stroke-width="1.8" stroke-linecap="round"/><path d="M22 31h-3v18h3M42 31h3v18h-3" fill="none" stroke="#6b8f3c" stroke-width="3" stroke-linejoin="round"/><rect x="22" y="38" width="20" height="4" fill="#6b8f3c" opacity=".55"/><path d="M34 16c-4 0-6.5 3-6.5 6.3 0 4.4 6.5 10.7 6.5 10.7s6.5-6.3 6.5-10.7C40.5 19 38 16 34 16z" fill="#c0392b" stroke="#e7d9a8" stroke-width="1.4"/><circle cx="34" cy="22.3" r="2.2" fill="#e7d9a8"/></svg></div><div class="gt"><span class="tag">הערכות</span><b>מטווח</b><span class="sub" id="gMtvSub">כמה שניות יש ביממה? כוונו טווח - צר ופגע = הרבה נקודות. משימה יומית ודו-קרב</span><span class="gon zero" data-on="range" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
@@ -315,6 +322,13 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
   </div>
   <p id="installHelp" hidden></p>
   <div style="text-align:center"><button class="link" data-go="admin" id="adminLink">🔐 כניסת מנהלים</button></div>
+</section>
+
+<section id="news" class="screen" hidden>
+  <div class="top"><button class="small" data-go="hub">→ כל המשחקים</button><span class="pill" id="newsVer"></span></div>
+  <h2>🆕 מה חדש</h2>
+  <p class="note" style="text-align:center">כל העדכונים שעלו לאתר - החדשים למעלה</p>
+  <div id="newsList"></div>
 </section>
 
 <div class="invbar" id="invBar" hidden><div class="t" id="invT"></div><div class="row"><button class="big" id="invYes">⚔️ יאללה!</button><button id="invNo">לא עכשיו</button></div></div>
@@ -627,6 +641,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 </section>
 
 <script>window.Q = window.Q || []; window.qRetry = (el) => { if (el.dataset.retry) return; const sc = document.createElement('script'); sc.dataset.retry = 1; sc.src = el.getAttribute('src') + '?r=' + Date.now(); sc.onload = () => window.qLate && window.qLate(); document.head.append(sc); };</script>
+<script src="news.js"></script>
 <script src="q-people.js" onerror="qRetry(this)"></script>
 <script src="q-places.js" onerror="qRetry(this)"></script>
 <script src="q-culture.js" onerror="qRetry(this)"></script>
@@ -1146,7 +1161,7 @@ function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.dai
 // ---------- screens ----------
 function show(id) { document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); if (typeof presSet === 'function') presSet(id); }
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
-function go(id) { if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id === 'hub') renderHub(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); show(id); }
+function go(id) { if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id === 'hub') renderHub(); if (id === 'news') renderNews(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); show(id); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
 const placeOf = (score) => { let i = 0; PLACES.forEach((p, k) => { if (score >= p.at) i = k; }); return i; };
 function meter(el, score) {
@@ -1180,6 +1195,7 @@ function renderHub() {
   $('gQuizSub').textContent = '7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.' + (q ? ' · היום: ' + q.score + ' נק׳ ✔' : '');
   if (typeof mtHubSub === 'function') mtHubSub();
   if (typeof amHubSub === 'function') amHubSub();
+  if (typeof newsDot === 'function') newsDot();
 }
 $('gQuiz').onclick = () => go('home');
 $('gMtv').onclick = () => go('mtv');
@@ -2702,7 +2718,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 51;
+const APP_V = 52;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -3047,6 +3063,21 @@ function changeName() {   // the welcome screen, as a name changer
   };
 }
 $('myName').onclick = changeName;
+// ---------- what's new: news.js (one line per publish, tools/bump_version.py adds it) ----------
+const NEWS_L = () => (Array.isArray(window.NEWS) ? window.NEWS : []);
+const newsTop = () => NEWS_L().reduce((m, x) => Math.max(m, +x.v || 0), 0);
+const newsSeen = () => (S.newsV != null ? +S.newsV : 50);   // players from before the page: what came after v50 is new to them
+function newsDot() { $('newsBtn').innerHTML = '🆕 מה חדש' + (newsTop() > newsSeen() ? '<i class="ndot"></i>' : ''); }
+function renderNews() {
+  const seen = newsSeen(), L = NEWS_L().slice().sort((a, b) => (+b.v || 0) - (+a.v || 0) || String(b.d).localeCompare(String(a.d)));
+  const date = (d) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ''); return m ? +m[3] + '.' + +m[2] + '.' + m[1].slice(2) : ''; };
+  $('newsVer').textContent = 'הגרסה שלכם: ' + APP_V;
+  $('newsList').innerHTML = L.map((x) => { const fresh = +x.v > seen; return `<div class="card newsit${fresh ? ' fresh' : ''}"><div class="nh">${esc(date(x.d))}${+x.v ? ' · גרסה ' + (+x.v) : ''}${fresh ? '<span class="newtag">חדש</span>' : ''}</div>` +
+    `<div class="nt">${esc(x.t || '')}</div>${Array.isArray(x.i) && x.i.length ? '<ul>' + x.i.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : ''}</div>`; }).join('') || '<p class="note">אין עדיין עדכונים</p>';
+  if (newsTop() > (S.newsV || 0)) { S.newsV = newsTop(); save(); }
+  newsDot();
+}
+$('newsBtn').onclick = () => go('news');
 
 // ---------- my record against each opponent (both duel games; kept on this phone) ----------
 // S.h2h[game][uid] = { n: their name, w, l, d, s: the streak (+3 = 3 wins in a row, -2 = 2 losses), t: last game }.

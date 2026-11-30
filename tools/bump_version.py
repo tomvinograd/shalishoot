@@ -2,13 +2,18 @@
 
     python tools/bump_version.py "מה חדש, במשפט קצר בעברית"
 
-Raises APP_V in index.html, v in version.json (with the note) and the service-worker cache name. Then commit + push.
+Raises APP_V in index.html, v in version.json (with the note) and the service-worker cache name, and adds the note as
+a new line at the top of news.js (the players' "מה חדש" page; add details to its "i" list by hand if useful).
+--quiet: a technical publish - no line in news.js. Then commit + push.
 """
 import json, re, sys
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-note = sys.argv[1] if len(sys.argv) > 1 else ""
+quiet = "--quiet" in sys.argv
+args = [a for a in sys.argv[1:] if a != "--quiet"]
+note = args[0] if args else ""
 ver = json.loads((ROOT / "version.json").read_text(encoding="utf-8"))["v"] + 1
 html = (ROOT / "index.html").read_text(encoding="utf-8")
 html, n = re.subn(r"const APP_V = \d+;", f"const APP_V = {ver};", html)
@@ -19,4 +24,10 @@ sw, n = re.subn(r"const CACHE = 'shalishoot-v\d+';", f"const CACHE = 'shalishoot
 assert n == 1, "CACHE not found"
 (ROOT / "sw.js").write_text(sw, encoding="utf-8")
 (ROOT / "version.json").write_text(json.dumps({"v": ver, "note": note}, ensure_ascii=False) + "\n", encoding="utf-8")
-print("version", ver, note)
+if note and not quiet:
+    news = (ROOT / "news.js").read_text(encoding="utf-8")
+    head = "window.NEWS = [\n"
+    assert head in news, "news.js: window.NEWS line not found"
+    line = "  " + json.dumps({"v": ver, "d": datetime.now().strftime("%Y-%m-%d"), "t": note, "i": []}, ensure_ascii=False) + ",\n"
+    (ROOT / "news.js").write_text(news.replace(head, head + line, 1), encoding="utf-8")
+print("version", ver, note, "(no news line)" if quiet or not note else "(+ news line)")
