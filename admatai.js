@@ -3,9 +3,10 @@
 // post, flush, lbRead, MEDAL, nm16, afterGameAd, isAdmin, ADMQ, admqSend, admqUnlock, signedChanges, signedFetch, CLK,
 // clockFrom, chatOpen, DBOFF, h2hResults, h2hList, kickOk, namesLoad, boardName, setName, rid, norm). Rules (Tom, 30 Nov
 // 2026): every question has a number as its answer. The player presses and holds: a counter climbs from a starting number,
-// and letting go locks the number on the counter. At or below the answer: the closer, the more points - a quantity
-// 100 x (1 - ln(answer / stop) / ln 10) (half the answer = 70, a tenth = 0), a year 100 x (1 - years short / 33); within 2%
-// (a year: the exact year) = 120 "בול". Over the answer, even by 1: 0 💥. The counter: a year climbs 8 a second, a
+// and letting go locks the number on the counter. The closer to the answer, the more points (Tom 30 Nov, v53: steeper,
+// and a little over still scores): a year - exact = 120 "בול", short by d: 100 x (1 - d/20), over by d: 100 x (1 - d/4)
+// (4+ years over = 0 💥); a quantity - 98%..101% of the answer = 120, below: 100 x (1 + ln(r) / ln 3) (90% = 90,
+// half = 37, a third = 0), above: 100 x (1 - ln(r) / ln 1.15) (5% over = 65, 10% = 32, 15%+ = 0 💥). The counter: a year climbs 8 a second, a
 // quantity x10 every 3 seconds; it starts (the same for everyone: a hash of the question) 5-134 years or 2x-5000x below the
 // answer, so the start does not give the answer away. 25 s to press, up to 20 s of holding. 7 questions.
 // Daily (day 1 = 30 Nov 2026, the same 7 for everyone), free practice, archive, boards, online duel (quick match, rooms
@@ -48,16 +49,21 @@ function amVal(q, ms) {   // the counter after holding ms milliseconds
   if (q.t === 'y') return Math.floor(st + 8 * s);
   return amRound(q, st * Math.pow(10, s / 3));
 }
-const amOver = (q, v) => v != null && Number.isFinite(+v) && +v > q.a;
+const AM_YU = 20, AM_YO = 4, AM_NU = 3, AM_NO = 1.15;   // where the points reach 0: years short / over, quantity ratio below / above
 function amPts(q, v) {
   if (!q || v == null || !Number.isFinite(+v)) return 0;
   v = +v;
-  if (v > q.a) return 0;
-  if (q.t === 'y') return v === q.a ? AM_BUL : Math.max(0, Math.round(100 * (1 - (q.a - v) / 33)));
-  if (v >= q.a * 0.98) return AM_BUL;
-  if (v <= 0) return 0;
-  return Math.max(0, Math.round(100 * (1 - Math.log(q.a / v) / Math.LN10)));
+  if (q.t === 'y') {
+    const d = v - q.a;
+    if (d === 0) return AM_BUL;
+    return Math.max(0, Math.round(d < 0 ? 100 * (1 + d / AM_YU) : 100 * (1 - d / AM_YO)));
+  }
+  if (v <= 0 || !(q.a > 0)) return 0;
+  const r = v / q.a;
+  if (r >= 0.98 && r <= 1.01) return AM_BUL;
+  return Math.max(0, Math.round(r < 1 ? 100 * (1 + Math.log(r) / Math.log(AM_NU)) : 100 * (1 - Math.log(r) / Math.log(AM_NO))));
 }
+const amOver = (q, v) => v != null && Number.isFinite(+v) && +v > q.a && amPts(q, v) === 0;   // 💥 = too far over: 0 points
 const amEmoji = (p, o) => (o ? '💥' : p >= AM_BUL ? '🎯' : p >= 70 ? '🟩' : p > 0 ? '🟨' : '⬜');
 function amSt() {
   if (!S.am || typeof S.am !== 'object') S.am = {};
@@ -150,15 +156,16 @@ document.body.insertAdjacentHTML('beforeend', `
 <section id="amv" class="screen" hidden>
   ${AM_TOP('hub', '<span class="pill" id="amStreak"></span>')}
   <h1 class="homeh1" style="font-size:36px">⏳ עד מתי וכמה עוד</h1>
-  <p class="tag hometag">מחזיקים - המספר עולה · עוזבים לפני התשובה: קרוב יותר = יותר נקודות · עברתם: 0 💥</p>
+  <p class="tag hometag">מחזיקים - המספר עולה · עוזבים כמה שיותר קרוב לתשובה: קרוב יותר = יותר נקודות · עברתם בהרבה: 0 💥</p>
   <div class="card daily" id="amDailyCard"></div>
   <button class="big" id="amVsBtn">⚔️ דו-קרב אונליין</button>
   <div class="row3"><button id="amBoardBtn">🏆 טבלה</button><button id="amFreeBtn">♾️ אימון</button><button id="amArchBtn">📚 ארכיון</button></div>
   <div class="note" id="amFreeBest" style="text-align:center"></div>
   <details class="card fmt" style="text-align:right"><summary style="text-align:center;cursor:pointer;font-weight:800">🎖️ איך משחקים ואיך מחושבות הנקודות?</summary>
     <p>קוראים את השאלה בנחת (25 שניות), ואז לוחצים על הכפתור ומחזיקים: המספר מתחיל לעלות. עוזבים כשחושבים שהגעתם לתשובה - המספר ננעל. לוחצים רק פעם אחת.</p>
-    <p>עצרתם לפני התשובה: ככל שקרוב יותר - יותר נקודות. בכמויות: חצי מהתשובה = 70 נקודות, עשירית = 0. בשנים: 3 שנים לפני = 91, 10 שנים = 70, 33 ומעלה = 0.</p>
-    <p>בול על התשובה (בכמויות: עד 2% מתחתיה) = 120 נקודות 🎯. עברתם את התשובה, אפילו באחד: 0 💥.</p>
+    <p>ככל שעוצרים קרוב יותר לתשובה - יותר נקודות. בול על התשובה = 120 נקודות 🎯 (בכמויות: עד 2% מתחת או 1% מעל).</p>
+    <p>לפני התשובה: בשנים - שנה לפני = 95, 5 שנים = 75, 10 שנים = 50, 20 ומעלה = 0. בכמויות - 90% מהתשובה = 90 נקודות, חצי = 37, שליש = 0.</p>
+    <p>אפשר לעבור קצת ועדיין לקבל נקודות: בשנים - שנה אחרי = 75, שנתיים = 50, 3 שנים = 25, 4 ומעלה = 0 💥. בכמויות - 5% מעל = 65, 10% = 32, 15% ומעלה = 0 💥. לעבור עולה יותר מלעצור לפני!</p>
     <p>שנים עולות 8 בשנייה. כמויות עולות פי 10 כל 3 שניות - ככל שמחזיקים, הן מאיצות.</p>
   </details>
 </section>
@@ -257,7 +264,7 @@ document.querySelectorAll('#amv [data-go], #amvEnd [data-go], #amvBoard [data-go
 function amStreak() { const D = amSt().days; let d = amDay(), n = 0; if (!D[d]) d--; while (D[d]) { n++; d--; } return n; }
 function amHubSub() {
   const d = amDay(), done = amSt().days[d];
-  $('gAmSub').textContent = 'עד מתי שלט המנדט? מחזיקים, המספר עולה - ועוזבים לפני התשובה. משימה יומית ודו-קרב' + (done ? ' · היום: ' + done.score + ' נק׳ ✔' : ' · האתגר היומי מחכה');
+  $('gAmSub').textContent = 'עד מתי שלט המנדט? מחזיקים, המספר עולה - ועוזבים כמה שיותר קרוב לתשובה. משימה יומית ודו-קרב' + (done ? ' · היום: ' + done.score + ' נק׳ ✔' : ' · האתגר היומי מחכה');
 }
 function amRenderHome() {
   const x = amSt(), d = amDay(), done = x.days[d], st = amStreak(), cur = x.cur;
@@ -309,7 +316,7 @@ function amAsk(q, end, onLock) {
   AMA = { q, end, done: false, onLock, hold: 0 };
   $('amQ').textContent = q.q; $('amUnit').textContent = q.u ? 'התשובה ב' + q.u : q.t === 'y' ? 'התשובה היא שנה' : '';
   $('amCnt').className = 'amcnt'; $('amCnt').textContent = amFmt(q, amStartOf(q));
-  $('amHint').textContent = 'המספר עולה כל עוד מחזיקים. עזבו לפני שעוברים את התשובה!';
+  $('amHint').textContent = 'המספר עולה כל עוד מחזיקים. עזבו כמה שיותר קרוב לתשובה!';
   const H = $('amHold');
   H.disabled = $('amSkip').disabled = false; H.hidden = $('amSkip').hidden = false;
   H.classList.remove('on'); H.textContent = '✋ לחצו והחזיקו';
@@ -422,8 +429,8 @@ function amLine(q, others, mine) {   // a number line: the answer (pin), the red
 }
 function amStopText(q, r) {   // "stopped at 1940 · you could have held 8 more"
   if (r.v == null) return '';
-  const d = q.a - r.v, gap = q.t === 'y' ? String(Math.abs(Math.round(d))) + ' שנים' : amFmt(q, +Math.abs(d).toPrecision(4));
-  return 'עצרתם על ' + amFmt(q, r.v) + (r.o ? ' · עברתם ב-' + gap : r.p >= AM_BUL ? (d ? ' · מספיק קרוב לבול!' : '') : ' · אפשר היה להחזיק עוד ' + gap);
+  const d = q.a - r.v, yrs = Math.abs(Math.round(d)), gap = q.t === 'y' ? (yrs === 1 ? 'שנה אחת' : yrs === 2 ? 'שנתיים' : yrs + ' שנים') : amFmt(q, +Math.abs(d).toPrecision(4));
+  return 'עצרתם על ' + amFmt(q, r.v) + (r.p >= AM_BUL ? (d ? ' · מספיק קרוב לבול!' : '') : r.o ? ' · עברתם ב-' + gap + ' - יותר מדי' : d < 0 ? ' · עברתם ב-' + gap + ' - עדיין קרוב' : ' · אפשר היה להחזיק עוד ' + gap);
 }
 function amReveal(q, mine, players, total, no) {
   $('amRNo').textContent = no; $('amRScore').textContent = total;
@@ -448,7 +455,7 @@ function amReveal(q, mine, players, total, no) {
       $('amRLine').innerHTML = amLine(q, list, mine);
       if (!list.length) { $('amRStats').textContent = 'אתם הראשונים לענות על השאלה הזאת 🥇'; return; }
       const over = list.filter((x) => x.o).length, beat = list.filter((x) => x.p < mine.p).length;
-      $('amRStats').textContent = `מתוך ${list.length} שחקנים: ${Math.round(100 * over / list.length)}% עברו את התשובה 💥 · ממוצע ${Math.round(list.reduce((s, x) => s + x.p, 0) / list.length)} נק׳` + (mine.p > 0 ? ` · עקפתם ${Math.round(100 * beat / list.length)}%` : '');
+      $('amRStats').textContent = `מתוך ${list.length} שחקנים: ${Math.round(100 * over / list.length)}% עברו בהרבה 💥 · ממוצע ${Math.round(list.reduce((s, x) => s + x.p, 0) / list.length)} נק׳` + (mine.p > 0 ? ` · עקפתם ${Math.round(100 * beat / list.length)}%` : '');
     });
   }
   show('amvRev');
@@ -472,8 +479,8 @@ function amShowEnd(done, kind, day) {
   $('amEMode').textContent = kind === 'day' ? 'האתגר היומי #' + day : kind === 'arch' ? 'ארכיון: יום #' + day : '♾️ אימון';
   $('amETotal').textContent = done.score + ' / ' + AM_MAX;
   $('amEGrid').textContent = done.res.map((r) => amEmoji(r.p, r.o)).join('');
-  const safe = done.res.filter((r) => r.v != null && !r.o).length, bul = done.res.filter((r) => r.p >= AM_BUL).length;
-  $('amENote').textContent = `עצרתם בזמן ב-${safe} מתוך ${done.res.length}` + (bul ? ' · 🎯 ' + bul + ' בול' : '') + (kind === 'day' && amStreak() > 1 ? ' · 🔥 רצף ' + amStreak() + ' ימים' : '');
+  const safe = done.res.filter((r) => r.p > 0).length, bul = done.res.filter((r) => r.p >= AM_BUL).length;
+  $('amENote').textContent = `קיבלתם נקודות ב-${safe} מתוך ${done.res.length}` + (bul ? ' · 🎯 ' + bul + ' בול' : '') + (kind === 'day' && amStreak() > 1 ? ' · 🔥 רצף ' + amStreak() + ' ימים' : '');
   $('amEList').innerHTML = done.res.map((r) => { const q = amQ(r.id) || { q: '?', t: 'n', a: NaN }; return `<div class="it"><span class="t">${esc(q.q)}<small>תשובה: ${esc(amFmt(q, q.a))}${q.u ? ' ' + esc(q.u) : ''} · ${r.v == null ? 'לא נענתה' : 'עצרתם על ' + esc(amFmt(q, r.v))}</small></span><span class="p">${amEmoji(r.p, r.o)} +${r.p}</span></div>`; }).join('');
   $('amEShare').hidden = kind === 'pr';
   $('amEShare').onclick = () => amShare(done, kind, day);

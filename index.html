@@ -286,6 +286,14 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 .lbrow .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lbrow .v { font-weight: 900; color: var(--khaki); direction: ltr; unicode-bidi: isolate; }
 .lbrow.me { background: rgba(232, 195, 90, .12); border-radius: 10px; padding-inline: 6px; }
+.ngov { position: fixed; inset: 0; z-index: 45; background: #000c; display: grid; place-items: center; padding: 16px; }
+.ngbox { width: min(100%, 360px); background: var(--card); border: 3px solid var(--gold); border-radius: 22px; padding: 20px 18px 14px; text-align: center; box-shadow: 0 0 40px rgba(232,195,90,.35); animation: ngpop .45s cubic-bezier(.2,1.4,.5,1); }
+@keyframes ngpop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.ngbox .ngi svg { width: 96px; height: 96px; }
+.ngbox .ngtag { display: inline-block; background: var(--gold); color: #1b2010; font-weight: 900; font-size: 14px; border-radius: 8px; padding: 2px 10px; margin: 8px 0 4px; }
+.ngbox h2 { margin: 6px 0; font-size: 26px; }
+.ngbox p { color: var(--dim); margin: 4px 0 12px; line-height: 1.45; }
+.ideabtn { margin-top: 10px; }
 .adov { position: fixed; inset: 0; z-index: 40; background: #000d; display: grid; place-items: center; padding: 16px; }
 .adthumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
 .adthumbs .th { position: relative; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; background: #0008; }
@@ -312,11 +320,12 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
   <div class="card gcard" id="gQuiz"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M32 13l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L32 31.6l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z" fill="#e7d9a8"/><path d="M19 40l13 7 13-7M19 46.5l13 7 13-7" fill="none" stroke="#e7d9a8" stroke-width="3.6" stroke-linejoin="round"/></svg></div><div class="gt"><span class="tag">טריוויה</span><b>שלישות</b><span class="gon homewaitc" id="gQuizWait" hidden><i></i><span></span></span><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span><span class="gon zero" data-on="quiz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gWordle"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><g fill="none" stroke="#e7d9a8" stroke-width="2.4"><rect x="15" y="17" width="10" height="10" rx="1.5"/><rect x="27" y="17" width="10" height="10" rx="1.5" fill="#6b8f3c"/><rect x="39" y="17" width="10" height="10" rx="1.5"/><rect x="15" y="29" width="10" height="10" rx="1.5" fill="#b08a2a"/><rect x="27" y="29" width="10" height="10" rx="1.5"/><rect x="39" y="29" width="10" height="10" rx="1.5" fill="#6b8f3c"/><rect x="15" y="41" width="10" height="7" rx="1.5"/><rect x="27" y="41" width="10" height="7" rx="1.5"/><rect x="39" y="41" width="10" height="7" rx="1.5"/></g></svg></div><div class="gt"><span class="tag">צופן</span><b id="gWordleT">וורדל צבאי</b><span class="sub" id="gWordleSub"></span><span class="gon zero" data-on="wordle" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gMtv"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M12 40h40" stroke="#e7d9a8" stroke-width="2.4" stroke-linecap="round"/><path d="M16 36v8M24 37.5v5M32 36v8M40 37.5v5M48 36v8" stroke="#e7d9a8" stroke-width="1.8" stroke-linecap="round"/><path d="M22 31h-3v18h3M42 31h3v18h-3" fill="none" stroke="#6b8f3c" stroke-width="3" stroke-linejoin="round"/><rect x="22" y="38" width="20" height="4" fill="#6b8f3c" opacity=".55"/><path d="M34 16c-4 0-6.5 3-6.5 6.3 0 4.4 6.5 10.7 6.5 10.7s6.5-6.3 6.5-10.7C40.5 19 38 16 34 16z" fill="#c0392b" stroke="#e7d9a8" stroke-width="1.4"/><circle cx="34" cy="22.3" r="2.2" fill="#e7d9a8"/></svg></div><div class="gt"><span class="tag">הערכות</span><b>מטווח</b><span class="sub" id="gMtvSub">כמה שניות יש ביממה? כוונו טווח - צר ופגע = הרבה נקודות. משימה יומית ודו-קרב</span><span class="gon zero" data-on="range" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
-  <div class="card gcard" id="gAm"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M21 14h22M21 50h22" stroke="#e7d9a8" stroke-width="3" stroke-linecap="round"/><path d="M23 15c0 9 7 12 7 17s-7 8-7 17h18c0-9-7-12-7-17s7-8 7-17z" fill="none" stroke="#e7d9a8" stroke-width="2.2" stroke-linejoin="round"/><path d="M26.5 20h11c-1 4-5.5 6.5-5.5 9.5 0-3-4.5-5.5-5.5-9.5z" fill="#e8c35a"/><path d="M25.5 47.5c1-4 4-6 6.5-6.5 2.5.5 5.5 2.5 6.5 6.5z" fill="#c0392b"/><path d="M32 30v10" stroke="#e8c35a" stroke-width="1.4" stroke-dasharray="1.5 1.8"/></svg></div><div class="gt"><span class="tag">אומץ</span><b>עד מתי וכמה עוד</b><span class="sub" id="gAmSub">מחזיקים, המספר עולה - ועוזבים לפני התשובה. משימה יומית ודו-קרב</span><span class="gon zero" data-on="until" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
+  <div class="card gcard" id="gAm"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M21 14h22M21 50h22" stroke="#e7d9a8" stroke-width="3" stroke-linecap="round"/><path d="M23 15c0 9 7 12 7 17s-7 8-7 17h18c0-9-7-12-7-17s7-8 7-17z" fill="none" stroke="#e7d9a8" stroke-width="2.2" stroke-linejoin="round"/><path d="M26.5 20h11c-1 4-5.5 6.5-5.5 9.5 0-3-4.5-5.5-5.5-9.5z" fill="#e8c35a"/><path d="M25.5 47.5c1-4 4-6 6.5-6.5 2.5.5 5.5 2.5 6.5 6.5z" fill="#c0392b"/><path d="M32 30v10" stroke="#e8c35a" stroke-width="1.4" stroke-dasharray="1.5 1.8"/></svg></div><div class="gt"><span class="tag">אומץ</span><b>עד מתי וכמה עוד</b><span class="sub" id="gAmSub">מחזיקים, המספר עולה - ועוזבים כמה שיותר קרוב לתשובה. משימה יומית ודו-קרב</span><span class="gon zero" data-on="until" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="gsec">עוד משחקים</div>
   <div class="card gcard" data-ext="think"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><circle cx="32" cy="32" r="16" fill="none" stroke="#e7d9a8" stroke-width="2.4"/><path d="M32 14v5M32 45v5M14 32h5M45 32h5" stroke="#e7d9a8" stroke-width="2.4"/><path d="M32 19l4.5 13H27.5z" fill="#c0392b"/><path d="M32 45l-4.5-13h9z" fill="#e7d9a8"/><circle cx="32" cy="32" r="2.4" fill="#1e2410" stroke="#e7d9a8" stroke-width="1.5"/></svg></div><div class="gt"><span class="tag">מודיעין</span><b>משחקי חשיבה</b><span class="sub">סודוקו ועוד משחקי זיכרון וחשיבה, אימון יומי ומרוץ סודוקו נגד חבר</span><span class="gon zero" data-on="think" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" data-ext="blocks"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><g fill="#9c8c5c" stroke="#e7d9a8" stroke-width="2"><rect x="13" y="38" width="13" height="9" rx="4.5"/><rect x="25.5" y="38" width="13" height="9" rx="4.5"/><rect x="38" y="38" width="13" height="9" rx="4.5"/><rect x="19" y="29.5" width="13" height="9" rx="4.5"/><rect x="31.5" y="29.5" width="13" height="9" rx="4.5"/><rect x="25.5" y="21" width="13" height="9" rx="4.5"/></g><path d="M32 21V12l7 2.5-7 2.5" fill="#c0392b" stroke="#e7d9a8" stroke-width="1.6" stroke-linejoin="round"/></svg></div><div class="gt"><span class="tag">ביצורים</span><b>דו-קרב בלוקים</b><span class="sub">טטריס לשניים - בתורות על טלפון אחד, או אונליין בזמן אמת עם חיפוש יריב. קומבו ומתקפות</span><span class="gon zero" data-on="blocks" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" data-ext="bricks"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><circle cx="32" cy="32" r="14" fill="none" stroke="#e7d9a8" stroke-width="2.4"/><circle cx="32" cy="32" r="7" fill="none" stroke="#e7d9a8" stroke-width="2"/><circle cx="32" cy="32" r="2.6" fill="#c0392b"/><path d="M32 12v9M32 43v9M12 32h9M43 32h9" stroke="#e7d9a8" stroke-width="2.6" stroke-linecap="round"/></svg></div><div class="gt"><span class="tag">תותחנים</span><b>שוברים רטרו</b><span class="sub">שוברים לבנים עם כדור ומחבט - מסע שלבים, ואפשר לפוצץ אימוג'ים ותמונות שלכם</span><span class="gon zero" data-on="bricks" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
+  <button class="ideabtn" id="ideaBtn">💡 רעיון למשחק חדש? שלחו לנו</button>
   <div class="foot">
     <button id="installBtn" hidden>📲 התקנה</button>
   </div>
@@ -324,10 +333,21 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
   <div style="text-align:center"><button class="link" data-go="admin" id="adminLink">🔐 כניסת מנהלים</button></div>
 </section>
 
+<section id="ideas" class="screen" hidden>
+  <div class="top"><button class="small" data-go="hub">→ כל המשחקים</button></div>
+  <h2>💡 רעיון למשחק חדש</h2>
+  <p class="note" style="text-align:center">יש לכם רעיון למשחק שהייתם רוצים באתר? ספרו לנו איך הוא עובד. אנחנו קוראים את כל הרעיונות.</p>
+  <textarea class="ans" id="ideaIn" rows="6" maxlength="600" dir="auto" placeholder="למשל: משחק שבו מנחשים מאיזה סרט הציטוט, עם דו-קרב בין חברים..."></textarea>
+  <p class="fb" id="ideaFb"></p>
+  <button class="big" id="ideaGo">📨 שליחת הרעיון</button>
+  <div class="list" id="ideaMine"></div>
+</section>
+
 <section id="news" class="screen" hidden>
   <div class="top"><button class="small" data-go="hub">→ כל המשחקים</button><span class="pill" id="newsVer"></span></div>
   <h2>🆕 מה חדש</h2>
   <p class="note" style="text-align:center">כל העדכונים שעלו לאתר - החדשים למעלה</p>
+  <button id="newsIdea">💡 יש לכם רעיון למשחק? שלחו לנו</button>
   <div id="newsList"></div>
 </section>
 
@@ -450,6 +470,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
     <div class="card" style="text-align:right"><b>📝 השאלות</b><p class="sub">הוספה, עריכה ומחיקה של שאלות - עולה לכל השחקנים מיד, בלי אישור של Claude</p><button class="big" id="adQBtn">עריכת שאלות</button></div>
     <div class="card" style="text-align:right"><b>🎯 שאלות מטווח</b><p class="sub">שאלות שהתשובה עליהן מספר - הוספה, עריכה ומחיקה, עולה לכולם מיד</p><button class="big" id="adMtBtn">עריכת שאלות מטווח</button></div>
     <div class="card" style="text-align:right"><b>⏳ שאלות עד מתי וכמה עוד</b><p class="sub">שאלות שהתשובה עליהן מספר או שנה - הוספה, עריכה ומחיקה, עולה לכולם מיד</p><button class="big" id="adAmBtn">עריכת שאלות עד מתי</button></div>
+    <div class="card" style="text-align:right"><b>💡 רעיונות למשחקים מהשחקנים</b><p class="sub">מה שחקנים שלחו בכפתור "רעיון למשחק חדש" - החדשים למעלה</p><button id="adIdeasBtn">הצגת הרעיונות</button><div class="list" id="adIdeas"></div></div>
     <button id="adPreview">👀 הצגת פרסומת לדוגמה</button>
     <button id="adOut">יציאה</button>
   </div>
@@ -485,6 +506,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 
 <button id="kickBtn" class="kickbtn" hidden title="הוצאת שחקן (מנהלים)">🥾</button>
 <div class="kickm" id="kickM" hidden><div class="kbox"><b>🥾 הוצאת שחקן מהמשחק</b><p class="sub">השחקן יוצא מהחדר ולא יכול לחזור אליו. המשחק ממשיך בלעדיו.</p><div class="list" id="kickL"></div><button id="kickX">ביטול</button></div></div>
+<div class="ngov" id="ngOv" hidden><div class="ngbox"><div class="ngi" id="ngIcon"></div><span class="ngtag">🎉 משחק חדש באתר!</span><h2 id="ngT"></h2><p id="ngX"></p><button class="big" id="ngGo">▶ לשחק עכשיו</button><button id="ngLater">אחר כך</button></div></div>
 <div class="adov" id="adOv" hidden><div class="adbox"><span class="adtag">פרסומת</span><img id="adImg" alt="פרסומת"><button id="adX" class="adx" disabled>✕</button></div></div>
 
 <section id="play" class="screen" hidden>
@@ -1161,7 +1183,7 @@ function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.dai
 // ---------- screens ----------
 function show(id) { document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); if (typeof presSet === 'function') presSet(id); }
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
-function go(id) { if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id === 'hub') renderHub(); if (id === 'news') renderNews(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); show(id); }
+function go(id) { if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id === 'hub') renderHub(); if (id === 'news') renderNews(); if (id === 'ideas') renderIdeas(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); show(id); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
 const placeOf = (score) => { let i = 0; PLACES.forEach((p, k) => { if (score >= p.at) i = k; }); return i; };
 function meter(el, score) {
@@ -1196,6 +1218,7 @@ function renderHub() {
   if (typeof mtHubSub === 'function') mtHubSub();
   if (typeof amHubSub === 'function') amHubSub();
   if (typeof newsDot === 'function') newsDot();
+  if (typeof newGamePop === 'function') setTimeout(newGamePop, 900);
 }
 $('gQuiz').onclick = () => go('home');
 $('gMtv').onclick = () => go('mtv');
@@ -2718,7 +2741,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 52;
+const APP_V = 53;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -2920,7 +2943,8 @@ function showAd(force) {
   setTimeout(() => { $('adX').disabled = false; }, force ? 0 : 2500);
 }
 $('adX').onclick = () => { $('adOv').hidden = true; };
-const afterGameAd = () => setTimeout(() => showAd(false), 1200);
+const AD_EVERY = 3;   // Tom 30 Nov: an ad after every 3rd finished game (any game on the site), not after each one
+const afterGameAd = () => { S.adCnt = ((+S.adCnt || 0) + 1) % AD_EVERY; save(); if (S.adCnt === 0) setTimeout(() => showAd(false), 1200); };
 function renderAdmin() {
   const who = S.admin && ADMINS[S.admin.toLowerCase()] ? S.admin : null;
   $('adLogin').hidden = !!who; $('adPanel').hidden = !who;
@@ -3078,6 +3102,53 @@ function renderNews() {
   newsDot();
 }
 $('newsBtn').onclick = () => go('news');
+// a new game: the first time a player opens the site after it was added, a popup announces it (news.js lines with
+// g = the game's screen and c = its card on the games page; the newest one not seen yet)
+const newsGames = () => NEWS_L().filter((x) => x.g && x.c && document.getElementById(x.c));
+function newGamePop() {
+  if ($('hub').hidden || !$('adOv').hidden || !$('invBar').hidden || !$('ngOv').hidden || !$('chatP').hidden) return;
+  const seen = S.gameV != null ? +S.gameV : 50, L = newsGames(), top = L.reduce((m, x) => Math.max(m, +x.v || 0), 0);
+  const x = L.filter((n) => +n.v > seen).sort((a, b) => b.v - a.v)[0];
+  if (!x) return;
+  S.gameV = top; save();
+  const card = $(x.c), svg = card.querySelector('.gi svg');
+  $('ngIcon').innerHTML = svg ? svg.outerHTML : '';
+  $('ngT').textContent = card.querySelector('.gt b') ? card.querySelector('.gt b').textContent : x.t;
+  $('ngX').textContent = (Array.isArray(x.i) ? x.i.slice(0, 2) : []).join(' ');
+  $('ngGo').onclick = () => { $('ngOv').hidden = true; card.click(); };
+  $('ngOv').hidden = false;
+}
+$('ngLater').onclick = () => { $('ngOv').hidden = true; };
+// game ideas from players: /t/shidea {n, x: the idea, at}; admins read them on the admin page, Claude with tools/game_ideas.py
+let ideaLast = 0;
+function renderIdeas() {
+  const L = Array.isArray(S.ideas) ? S.ideas : [];
+  $('ideaFb').textContent = ''; $('ideaFb').style.color = '';
+  $('ideaMine').innerHTML = L.length ? '<div class="it"><span class="t"><b>הרעיונות ששלחתם</b></span></div>' + L.slice().reverse().map((x) => `<div class="it"><span class="t">${esc(x.x)}<small>${new Date(x.at).toLocaleDateString('he-IL')} · נשלח ✔</small></span></div>`).join('') : '';
+}
+$('ideaGo').onclick = async () => {
+  const x = $('ideaIn').value.replace(/\s+/g, ' ').trim();
+  $('ideaFb').style.color = '';
+  if (x.length < 8) { $('ideaFb').textContent = 'כתבו קצת יותר - איך המשחק עובד?'; return; }
+  if (banned(x)) { $('ideaFb').textContent = 'יש ברעיון מילה שאסור לשלוח'; return; }
+  if (Date.now() - ideaLast < 20000) { $('ideaFb').textContent = 'רגע... אפשר לשלוח רעיון נוסף בעוד כמה שניות'; return; }
+  $('ideaGo').disabled = true; $('ideaFb').textContent = 'שולחים...';
+  const at = Date.now(), ok = await post('shidea', { n: S.name || '', x, at });
+  $('ideaGo').disabled = false;
+  if (!ok) { $('ideaFb').textContent = 'לא נשלח - בדקו את האינטרנט'; return; }
+  ideaLast = at;
+  if (!Array.isArray(S.ideas)) S.ideas = [];
+  S.ideas.push({ x, at }); S.ideas = S.ideas.slice(-20); save();
+  $('ideaIn').value = ''; renderIdeas(); $('ideaFb').textContent = '🙏 תודה! הרעיון נשלח'; $('ideaFb').style.color = 'var(--good)';
+};
+$('ideaBtn').onclick = () => go('ideas');
+$('newsIdea').onclick = () => go('ideas');
+$('adIdeasBtn').onclick = async () => {
+  $('adIdeas').innerHTML = '<div class="it">טוענים...</div>';
+  const L = await lbReadNet('shidea');
+  if (!L) { $('adIdeas').innerHTML = '<div class="it">אין חיבור</div>'; return; }
+  $('adIdeas').innerHTML = L.filter((o) => typeof o.x === 'string').reverse().slice(0, 200).map((o) => `<div class="it"><span class="t">${esc(o.x.slice(0, 600))}<small>${esc(nm16(o.n) || 'שחקן')}${+o.at ? ' · ' + new Date(+o.at).toLocaleString('he-IL') : ''}</small></span></div>`).join('') || '<div class="it">עוד אין רעיונות</div>';
+};
 
 // ---------- my record against each opponent (both duel games; kept on this phone) ----------
 // S.h2h[game][uid] = { n: their name, w, l, d, s: the streak (+3 = 3 wins in a row, -2 = 2 losses), t: last game }.
@@ -3490,6 +3561,7 @@ const startApp0 = () => {
   }
 };
 flush();
+if (!S.name && S.gameV == null) { const t = NEWS_L().reduce((m, x) => Math.max(m, +x.v || 0), 0); S.gameV = t; S.newsV = t; save(); }   // a brand-new player
 if (!S.name) askName(startApp); else { lbBackfill(); startApp(); }
 addEventListener('online', flush);
 </script>
