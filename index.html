@@ -1603,7 +1603,7 @@ function vsStop() {
 }
 function vsNew(kind, topic) {
   vsStop();
-  V = { kind, topic, code: topic.replace(/^shvh?q?-/, ''), quick: kind === 'bot' ? !!S.vsFast : /^shvh?q-/.test(topic), msgs: new Map(), keys: [], off: 0, offSet: kind === 'bot', me: kind === 'bot' ? 'me' : S.fb.u,
+  V = { kind, topic, code: topic.replace(/^shvh?q?-/, ''), quick: kind === 'bot' ? !!S.vsFast : /^shvh?q-/.test(topic), msgs: new Map(), keys: [], off: kind === 'bot' ? 0 : CLK.off, rtt: kind === 'bot' ? 0 : CLK.rtt, offSet: kind === 'bot' || CLK.rtt > 0, me: kind === 'bot' ? 'me' : S.fb.u,
     view: '', answered: {}, forced: {}, botAt: {}, over: false, players: [], names: {} };
   V.iv = setInterval(vsTick, 200);
   if (kind !== 'bot') vsListen(V);
@@ -1615,7 +1615,7 @@ function vsTake(v0, k, m) {   // one room message: { u, t (server ms), m (json) 
   if (!o || typeof o !== 'object' || Array.isArray(o)) return;
   o.u = m.u; o.t = +m.t || 0; o.k = k;
   V.msgs.set(k, o); V.keys.push(k); V.keys.sort();
-  if (o.u === V.me && !V.offSet) { V.off = o.t - Date.now(); V.offSet = true; }   // this phone's clock vs the server's
+  if (o.u === V.me && !V.rtt) { const e = o.t - Date.now(); if (!V.offSet || e > V.off) { V.off = e; V.offSet = true; } }   // fallback (no measured clock yet): a message arriving late only lowers this, so keep the highest
   vsTick();
 }
 function vsListen(v0) {
@@ -1657,12 +1657,29 @@ async function vsSend(o) {
   const v0 = V;
   for (let k = 0; k < 4; k++) {
     if (v0.dead) return false;
-    if (await post(v0.topic, o)) return true;
+    const t0 = Date.now(), k = await post(v0.topic, o);
+    if (k) { clockFrom(k, t0, Date.now()); return true; }
     await new Promise((r) => setTimeout(r, 800));
   }
   return false;
 }
 const vsNow = () => Date.now() + (V ? V.off : 0);
+// This phone's clock vs the server's. A push key (-P7fZJqUK...) starts with the server time of the write, so every send
+// measures it: offset = key time - the middle of the round trip; the shortest round trip is the most exact. Kept for the
+// whole visit (CLK), so the next room starts with it.
+const CLK = { off: 0, rtt: 0 }, PUSHC = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+function keyTime(k) {
+  if (typeof k !== 'string' || k.length < 8) return 0;
+  let n = 0;
+  for (const c of k.slice(0, 8)) { const d = PUSHC.indexOf(c); if (d < 0) return 0; n = n * 64 + d; }
+  return n;
+}
+function clockFrom(k, t0, t1) {
+  const ts = keyTime(k), rtt = Math.max(1, t1 - t0);
+  if (ts < 1.6e12 || ts > 4e12 || (CLK.rtt && rtt >= CLK.rtt)) return;
+  CLK.off = ts - (t0 + t1) / 2; CLK.rtt = rtt;
+  if (V && V.kind !== 'bot') { V.off = CLK.off; V.rtt = rtt; V.offSet = true; }
+}
 const nm16 = (x) => String(x || '').slice(0, 16);
 function vsState() {
   const L = V.keys.map((k) => V.msgs.get(k));
@@ -1711,7 +1728,7 @@ function vsTick() {
   V.opps = V.players.filter((u) => u !== V.me);
   if (V.over) return vsEnd();
   const now = vsNow(), n = V.ids.length;
-  let i = 0, at = +start.at || 0;
+  let i = 0, at = start.t > 0 ? start.t + Math.max(0, Math.min(5000, (+start.at || 0) - start.t)) : +start.at || 0;
   const gone = Object.fromEntries(V.players.map((u) => [u, 0]));   // questions in a row a player was marked as gone
   while (i < n && vsDone(i)) {
     for (const u of V.players) { const m = ans[i][u]; if (m) gone[u] = m.left && m.u !== u ? gone[u] + 1 : 0; }
@@ -2514,7 +2531,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 38;
+const APP_V = 39;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
