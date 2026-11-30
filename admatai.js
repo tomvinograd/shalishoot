@@ -1,4 +1,4 @@
-// ---------- ⏳ עד מתי וכמה עוד: hold, and let go before the answer ----------
+// ---------- ⏳ עד מתי (וכמה עוד): hold, and let go before the answer ----------
 // Loaded after mataveh.js and uses index.html's shared helpers (S, save, $, esc, toast, go, show, todayNo, fbCall, fbTok,
 // post, flush, lbRead, MEDAL, nm16, afterGameAd, isAdmin, ADMQ, admqSend, admqUnlock, signedChanges, signedFetch, CLK,
 // clockFrom, chatOpen, DBOFF, h2hResults, h2hList, kickOk, namesLoad, boardName, setName, rid, norm). Rules (Tom, 30 Nov
@@ -202,7 +202,7 @@ const AM_TOP = (back, pill) => `<div class="top"><button class="small" data-go="
 document.body.insertAdjacentHTML('beforeend', `
 <section id="amv" class="screen" hidden>
   ${AM_TOP('hub', '<span class="pill" id="amStreak"></span>')}
-  <h1 class="homeh1" style="font-size:36px">⏳ עד מתי וכמה עוד</h1>
+  <h1 class="homeh1" style="font-size:36px;white-space:nowrap">⏳ עד מתי <span style="font-size:.6em">(וכמה עוד)</span></h1>
   <p class="tag hometag">מחזיקים - המספר עולה · עוזבים כמה שיותר קרוב לתשובה: קרוב יותר = יותר נקודות · עברתם בהרבה: 0 💥</p>
   <div class="card daily" id="amDailyCard"></div>
   <button class="big" id="amVsBtn">⚔️ דו-קרב אונליין</button>
@@ -289,7 +289,7 @@ document.body.insertAdjacentHTML('beforeend', `
 </section>
 <section id="amvAdm" class="screen" hidden>
   <div class="top"><button class="small" id="aaBack">→ לניהול</button><span class="pill" id="aaN"></span></div>
-  <h2>⏳ שאלות עד מתי וכמה עוד</h2>
+  <h2>⏳ שאלות עד מתי (וכמה עוד)</h2>
   <div id="aaLock" hidden><p class="sub">כדי לערוך צריך להקליד שוב את הסיסמה שלך (פעם אחת בטלפון הזה)</p><input class="ans" id="aaPass" type="password" dir="ltr" placeholder="סיסמה"><p class="fb" id="aaLockFb"></p><button class="big" id="aaUnlock">פתיחה</button></div>
   <div id="aaMain"><button class="big" id="aaNew">➕ שאלה חדשה</button><input class="ans" id="aaFind" dir="auto" placeholder="🔎 חיפוש שאלה..." style="margin-top:10px"><div class="list" id="aaList"></div></div>
   <div id="aaEd" hidden>
@@ -609,7 +609,7 @@ function amShowEnd(done, kind, day) {
   show('amvEnd');
 }
 async function amShare(done, kind, day) {
-  const text = `⏳ עד מתי וכמה עוד ${kind === 'day' ? '#' + day : 'ארכיון #' + day}\n${done.res.map((r) => amEmoji(r.p, r.o)).join('')} ${done.score}/${AM_MAX}\n${location.origin + location.pathname}#amv`;
+  const text = `⏳ עד מתי (וכמה עוד) ${kind === 'day' ? '#' + day : 'ארכיון #' + day}\n${done.res.map((r) => amEmoji(r.p, r.o)).join('')} ${done.score}/${AM_MAX}\n${location.origin + location.pathname}#amv`;
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('התוצאה הועתקה'); } catch (e) { prompt('העתיקו:', text); }
 }
@@ -892,7 +892,7 @@ $('amwStart').onclick = () => {
 $('amwInv').onclick = () => { if (!S.name) return toast('קודם בוחרים שם'); chatOpen('on'); };
 $('amwShare').onclick = async () => {
   const code = $('amwCode').textContent, link = location.origin + location.pathname + '#amv=' + code;
-  const text = '⏳ בואו לשחק עד מתי וכמה עוד! קוד החדר: ' + code + '\n' + link;
+  const text = '⏳ בואו לשחק עד מתי (וכמה עוד)! קוד החדר: ' + code + '\n' + link;
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('הקישור הועתק'); } catch (e) { prompt('העתיקו:', text); }
 };
