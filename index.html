@@ -338,7 +338,7 @@ body.haredi .daily { border-color: #5b8bd9; }
   </div>
   <div class="foot">
     <button data-go="how">🎖️ איך משחקים</button>
-    <button data-go="suggest">💡 הציעו שאלות</button>
+    <button data-go="suggest" id="sugBtn" hidden>➕ הוספת שאלות (מנהלים)</button>
   </div>
 </section>
 
@@ -522,7 +522,7 @@ body.haredi .daily { border-color: #5b8bd9; }
 
 <section id="suggest" class="screen" hidden>
   <div class="top"><button class="small" data-go="home">→ לבית</button></div>
-  <h2>💡 הציעו שאלות למשחק</h2>
+  <h2>➕ הוספת שאלות למשחק</h2>
   <p>שאלה טובה היא שאלה שיש לה הרבה תשובות נכונות, וחלקן מפתיעות. למשל: "זמר ישראלי שזכה בפרס ישראל".</p>
   <div class="tabs2"><button id="sTabForm" class="on">📝 טופס</button><button id="sTabText">📄 טקסט וקבצים</button></div>
   <div id="sFormMode">
@@ -531,27 +531,27 @@ body.haredi .daily { border-color: #5b8bd9; }
     <div class="flbl">תשובות נכונות <small>(לא חובה) · ולכל תשובה - כמה היא נדירה לדעתכם</small></div>
     <div id="fRows"></div>
     <button id="fMore">➕ עוד תשובה</button>
-    <p class="note" style="text-align:right">Claude ישלים את כל התשובות הנכונות, ישלב את הדרגות שלכם עם ההערכה שלו ויוסיף את השאלה למשחק.</p>
+    <p class="note" style="text-align:right">השאלה עולה למשחק מיד, לכל השחקנים. רק התשובות שכתבתם ייחשבו נכונות - כתבו כמה שיותר (לפחות 3). כתיבים נוספים לאותה תשובה: עם / ביניהם.</p>
     <button class="big" id="fAdd">✔ הוספת השאלה לרשימה</button>
     <p class="fb" id="fFb"></p>
   </div>
   <div id="sTextMode" hidden>
-  <p class="note" style="text-align:right">כתבו שאלה בכל שורה. אפשר להוסיף תשובות אחרי נקודתיים, מופרדות בפסיקים:<br><b>עיר שאירחה את האירוויזיון: ליברפול, מאלמו, תל אביב</b><br>אפשר לתת לכל תשובה דרגה בסוגריים - כמה היא נדירה לדעתכם:<br><b>מאלמו (טוראי), ליברפול (סגן), באזל (רא״ל)</b><br>או לבחור דרגות ברשימה שמופיעה למטה (🎖️ דרגות). Claude ישלים את כל התשובות הנכונות, ישלב את הדרגות שלכם עם ההערכה שלו ויוסיף את השאלה למשחק.</p>
+  <p class="note" style="text-align:right">כתבו שאלה בכל שורה. אפשר להוסיף תשובות אחרי נקודתיים, מופרדות בפסיקים:<br><b>עיר שאירחה את האירוויזיון: ליברפול, מאלמו, תל אביב</b><br>אפשר לתת לכל תשובה דרגה בסוגריים - כמה היא נדירה לדעתכם:<br><b>מאלמו (טוראי), ליברפול (סגן), באזל (רא״ל)</b><br>או לבחור דרגות ברשימה שמופיעה למטה (🎖️ דרגות). השאלה עולה למשחק מיד, לכל השחקנים. רק התשובות שכתבתם ייחשבו נכונות - כתבו כמה שיותר (לפחות 3). כתיבים נוספים לאותה תשובה: עם / ביניהם.</p>
   <textarea class="ans" id="sText" rows="5" maxlength="60000" dir="auto" placeholder="שאלה: תשובה, תשובה, תשובה"></textarea>
   <label class="filebtn">📄 העלאת קובץ שאלות ותשובות (אקסל, CSV, טקסט)<input type="file" id="sFile" accept=".txt,.csv,.tsv,.json,.xlsx,.xls,text/plain,text/csv,application/json" multiple hidden></label>
   <details class="fmt"><summary>איך בונים את הקובץ?</summary>
     <p><b>אקסל או CSV:</b> כל שורה היא שאלה. בעמודה הראשונה השאלה, ובעמודות שאחריה התשובות - תשובה בכל תא.</p>
     <p><b>קובץ טקסט:</b> שורה לכל שאלה בצורה <b>שאלה: תשובה, תשובה</b>. או: השאלה בשורה, מתחתיה תשובה בכל שורה, ושורה ריקה בין שאלה לשאלה.</p>
-    <p><b>דרגה לתשובה:</b> בסוגריים אחרי התשובה, באותו תא או באותה שורה. אפשר לכתוב דרגה (טוראי, רב״ט, סמל, סגן, סרן, רס״ן, אל״ם, רא״ל), מספר מ-1 (הכי נפוצה) עד 8 (הכי נדירה), אחוז השחקנים שיענו אותה - למשל (30%) - או מילה: נפוץ, בינוני, נדיר, נדיר מאוד. תשובה בלי דרגה - Claude יחליט.</p>
-    <p>אפשר גם שאלות בלי תשובות - Claude יכתוב אותן.</p>
+    <p><b>דרגה לתשובה:</b> בסוגריים אחרי התשובה, באותו תא או באותה שורה. אפשר לכתוב דרגה (טוראי, רב״ט, סמל, סגן, סרן, רס״ן, אל״ם, רא״ל), מספר מ-1 (הכי נפוצה) עד 8 (הכי נדירה), אחוז השחקנים שיענו אותה - למשל (30%) - או מילה: נפוץ, בינוני, נדיר, נדיר מאוד. תשובה בלי דרגה - דרגה בינונית.</p>
     <button class="link" id="sSample">⬇️ הורדת קובץ לדוגמה</button>
   </details>
   </div>
   <div class="list" id="sPrev" hidden></div>
-  <input class="ans" id="sBy" maxlength="30" dir="auto" placeholder="השם שלכם (לא חובה - לקרדיט)" style="margin-top:8px">
+  <p class="sub" style="text-align:right;margin:10px 0 4px"><b>איפה השאלות מופיעות</b></p>
+  <select class="ans" id="sH"><option value="r">מוד רגיל</option><option value="h">רק מוד חרדים</option><option value="b">שני המודים</option></select>
   <p class="fb" id="sFb" style="color:var(--dim)"></p>
-  <button class="big" id="sSend">📨 שליחה</button>
-  <h2 id="sMineH" hidden>השאלות ששלחתם</h2>
+  <button class="big" id="sSend">➕ הוספה למשחק - עולה לכולם מיד</button>
+  <h2 id="sMineH" hidden>השאלות שהוספתם</h2>
   <div class="list" id="sMine"></div>
 </section>
 
@@ -1085,7 +1085,7 @@ function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.dai
 // ---------- screens ----------
 function show(id) { document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); if (typeof presSet === 'function') presSet(id); }
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
-function go(id) { stopTimer(); if (id === 'hub') renderHub(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); show(id); }
+function go(id) { if (id === 'suggest' && !isAdmin()) id = 'home'; stopTimer(); if (id === 'hub') renderHub(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); show(id); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
 const placeOf = (score) => { let i = 0; PLACES.forEach((p, k) => { if (score >= p.at) i = k; }); return i; };
 function meter(el, score) {
@@ -1471,6 +1471,7 @@ $('xBack').onclick = () => { extOn = ''; go('hub'); };
 $('xOut').onclick = () => { if (EXT[extOn]) location.href = EXT[extOn].url; };
 $('gWordle').onclick = () => go('wordle');
 function renderHome() {
+  $('sugBtn').hidden = !isAdmin();
   applyMode();
   const d = todayNo(), done = S.daily[d], st = streak();
   $('dailyCard').innerHTML = done
@@ -2288,16 +2289,20 @@ function showResult(done, mode, day) {   // a finished game's results, opened fr
   show('end');
 }
 
-// ---------- players suggest questions (Claude writes the answers and adds them) ----------
-// Each question is one message under /t/shqs. A question added to the game carries src: [<message key>],
-// and window.QREVIEW (q-review.js) holds { <message key>: 'why it was not added' } for the ones that were not.
+// ---------- admins add questions in bulk (form, text, Excel / CSV files) ----------
+// Only admins (Tom, 30 Nov 2026). Each question goes into the game at once as a signed admin change (see 'admins edit
+// the questions'); nothing waits for Claude. The answers the admin wrote are the only correct ones; a rank becomes the
+// answer's weight (RK_W), no rank = the middle weight. Players' older suggestions (/t/shqs, before v41) were all added:
+// by Claude into q-*.js (src: [<message key>]), or the last two as admin changes (PEND_ADDED); QREVIEW = not added.
+const PEND_ADDED = { '-P7fD0dDlVCafHA72GhA': 'a-football-club', '-P7fmbJRMZ6-4WZejZ1y': 'a-forecast' };
+const RK_W = [20, 10, 6, 3.5, 2, 1.2, 0.5, 0.15], RK_NONE = 2;   // rank -> answer weight
 const addedBy = {};
 for (const q of window.Q) for (const k of q.src || []) addedBy[k] = q;
 function renderMine() {
   $('sMineH').hidden = !S.sub.length;
   $('sMine').innerHTML = S.sub.slice().reverse().map((x) => {
-    const q = addedBy[x.k], no = (window.QREVIEW || {})[x.k];
-    const st = q ? '<span class="st" style="color:var(--good)">✔ נוספה למשחק</span>' : no ? '<span class="st" style="color:var(--bad)">✖ לא נוספה</span>' : '<span class="st">⏳ ממתינה ל-Claude</span>';
+    const q = addedBy[x.k] || QS[PEND_ADDED[x.k]] || (String(x.k).startsWith('adm:') && QS[x.k.slice(4)]), no = (window.QREVIEW || {})[x.k];
+    const st = q && q.off ? '<span class="st" style="color:var(--bad)">🗑️ נמחקה</span>' : q ? '<span class="st" style="color:var(--good)">✔ במשחק</span>' : no ? '<span class="st" style="color:var(--bad)">✖ לא נוספה</span>' : '<span class="st">⏳ נטענת...</span>';
     return `<div class="it"><span class="t">${esc(x.q)}${x.n ? ' <small style="display:inline">(' + x.n + ' תשובות)</small>' : ''}${no ? '<small>' + esc(no) + '</small>' : q && q.q !== x.q ? '<small>במשחק: ' + esc(q.q) + '</small>' : ''}</span>${st}</div>`;
   }).join('');
 }
@@ -2378,7 +2383,7 @@ async function readFile(f) {
   throw new Error('סוג קובץ לא נתמך');
 }
 // An answer may carry the player's rarity in brackets: "מקרר (טוראי)", "(3)" = rank 3 of 8, "(30%)" = share of players,
-// "(נדיר)". Inside the form an answer is { t, rk }: rk = rank index 0..7, or null = Claude decides.
+// "(נדיר)". Inside the form an answer is { t, rk }: rk = rank index 0..7, or null = no rank (the middle weight).
 const RANK_KEYS = TIERS.map((t) => norm(t.n).replace(/ /g, ''));
 const RAR_WORDS = Object.fromEntries([['נפוץ מאוד', 0], ['נפוץ', 1], ['די נפוץ', 2], ['בינוני', 3], ['די נדיר', 4], ['נדיר', 5], ['נדיר מאוד', 6], ['הכי נדיר', 7],
   ['very common', 0], ['common', 1], ['medium', 3], ['rare', 5], ['very rare', 6]].map(([w, i]) => [norm(w), i]));
@@ -2466,12 +2471,12 @@ function sMode(form) {
 $('sTabForm').onclick = () => sMode(true);
 $('sTabText').onclick = () => sMode(false);
 
-const rarSel = new Map();   // ranks picked in the preview: question + answer -> rank index, or null (Claude decides)
+const rarSel = new Map();   // ranks picked in the preview: question + answer -> rank index, or null (no rank)
 const allItems = () => cleanItems(parseTyped($('sText').value).concat(fileItems, formItems))
   .map((it) => ({ q: it.q, a: it.a.map((a) => { const k = it.q + '\u0001' + a.t; return rarSel.has(k) ? { t: a.t, rk: rarSel.get(k) } : a; }) }));
 const openQ = new Set();
 const RAR_HINT = ['נפוצה מאוד', 'נפוצה', 'די נפוצה', 'בינונית', 'די נדירה', 'נדירה', 'נדירה מאוד', 'הכי נדירה'];
-const rarOpts = (rk) => '<option value="">Claude יחליט</option>' + TIERS.map((t, i) => `<option value="${i}"${rk === i ? ' selected' : ''}>${t.n} · ${RAR_HINT[i]}</option>`).join('');
+const rarOpts = (rk) => '<option value="">בלי דרגה (בינונית)</option>' + TIERS.map((t, i) => `<option value="${i}"${rk === i ? ' selected' : ''}>${t.n} · ${RAR_HINT[i]}</option>`).join('');
 function renderPrev() {
   const typed = new Set(cleanItems(parseTyped($('sText').value)).map((x) => x.q)), items = allItems(), fromForm = new Set(formItems.map((x) => x.q));
   $('sPrev').hidden = !items.length;
@@ -2480,7 +2485,7 @@ function renderPrev() {
   $('sPrev').innerHTML = `<div class="it"><span class="t"><b>📋 ${items.length} שאלות · ${nA} תשובות${nR ? ' · ' + nR + ' עם דרגה' : ''} - מוכנות לשליחה</b></span></div>` +
     items.map((x, n) => {
       const rated = x.a.filter((y) => y.rk != null).length, open = openQ.has(x.q);
-      const sub = x.a.length ? x.a.length + ' תשובות' + (rated ? ' (' + rated + ' עם דרגה)' : '') + ': ' + esc(x.a.slice(0, 5).map((y) => y.t).join(', ')) + (x.a.length > 5 ? '...' : '') : 'בלי תשובות - Claude יכתוב';
+      const sub = x.a.length ? x.a.length + ' תשובות' + (rated ? ' (' + rated + ' עם דרגה)' : '') + ': ' + esc(x.a.slice(0, 5).map((y) => y.t).join(', ')) + (x.a.length > 5 ? '...' : '') : 'בלי תשובות - צריך לפחות 3';
       return `<div class="it"><span class="t">${esc(x.q)}<small>${sub}</small></span>` +
         (x.a.length ? `<button class="rkb" data-n="${n}">${open ? '▲ סגירה' : '🎖️ דרגות'}</button>` : '') +
         (fromForm.has(x.q) ? `<button class="ed" data-n="${n}" title="עריכה">✏️</button>` : '') +
@@ -2521,42 +2526,40 @@ $('sSample').onclick = () => {
   a.download = 'shalishoot-questions.csv';
   document.body.append(a); a.click(); a.remove();
 };
-async function sendItem(it, by) {   // one question; a long answer list goes in parts (a message must stay under 4000 characters)
-  const parts = []; let cur = [];
-  for (const x of it.a) { if (cur.length && JSON.stringify(cur.concat(x)).length > 2800) { parts.push(cur); cur = []; } cur.push(x); }
-  parts.push(cur);
-  const g = Date.now().toString(36) + rid(4);
-  let first = null;
-  for (let i = 0; i < parts.length; i++) {
-    const m = { q: it.q, by, a: parts[i].map((x) => x.t) };
-    if (parts[i].some((x) => x.rk != null)) m.r = parts[i].map((x) => (x.rk == null ? -1 : x.rk));   // the player's ranks (-1 = Claude decides)
-    if (parts.length > 1) Object.assign(m, { g, p: i, n: parts.length });
-    const k = await post('shqs', m);
-    if (typeof k !== 'string') return null;
-    if (!first) first = k;
+function itemAnswers(it) {   // the form's answers -> the game's format; "a / b" = other spellings of one answer
+  const seen = new Set(), out = [];
+  for (const x of it.a) {
+    const names = String(x.t).split(/\s*[/|]\s*/).map((n) => n.replace(/[:;]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (!names.length || seen.has(norm(names[0]))) continue;
+    seen.add(norm(names[0]));
+    out.push(names.join('|') + ':' + (x.rk != null && RK_W[x.rk] != null ? RK_W[x.rk] : RK_NONE));
   }
-  return first;
+  return out;
 }
 $('sSend').onclick = async () => {
   if (!fAddToList(true)) { sMode(true); $('fFb').textContent = 'השאלה בטופס קצרה מדי - השלימו אותה או מחקו'; return; }
   const items = allItems();
   if (!items.length) { $('sFb').textContent = 'כתבו או העלו לפחות שאלה אחת'; return; }
   if (items.length > 50) { $('sFb').textContent = 'עד 50 שאלות בכל שליחה (יש ' + items.length + ')'; return; }
-  const by = $('sBy').value.trim().slice(0, 30);
+  if (!isAdmin()) return go('home');
+  if (!ADMQ.key) { AQ.id = null; show('adq'); renderAq(); toast('קודם מקלידים את הסיסמה (פעם אחת בטלפון הזה)'); return; }
+  const few = items.filter((it) => itemAnswers(it).length < 3);
+  if (few.length) { $('sFb').style.color = 'var(--bad)'; $('sFb').textContent = 'לכל שאלה צריך לפחות 3 תשובות נכונות: ' + few.slice(0, 3).map((it) => '"' + it.q + '"').join(', ') + (few.length > 3 ? ' ועוד ' + (few.length - 3) : ''); return; }
   $('sSend').disabled = true; $('sFb').style.color = 'var(--dim)';
   let ok = 0;
   const left = [];
   for (const it of items) {
-    $('sFb').textContent = 'שולחים... ' + (ok + 1) + '/' + items.length;
-    const k = await sendItem(it, by);
-    if (k) { S.sub.push({ k, q: it.q, n: it.a.length, t: Date.now() }); ok++; } else left.push(it);
+    $('sFb').textContent = 'מוסיפים... ' + (ok + 1) + '/' + items.length;
+    const id = admqNewId();
+    const done = await admqSend({ op: 'set', id, q: it.q.replace(/\s+/g, ' ').trim().slice(0, 80), a: itemAnswers(it).join(';'), h: $('sH').value });
+    if (done) { S.sub.push({ k: 'adm:' + id, q: it.q, n: it.a.length, t: Date.now() }); ok++; } else left.push(it);
     for (const y of it.a) rarSel.delete(it.q + '\u0001' + y.t);
   }
   save();
   $('sSend').disabled = false;
   $('sText').value = ''; fileItems = left; formItems = [];
-  if (ok) toast('תודה! נשלחו ' + ok + ' שאלות');
-  $('sFb').textContent = left.length ? left.length + ' שאלות לא נשלחו - בדקו את החיבור ונסו שוב' : '';
+  if (ok) toast('✔ ' + (ok === 1 ? 'השאלה נוספה' : ok + ' שאלות נוספו') + ' למשחק');
+  $('sFb').textContent = left.length ? left.length + ' שאלות לא נוספו - בדקו את החיבור ונסו שוב' : '';
   renderPrev(); renderMine();
 };
 
@@ -2585,7 +2588,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 40;
+const APP_V = 41;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -2885,6 +2888,7 @@ async function admqSend(c) {
 }
 // the editor
 const AQ = { id: null };
+const admqNewId = () => 'a-' + Array.from({ length: 6 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 32)]).join('');
 const aqMode = (id) => (QS[id].haredi ? 'h' : H_OK.has(id) ? 'b' : 'r');
 const AQ_MODE = { r: 'מוד רגיל', h: 'רק חרדים', b: 'שני המודים' };
 function renderAq() {
@@ -2942,7 +2946,7 @@ $('aqSave').onclick = async () => {
   const q = $('aqQ').value.replace(/\s+/g, ' ').trim(), a = aqParse($('aqA').value), h = $('aqH').value;
   if (q.length < 2) { $('aqFb').textContent = 'חסרה השאלה'; return; }
   if (a.length < 3) { $('aqFb').textContent = 'צריך לפחות 3 תשובות נכונות'; return; }
-  const id = AQ.id || 'a-' + Array.from({ length: 6 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 32)]).join('');
+  const id = AQ.id || admqNewId();
   $('aqSave').disabled = true; $('aqFb').textContent = 'שומרים...';
   const ok = await admqSend({ op: 'set', id, q, a: a.join(';'), h });
   $('aqSave').disabled = false;
