@@ -2783,7 +2783,7 @@ let installPrompt = null, installed = !!S.inst;
 const installUI = () => { $('installBtn').hidden = standalone || installed; if (installed) $('instOv').hidden = true; };
 installUI();
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; installed = false; installUI(); });
-addEventListener('appinstalled', () => { installed = true; S.inst = 1; save(); $('installHelp').hidden = true; installUI(); toast('📲 הותקן! אפשר לפתוח מהמסך הבית'); });
+addEventListener('appinstalled', () => { installed = true; S.inst = 1; save(); $('installHelp').hidden = true; installUI(); $('instOv').hidden = true; toast('📲 הותקן! אפשר לפתוח מהמסך הבית'); });
 if (!standalone && navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then((L) => { if (L && L.length) { installed = true; installUI(); } }).catch(() => {});
 function installHowHtml() {   // numbered steps for this phone and browser
   const ol = (L) => '<ol style="margin:6px 0;padding-inline-start:22px;line-height:1.6">' + L.map((x) => '<li>' + x + '</li>').join('') + '</ol>';
@@ -2798,7 +2798,16 @@ const copyLink = async () => { const link = location.origin + location.pathname;
 async function installNow(howEl) {   // the browser's window if it offers one, else the steps
   if (installPrompt && !inApp) {
     const pr = installPrompt; installPrompt = null;
-    try { pr.prompt(); const c = await pr.userChoice; if (c && c.outcome === 'accepted') { $('instOv').hidden = true; return; } } catch (e) { /* fall back to the steps */ }
+    try {
+      pr.prompt();
+      const c = await pr.userChoice;
+      if (c && c.outcome === 'accepted') {   // v67 (Tom: 5 minutes on a Xiaomi): Android builds and checks the app - say so
+        howEl.innerHTML = '<b>⏳ ההתקנה התחילה!</b><br>בחלק מהטלפונים (למשל שיאומי) זה לוקח כמה דקות - הטלפון בודק ומאשר את האפליקציה. האייקון יופיע במסך הבית לבד, ובינתיים אפשר להמשיך לשחק.';
+        howEl.hidden = false;
+        if (howEl === $('instHow')) { $('instGo').hidden = true; $('instLater').textContent = 'הבנתי - ממשיכים לשחק'; }
+        return;
+      }
+    } catch (e) { /* fall back to the steps */ }
   }
   howEl.innerHTML = installHowHtml(); howEl.hidden = false;
   const cp = howEl.querySelector('#instCopy'); if (cp) cp.onclick = copyLink;
@@ -2809,7 +2818,7 @@ let instShown = false;
 function installPop() {
   if (standalone || installed || S.instNo || instShown || !S.name || $('hub').hidden || !$('ngOv').hidden || !$('adOv').hidden || !$('invBar').hidden || !$('chatP').hidden) return;
   instShown = true;
-  $('instNo').checked = false; $('instHow').hidden = true;
+  $('instNo').checked = false; $('instHow').hidden = true; $('instGo').hidden = false; $('instLater').textContent = 'סגירה';
   $('instOv').hidden = false;
 }
 $('instLater').onclick = () => { if ($('instNo').checked) { S.instNo = 1; save(); } $('instOv').hidden = true; };
@@ -2819,7 +2828,7 @@ $('installBtn').onclick = () => installNow($('installHelp'));
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 66;
+const APP_V = 67;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
