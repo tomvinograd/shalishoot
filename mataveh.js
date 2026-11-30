@@ -107,13 +107,13 @@ const MT_TOP = (back, pill) => `<div class="top"><button class="small" data-go="
 document.body.insertAdjacentHTML('beforeend', `
 <section id="mtv" class="screen" hidden>
   ${MT_TOP('hub', '<span class="pill" id="mtStreak"></span>')}
-  <h1 style="font-size:46px">🎯 מטווח</h1>
-  <p class="tag">7 שאלות שהתשובה עליהן מספר. מכוונים טווח מ־ עד: אם התשובה בפנים - טווח צר יותר שווה יותר נקודות. מחוץ לטווח, אפילו בקצת: 0.</p>
+  <h1 class="homeh1">🎯 מטווח</h1>
+  <p class="tag hometag">7 שאלות שהתשובה עליהן מספר · התשובה בתוך הטווח: צר יותר = יותר נקודות · בחוץ: 0</p>
   <div class="card daily" id="mtDailyCard"></div>
-  <div class="card"><div style="font-size:18px;font-weight:800">⚔️ דו-קרב אונליין</div><div class="sub">אותן 7 שאלות באותו זמן - חיפוש יריב, או חדר עם חברים</div><button class="big" id="mtVsBtn">⚔️ לדו-קרב</button></div>
-  <div class="row"><button id="mtBoardBtn">🏆 טבלת האלופים</button><button id="mtArchBtn">📚 ארכיון</button></div>
-  <div class="card"><div style="font-size:18px;font-weight:800">♾️ אימון חופשי</div><div class="sub">7 שאלות אקראיות, כמה פעמים שרוצים (לא נכנס לטבלה)</div><button id="mtFreeBtn">▶ להתאמן</button><div class="sub" id="mtFreeBest"></div></div>
-  <details class="card fmt"><summary>🎖️ איך מחושבות הנקודות?</summary>
+  <button class="big" id="mtVsBtn">⚔️ דו-קרב אונליין</button>
+  <div class="row3"><button id="mtBoardBtn">🏆 טבלה</button><button id="mtFreeBtn">♾️ אימון</button><button id="mtArchBtn">📚 ארכיון</button></div>
+  <div class="note" id="mtFreeBest" style="text-align:center"></div>
+  <details class="card fmt" style="text-align:right"><summary style="text-align:center;cursor:pointer;font-weight:800">🎖️ איך מחושבות הנקודות?</summary>
     <p>התשובה בתוך הטווח שלכם: ככל שהטווח צר יותר - יותר נקודות. בשאלות של כמויות הרוחב נמדד ביחס: טווח של פי 2 (למשל 100 עד 200) שווה כ-70 נקודות, ופי 10 (100 עד 1,000) כבר 0. 10–20 ו-1,000–2,000 נחשבים אותו רוחב. המספר המדויק = 100.</p>
     <p>בשאלות של שנים הרוחב נמדד בשנים: טווח של 10 שנים שווה 70 נקודות, ו-33 שנים ומעלה - 0.</p>
     <p>התשובה מחוץ לטווח, אפילו באחד: 0. 45 שניות לכל שאלה. אחרי כל שאלה רואים איפה עמדתם מול כל השחקנים.</p>
@@ -148,10 +148,9 @@ document.body.insertAdjacentHTML('beforeend', `
   <div class="mtbig" id="mtETotal"></div>
   <div class="mtgrid" id="mtEGrid"></div>
   <p style="text-align:center" id="mtENote"></p>
-  <div class="list mtrows" id="mtEList"></div>
   <button class="big" id="mtEShare">📤 שיתוף התוצאה</button>
-  <button id="mtEAgain"></button>
-  <button id="mtEBoard">🏆 לטבלה</button>
+  <div class="row3"><button id="mtEAgain"></button><button id="mtEBoard">🏆 לטבלה</button></div>
+  <div class="list mtrows" id="mtEList"></div>
 </section>
 <section id="mtvBoard" class="screen" hidden>
   ${MT_TOP('mtv', '<span class="pill" id="mtbMe"></span>')}
@@ -169,13 +168,12 @@ document.body.insertAdjacentHTML('beforeend', `
 <section id="mtvVs" class="screen" hidden>
   ${MT_TOP('mtv', '<span class="pill" id="mtVsStats"></span>')}
   <h2>⚔️ מטווח - דו-קרב אונליין</h2>
-  <p>כולם מקבלים את אותן 7 שאלות באותו זמן, 45 שניות לשאלה. מי שצובר יותר נקודות - מנצח.</p>
+  <p class="note" style="text-align:center;margin:0 0 8px">אותן 7 שאלות לכולם באותו זמן, 45 שניות לשאלה. יותר נקודות = ניצחון.</p>
   <input class="ans" id="mtVsName" maxlength="16" dir="auto" placeholder="השם שלכם במשחק">
   <p class="fb" id="mtVsMsg"></p>
   <button class="big" id="mtQuickBtn">🎲 חיפוש יריב</button>
   <p class="note" id="mtVsWaitN" style="text-align:center"></p>
-  <button id="mtInvOnBtn">🟢 הזמנת חבר שמחובר עכשיו לדו-קרב</button>
-  <button class="big" id="mtRoomBtn">👥 חדר עם חברים (עד 8)</button>
+  <div class="row3"><button id="mtInvOnBtn">🟢 חבר מחובר</button><button id="mtRoomBtn">👥 חדר (עד 8)</button></div>
   <div class="row"><input class="ans" id="mtCode" maxlength="5" placeholder="קוד חדר" style="direction:ltr;text-transform:uppercase;flex:1;min-width:0"><button id="mtJoinBtn">הצטרפות</button></div>
   <details class="card h2h"><summary>📊 היריבים שלי</summary><div class="list" id="mtH2H"></div></details>
 </section>

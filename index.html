@@ -213,6 +213,36 @@ body.haredi .daily { border-color: #5b8bd9; }
 .kickm { position: fixed; inset: 0; z-index: 45; background: #000b; display: grid; place-items: center; padding: 16px; }
 .kickm .kbox { width: min(380px, 100%); background: #1e2410; border: 2px solid var(--line); border-radius: 14px; padding: 14px; text-align: right; }
 .h2h summary { cursor: pointer; font-weight: 800; }
+/* phones: fit one screen (v47) */
+.gcard { padding: 11px 12px 10px; gap: 12px; margin: 8px 0; }
+.gcard .gi { flex: 0 0 52px; height: 52px; } .gcard .gi svg { width: 52px; height: 52px; }
+.gcard .gt b { font-size: 19px; display: inline-block; vertical-align: middle; }
+.gcard .tag { margin: 0 0 0 8px; vertical-align: middle; font-size: 10px; letter-spacing: 1px; }
+.gcard .gt .sub { font-size: 13px; line-height: 1.35; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gcard .gon[data-on] { position: absolute; top: 9px; left: 30px; margin: 0; font-size: 11px; padding: 1px 7px; z-index: 1; }
+.gcard .gon[data-on].zero { display: none; }
+.gcard .go { align-self: flex-end; margin-bottom: 4px; }
+.row3 { display: flex; gap: 6px; } .row3 > button { flex: 1; padding: 10px 4px; font-size: 15px; margin: 4px 0; }
+.homeh1 { font-size: 46px; margin: 4px 0 0; }
+.hometag { margin: 0 0 10px; font-size: 14px; }
+details.rules { margin: 0 0 8px; color: var(--dim); font-size: 14px; text-align: right; }
+details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); text-align: center; }
+#wdGrid.wgrid { width: min(100%, 330px, calc((100vh - 390px) * .82)); width: min(100%, 330px, calc((100dvh - 390px) * .82)); }   /* the keyboard stays on screen */
+#rNext, #mtRNext { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 5; }   /* "next" always visible */
+@media (max-height: 760px) {
+  .k { padding: 11px 0; font-size: 18px; }
+  .wc { font-size: 24px; }
+  button.big { padding: 12px; font-size: 19px; }
+  .card { padding: 12px; margin: 8px 0; }
+  .homeh1 { font-size: 38px; }
+  .daily .score { font-size: 28px; }
+}
+@media (max-height: 700px) {
+  .gcard { padding: 8px 12px; margin: 6px 0; }
+  .gcard .gt .sub { -webkit-line-clamp: 1; }
+  .gcard .gi { flex-basis: 44px; height: 44px; } .gcard .gi svg { width: 44px; height: 44px; }
+  .k { padding: 10px 0; }
+}
 .gsec { display: flex; align-items: center; gap: 10px; margin: 20px 2px 6px; color: var(--gold); font-weight: 900; font-size: 15px; letter-spacing: 3px; }
 .gsec::before, .gsec::after { content: ''; flex: 1; height: 8px; border-radius: 2px; opacity: .55;
   background: repeating-linear-gradient(-45deg, var(--gold) 0 8px, #1b2010 8px 16px); }
@@ -338,23 +368,14 @@ body.haredi .daily { border-color: #5b8bd9; }
 
 <section id="home" class="screen" hidden>
   <div class="top"><button class="small" data-go="hub">→ כל המשחקים</button><span></span></div>
-  <h1 style="margin-top:4px">שלישות</h1>
-  <p class="tag">7 שאלות. תשובה אחת לכל שאלה.<br>תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה.</p>
+  <h1 class="homeh1">שלישות</h1>
+  <p class="tag hometag">7 שאלות · תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה</p>
   <label class="modesw" id="modeSw"><input type="checkbox" id="hMode"><span>🕍 מוד חרדים</span><small id="hModeNote"></small></label>
   <div class="card daily" id="dailyCard"></div>
-  <div class="card duel">
-    <div style="font-size:18px;font-weight:800">⚔️ דו-קרב אונליין</div>
-    <div class="sub">אותן 7 שאלות באותו זמן - אחד על אחד או חדר של עד 8</div>
-    <button class="big" id="duelBtn">⚔️ לדו-קרב</button>
-    <button class="homewait" id="homeWait" hidden></button>
-  </div>
-  <div class="row"><button id="boardBtn">🏆 טבלת האלופים</button><button id="archBtn">📚 ארכיון</button></div>
-  <div class="card">
-    <div style="font-size:18px;font-weight:800">♾️ משחק חופשי</div>
-    <div class="sub">7 שאלות אקראיות, כמה פעמים שרוצים</div>
-    <button id="freeBtn">▶ שחקו</button>
-    <div class="sub" id="freeBest"></div>
-  </div>
+  <button class="big" id="duelBtn">⚔️ דו-קרב אונליין</button>
+  <button class="homewait" id="homeWait" hidden></button>
+  <div class="row3"><button id="boardBtn">🏆 טבלה</button><button id="freeBtn">♾️ חופשי</button><button id="archBtn">📚 ארכיון</button></div>
+  <div class="note" id="freeBest" style="text-align:center"></div>
   <div class="foot">
     <button data-go="how">🎖️ איך משחקים</button>
     <button data-go="suggest" id="sugBtn" hidden>➕ הוספת שאלות (מנהלים)</button>
@@ -481,26 +502,23 @@ body.haredi .daily { border-color: #5b8bd9; }
   <p class="note" style="margin-top:0">נקודות</p>
   <div class="meter big" id="eMeter"></div>
   <div class="placeName" id="ePlace"></div>
+  <div class="row3"><button class="big" id="eShare">📤 שיתוף</button><button id="eAgain"></button></div>
   <div class="list" id="eList"></div>
-  <button class="big" id="eShare">📤 שיתוף התוצאה</button>
-  <button id="eAgain"></button>
 </section>
 
 <section id="vsHome" class="screen" hidden>
   <div class="top"><button class="small" data-go="home">→ לבית</button><span class="pill" id="vhStats"></span></div>
   <h2>⚔️ דו-קרב אונליין</h2>
   <label class="modesw" id="quickSw"><input type="checkbox" id="vhFast"><span>⚡ סבבים מהירים</span><small id="vhFastNote"></small></label>
-  <p id="vhRules"></p>
+  <details class="rules"><summary>ℹ️ איך זה עובד</summary><p id="vhRules"></p></details>
   <input class="ans" id="vhName" maxlength="16" dir="auto" placeholder="השם שלכם במשחק">
   <p class="fb" id="vhMsg"></p>
   <button class="big" id="vhQuick">🎲 מצאו לי יריב</button>
   <div class="siteon" style="margin:2px 0 6px"><span class="gon zero" id="vhWait" hidden><i></i><span></span></span></div>
-  <button id="vhInvOnline">🟢 הזמנת חבר שמחובר עכשיו</button>
-  <button id="vhInvite">🤝 הזמינו חבר לדו-קרב (קישור)</button>
-  <details class="card h2h"><summary>📊 היריבים שלי</summary><div class="list" id="vhH2H"></div></details>
-  <button id="vhGroup">👥 חדר קבוצתי (עד 8 שחקנים)</button>
+  <div class="row3"><button id="vhInvOnline">🟢 חבר מחובר</button><button id="vhInvite">🤝 קישור לחבר</button></div>
+  <div class="row3"><button id="vhGroup">👥 חדר (עד 8)</button><button id="vhBot">🤖 נגד הבוט</button></div>
   <div class="row"><input class="ans" id="vhCode" maxlength="5" dir="ltr" placeholder="קוד מחבר" style="text-align:center;text-transform:uppercase"><button id="vhJoin" style="margin:0">הצטרפות</button></div>
-  <button id="vhBot">🤖 תרגול נגד הבוט</button>
+  <details class="card h2h"><summary>📊 היריבים שלי</summary><div class="list" id="vhH2H"></div></details>
 </section>
 
 <section id="vsWait" class="screen" hidden>
@@ -2666,7 +2684,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 46;
+const APP_V = 47;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
