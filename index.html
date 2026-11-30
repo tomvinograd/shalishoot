@@ -33,6 +33,9 @@ button.big { background: linear-gradient(#6b7a33, #4e5a24); border-color: #a3b15
 button.small { width: auto; padding: 8px 12px; font-size: 15px; margin: 0; }
 button.link { background: none; border: 0; color: var(--dim); text-decoration: underline; font-size: 14px; font-weight: 400; padding: 6px; width: auto; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.cpick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-start; padding: 2px 10px 10px; border-bottom: 1px solid var(--line); }
+.cpick span { color: var(--dim); font-size: 13px; width: 100%; }
+.cpick button { width: auto; margin: 0; }
 .xexit { width: auto; flex: 0 0 auto; margin: 0; padding: 4px 11px; font-size: 16px; line-height: 1.2; }   /* ✕: leave a game (v59) */
 .pill { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; font-size: 14px; color: var(--dim); white-space: nowrap; }
 .pill b { color: var(--khaki); }
@@ -379,7 +382,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 <section id="wordle" class="screen" hidden>
   <div class="top"><button class="small" data-go="hub">→ משחקים</button><span class="pill" id="wdTitle"></span><button class="small" id="wdBoardBtn">🏆</button></div>
   <h2 id="wdH" style="text-align:center;margin:4px 0"></h2>
-  <div class="tabs2"><button id="wdTabDay" class="on">📅 המילה היומית</button><button id="wdTabPr">♾️ תרגול</button></div>
+  <div class="tabs2"><button id="wdTabDay" class="on">📅 יומית</button><button id="wdTabPr">♾️ תרגול</button><button id="wdTabVs">⚔️ דו-קרב</button></div>
   <div class="wgrid" id="wdGrid"></div>
   <p class="fb" id="wdMsg"></p>
   <div class="card" id="wdEnd" hidden>
@@ -393,6 +396,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
   <details class="card" style="text-align:right;margin-top:14px"><summary style="font-weight:800;cursor:pointer">❓ איך משחקים</summary>
     <p>מנחשים מילה של 5 אותיות ב-6 ניסיונות. כל ניחוש חייב להיות מילה אמיתית בעברית. אחרי כל ניחוש המשבצות נצבעות:</p>
     <p>🟩 האות במילה ובמקום הנכון · 🟨 האות במילה אבל במקום אחר · ⬛ האות לא במילה</p>
+    <p>⚔️ דו-קרב: אותה מילה לכולם באותו רגע - מי שמפצח ראשון מנצח. רואים את הצבעים של היריבים בלי האותיות. 3 דקות, אחד על אחד או חדר עד 8.</p>
     <p>במוד הרגיל המילה היא מהעולם הצבאי, במוד חרדים - מעולם התורה והקהילה. אותיות סופיות נכתבות כרגילות (מ = ם). המילה היומית זהה לכולם ונכנסת לטבלה; בתרגול אפשר לשחק כמה שרוצים.</p>
   </details>
 </section>
@@ -400,7 +404,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 <section id="wboard" class="screen" hidden>
   <div class="top"><button class="small" data-go="wordle">→ לוורדל</button><span class="pill" id="wbMe"></span></div>
   <h2 id="wbTitle">🏆 טבלת וורדל</h2>
-  <div class="tabs2"><button id="wbTabDay" class="on">היום</button><button id="wbTabAll">כל הזמנים</button></div>
+  <div class="tabs2"><button id="wbTabDay" class="on">היום</button><button id="wbTabAll">כל הזמנים</button><button id="wbTabVs">דו-קרבות</button></div>
   <p class="note" id="wbNote" style="text-align:right"></p>
   <div class="list" id="wbList"></div>
   <p class="note" id="wbName"></p>
@@ -1187,7 +1191,7 @@ function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.dai
 // ---------- screens ----------
 function show(id) { document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); if (typeof presSet === 'function') presSet(id); }
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
-function go(id) { if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id === 'hub') renderHub(); if (id === 'news') renderNews(); if (id === 'ideas') renderIdeas(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); show(id); }
+function go(id) { if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id.startsWith('wv') && typeof wvRender === 'function') wvRender(id); if (id === 'hub') renderHub(); if (id === 'news') renderNews(); if (id === 'ideas') renderIdeas(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); show(id); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
 const placeOf = (score) => { let i = 0; PLACES.forEach((p, k) => { if (score >= p.at) i = k; }); return i; };
 function meter(el, score) {
@@ -1324,8 +1328,9 @@ function chatRender(stick) {
     const ppl = (PRES.people || []).slice().sort((a, b) => (b.u === S.fb.u) - (a.u === S.fb.u) || a.n.localeCompare(b.n, 'he'));
     L.innerHTML = ppl.length ? ppl.map((x) => `<div class="cpl"><i></i><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}<small>${esc(x.w ? '⚔️ מחפש/ת יריב בשלישות' : GAME_NAME[x.g] || '')}</small></span>` +
       (x.u !== S.fb.u && x.named ? (gc ? (INV.gsent.has(x.u + gc) ? '<button class="small" disabled>✔ הוזמן/ה</button>' : `<button class="small" data-ginv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לחדר הקבוצתי">📨 להזמין</button>`)
-        : `<button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לדו-קרב שלישות">⚔️</button><button class="small" data-mtinv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לדו-קרב מטווח">🎯</button><button class="small" data-aminv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לדו-קרב עד מתי">⏳</button>`) + `<button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️</button>` : '') + '</div>').join('') +
-      (gc ? '<p class="note">📨 = הזמנה לחדר הקבוצתי שלך (' + gc + ') - מופיעה אצלם במשחק · ✉️ = הודעה פרטית</p>' : '<p class="note">⚔️ = דו-קרב שלישות · 🎯 = דו-קרב מטווח · ⏳ = דו-קרב עד מתי · ✉️ = הודעה פרטית. ההזמנה מופיעה אצלם במשחק. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>') : '<p class="note">טוענים...</p>';
+        : `<button class="small${CHAT.pick === x.u ? ' on' : ''}" data-pick="${esc(x.u)}" title="הזמנה לדו-קרב">⚔️</button>`) + `<button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️</button>` : '') + '</div>' +
+      (!gc && CHAT.pick === x.u && x.u !== S.fb.u && x.named ? `<div class="cpick"><span>לאיזה משחק?</span><button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}">🎖️ שלישות</button><button class="small" data-wvinv="${esc(x.u)}" data-n="${esc(x.n)}">🟩 וורדל</button><button class="small" data-mtinv="${esc(x.u)}" data-n="${esc(x.n)}">🎯 מטווח</button><button class="small" data-aminv="${esc(x.u)}" data-n="${esc(x.n)}">⏳ עד מתי</button></div>` : '')).join('') +
+      (gc ? '<p class="note">📨 = הזמנה לחדר הקבוצתי שלך (' + gc + ') - מופיעה אצלם במשחק · ✉️ = הודעה פרטית</p>' : '<p class="note">⚔️ = הזמנה לדו-קרב (בוחרים משחק) · ✉️ = הודעה פרטית. ההזמנה מופיעה אצלם במשחק. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>') : '<p class="note">טוענים...</p>';
     return chatUnread();
   }
   if (v === 'dms') {
@@ -1428,7 +1433,11 @@ $('chatL').addEventListener('click', (e) => {
   const mi = e.target.closest('[data-mtinv]');
   if (mi) return mtInvite(mi.dataset.mtinv, mi.dataset.n);
   const ai = e.target.closest('[data-aminv]');
-  if (ai) return amInvite(ai.dataset.aminv, ai.dataset.n);
+  if (ai) { CHAT.pick = ''; return amInvite(ai.dataset.aminv, ai.dataset.n); }
+  const wi = e.target.closest('[data-wvinv]');
+  if (wi) { CHAT.pick = ''; return wvInvite(wi.dataset.wvinv, wi.dataset.n); }
+  const pk = e.target.closest('[data-pick]');
+  if (pk) { CHAT.pick = CHAT.pick === pk.dataset.pick ? '' : pk.dataset.pick; return chatRender(false); }
   if (gi) return groupInvite(gi.dataset.ginv, gi.dataset.n, gi);
   if (dm) return chatDm(dm.dataset.dm, dm.dataset.n);
   if (op) return chatShow('dm:' + op.dataset.open);
@@ -1448,14 +1457,14 @@ setInterval(async () => {   // unread counts on the button while the games page 
 // An invite counts for 2 minutes. Every phone with the site on screen checks its inbox every 15 s (only what is new).
 const INV = { out: null, in: null, hideT: 0, gsent: new Set() };
 // A group room: any player in its lobby can invite online friends: { ty: 'inv', g: 1, code, ... } to their inbox.
-const groupCode = () => (V && V.kind === 'online' && !V.over && V.st && V.st.host && V.st.host.mode === 'group' && !V.st.start ? V.code : (typeof mtGroupCode === 'function' && mtGroupCode()) || (typeof amGroupCode === 'function' && amGroupCode()) || '');
+const groupCode = () => (V && V.kind === 'online' && !V.over && V.st && V.st.host && V.st.host.mode === 'group' && !V.st.start ? V.code : (typeof mtGroupCode === 'function' && mtGroupCode()) || (typeof amGroupCode === 'function' && amGroupCode()) || (typeof wvGroupCode === 'function' && wvGroupCode()) || '');
 async function groupInvite(u, n, btn) {
   const code = groupCode();
   if (!code) return toast('החדר הקבוצתי כבר לא פתוח');
   if (!S.name) return toast('קודם בוחרים שם');
   btn.disabled = true;
-  const mt = typeof mtGroupCode === 'function' && mtGroupCode() === code, am = typeof amGroupCode === 'function' && amGroupCode() === code;
-  const ok = await post('shin-' + u, mt || am ? { ty: 'inv', g: 1, gm: mt ? 'mtv' : 'amv', n: S.name, code } : { ty: 'inv', g: 1, n: S.name, code, q: V && V.quick ? 1 : 0, h: isH() ? 1 : 0 });
+  const mt = typeof mtGroupCode === 'function' && mtGroupCode() === code, am = typeof amGroupCode === 'function' && amGroupCode() === code, wv = typeof wvGroupCode === 'function' && wvGroupCode() === code;
+  const ok = await post('shin-' + u, mt || am || wv ? { ty: 'inv', g: 1, gm: mt ? 'mtv' : am ? 'amv' : 'wv', n: S.name, code } : { ty: 'inv', g: 1, n: S.name, code, q: V && V.quick ? 1 : 0, h: isH() ? 1 : 0 });
   if (ok) INV.gsent.add(u + code);
   toast(ok ? '📨 ההזמנה נשלחה ל' + nm16(n) : 'ההזמנה לא נשלחה - בדקו את האינטרנט');
   chatRender(false);
@@ -1478,6 +1487,10 @@ function invTake(o, u, t) {
   if (Date.now() - t > 120000 || !/^[A-Z0-9]{5}$/.test(String(o.code))) return;
   const n = nm16(o.n) || 'שחקן';
   if (o.ty === 'invno') {
+    if (typeof WV !== 'undefined' && WV && WV.code === o.code && !WV.st.start) {
+      $('wvwText').textContent = n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו') + '. אפשר לחכות, או לשלוח את הקוד למישהו אחר.';
+      toast('😕 ' + n + (o.busy ? ' באמצע משחק' : ' לא יכול/ה עכשיו'));
+    }
     if (typeof AV !== 'undefined' && AV && AV.code === o.code && !AV.st.start) {
       $('amwText').textContent = n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו') + '. אפשר לחכות, או לשלוח את הקוד למישהו אחר.';
       toast('😕 ' + n + (o.busy ? ' באמצע משחק' : ' לא יכול/ה עכשיו'));
@@ -1492,9 +1505,11 @@ function invTake(o, u, t) {
     }
     return;
   }
-  if ((V && !V.over && V.kind !== 'bot' && V.st && V.st.start) || (typeof mtBusy === 'function' && mtBusy()) || (typeof amBusy === 'function' && amBusy())) { post('shin-' + u, { ty: 'invno', code: o.code, n: S.name || '', busy: 1 }); return; }   // in a duel now
-  INV.in = { u, n, code: o.code, h: !!o.h, q: !!o.q, g: !!o.g, gm: o.gm === 'mtv' || o.gm === 'amv' ? o.gm : '' };
-  if (o.gm === 'amv') $('invT').innerHTML = o.g ? '⏳ ' + esc(n) + ' מזמין/ה אותך לחדר עד מתי וכמה עוד!<small>חדר עם חברים - עד 8 שחקנים, מתחילים כשכולם בפנים</small>'
+  if ((V && !V.over && V.kind !== 'bot' && V.st && V.st.start) || (typeof mtBusy === 'function' && mtBusy()) || (typeof amBusy === 'function' && amBusy()) || (typeof wvBusy === 'function' && wvBusy())) { post('shin-' + u, { ty: 'invno', code: o.code, n: S.name || '', busy: 1 }); return; }   // in a duel now
+  INV.in = { u, n, code: o.code, h: !!o.h, q: !!o.q, g: !!o.g, gm: ['mtv', 'amv', 'wv'].includes(o.gm) ? o.gm : '' };
+  if (o.gm === 'wv') $('invT').innerHTML = o.g ? '🟩 ' + esc(n) + ' מזמין/ה אותך לחדר וורדל!<small>חדר עם חברים - עד 8 שחקנים, אותה מילה לכולם</small>'
+    : '🟩 ' + esc(n) + ' מזמין/ה אותך לדו-קרב וורדל!<small>עכשיו, אחד על אחד - מי שמפצח את המילה ראשון מנצח</small>';
+  else if (o.gm === 'amv') $('invT').innerHTML = o.g ? '⏳ ' + esc(n) + ' מזמין/ה אותך לחדר עד מתי וכמה עוד!<small>חדר עם חברים - עד 8 שחקנים, מתחילים כשכולם בפנים</small>'
     : '⏳ ' + esc(n) + ' מזמין/ה אותך לדו-קרב עד מתי וכמה עוד!<small>עכשיו, אחד על אחד - מחזיקים ועוזבים קרוב לתשובה</small>';
   else if (o.gm === 'mtv') $('invT').innerHTML = o.g ? '🎯 ' + esc(n) + ' מזמין/ה אותך לחדר מטווח!<small>חדר עם חברים - עד 8 שחקנים, מתחילים כשכולם בפנים</small>'
     : '🎯 ' + esc(n) + ' מזמין/ה אותך לדו-קרב מטווח!<small>עכשיו, אחד על אחד - 7 שאלות של טווחים</small>';
@@ -1509,6 +1524,7 @@ $('invYes').onclick = () => {
   if (!x) return;
   if (x.gm === 'mtv') { chatClose(); return mtJoinCode(x.code); }
   if (x.gm === 'amv') { chatClose(); return amJoinCode(x.code); }
+  if (x.gm === 'wv') { chatClose(); return wvJoinCode(x.code); }
   const want = x.h ? 'h' : 'r';
   if ((S.mode || 'r') !== want) {
     if (!confirm(want === 'h' ? 'ההזמנה היא במוד חרדים. לעבור למוד חרדים?' : 'ההזמנה היא במוד הרגיל. לצאת ממוד חרדים?')) return post('shin-' + x.u, { ty: 'invno', code: x.code, n: S.name || '' });
@@ -1529,10 +1545,10 @@ var PRES = { g: '', sent: 0, sentG: '', t: 0, people: null, blocked: true };   /
 var QUIZ_SCREENS = new Set(['home', 'play', 'reveal', 'end', 'archive', 'board', 'how', 'suggest', 'vsHome', 'vsWait', 'vsPlay', 'vsRev', 'vsEnd']);
 function presSet(id) {
   if (!PRES || !QUIZ_SCREENS) return;
-  PRES.g = id === 'ext' ? extOn || 'hub' : id === 'wordle' || id === 'wboard' ? 'wordle' : id.startsWith('mtv') ? 'range' : id.startsWith('amv') ? 'until' : QUIZ_SCREENS.has(id) ? 'quiz' : 'hub';
+  PRES.g = id === 'ext' ? extOn || 'hub' : id === 'wordle' || id === 'wboard' || id.startsWith('wv') ? 'wordle' : id.startsWith('mtv') ? 'range' : id.startsWith('amv') ? 'until' : QUIZ_SCREENS.has(id) ? 'quiz' : 'hub';
   presBeat(false);
   if (id === 'hub') { presRead(); if (!chatRoom(chatTopic()).keys.length) roomLoad(chatRoom(chatTopic())).then(() => inboxLoad()).then(chatUnread); }
-  $('chatBtn').hidden = id !== 'hub'; if (id !== 'hub' && !$('chatP').hidden && !((id === 'vsWait' || id === 'mtvWait' || id === 'amvWait') && groupCode())) chatClose();   // inviting to a group room: stays open
+  $('chatBtn').hidden = id !== 'hub'; if (id !== 'hub' && !$('chatP').hidden && !((id === 'vsWait' || id === 'mtvWait' || id === 'amvWait' || id === 'wvWait') && groupCode())) chatClose();   // inviting to a group room: stays open
 }
 function presBeat(force) {
   if (document.visibilityState !== 'visible' || !PRES.g || PRES.blocked || DBOFF) return;
@@ -2761,7 +2777,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 60;
+const APP_V = 61;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -3218,7 +3234,7 @@ async function kickSig(topic, who) {
 async function kickOk(topic, m) {
   try { return typeof m.sig === 'string' && typeof m.who === 'string' && await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await admqVerifyKey(), b64bytes(m.sig), new TextEncoder().encode('kick|' + topic + '|' + m.who)); } catch (e) { return false; }
 }
-const KICK_SCREENS = ['vsWait', 'vsPlay', 'vsRev', 'mtvWait', 'mtvPlay', 'mtvRev', 'amvWait', 'amvPlay', 'amvRev'];
+const KICK_SCREENS = ['vsWait', 'vsPlay', 'vsRev', 'mtvWait', 'mtvPlay', 'mtvRev', 'amvWait', 'amvPlay', 'amvRev', 'wvWait', 'wordle'];
 function kickRoom() {   // the room on the screen: { topic, send, list: [{ u, n }] of the other players }
   const onScr = KICK_SCREENS.find((id) => !$(id).hidden);
   if (!onScr) return null;
@@ -3233,6 +3249,10 @@ function kickRoom() {   // the room on the screen: { topic, send, list: [{ u, n 
   if (onScr.startsWith('amv') && typeof AV !== 'undefined' && AV && !AV.over && AV.st.host) {
     const st = AV.st, list = st.start ? st.start.players.map((p) => ({ u: p.u, n: p.n })) : [{ u: st.host.u, n: nm16(st.host.n) }].concat(st.joins.map((m) => ({ u: m.u, n: nm16(m.n) })));
     return { topic: AV.topic, send: avSend, list: list.filter((x) => x.u !== AV.me) };
+  }
+  if ((onScr === 'wvWait' || onScr === 'wordle') && typeof WV !== 'undefined' && WV && !WV.over && WV.st.host) {
+    const st = WV.st, list = st.start ? st.start.players.map((p) => ({ u: p.u, n: p.n })) : [{ u: st.host.u, n: nm16(st.host.n) }].concat(st.joins.map((m) => ({ u: m.u, n: nm16(m.n) })));
+    return { topic: WV.topic, send: wvSend, list: list.filter((x) => x.u !== WV.me) };
   }
   return null;
 }
@@ -3578,6 +3598,8 @@ const startApp0 = () => {
   if (/wordle/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('wordle'); }
   const mv = location.hash.match(/#mtv(?:=([A-Z0-9]{5}))?/);
   if (mv) { history.replaceState(null, '', location.pathname + location.search); go('mtv'); if (mv[1]) mtJoinCode(mv[1]); }
+  const wvh = location.hash.match(/#wv=([A-Z0-9]{5})/);
+  if (wvh) { history.replaceState(null, '', location.pathname + location.search); go('wvHome'); wvJoinCode(wvh[1]); }
   const av = location.hash.match(/#amv(?:=([A-Z0-9]{5}))?/);
   if (av) { history.replaceState(null, '', location.pathname + location.search); go('amv'); if (av[1]) amJoinCode(av[1]); }
   const xg = location.hash.match(/#(think|blocks|bricks)\b/);
@@ -3599,6 +3621,7 @@ if (!S.name) askName(startApp); else { lbBackfill(); startApp(); }
 addEventListener('online', flush);
 </script>
 <script src="wordle.js"></script>
+<script src="wordle-vs.js"></script>
 <script src="mataveh-q.js"></script>
 <script src="mataveh.js"></script>
 <script src="admatai-q.js"></script>

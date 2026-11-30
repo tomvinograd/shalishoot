@@ -57,9 +57,11 @@ function wColors(guess, ans) {   // 2 = right place, 1 = in the word, 0 = not in
   return out;
 }
 function wRender() {
-  if (!WG || WG.m !== wm() || (WG.kind === 'day' && WG.day !== todayNo())) return wOpen(WG && WG.m === wm() ? WG.kind : S.wdTab === 'pr' ? 'pr' : 'day');
+  if (!WG || (WG.kind !== 'vs' && (WG.m !== wm() || (WG.kind === 'day' && WG.day !== todayNo())))) return wOpen(WG && WG.m === wm() ? WG.kind : S.wdTab === 'pr' ? 'pr' : 'day');
   const r = WG.rec;
-  $('wdTitle').textContent = WG.kind === 'day' ? wName() + ' #' + WG.day : wName() + ' · תרגול';
+  if (WG.kind !== 'vs') $('wdTitle').textContent = WG.kind === 'day' ? wName() + ' #' + WG.day : wName() + ' · תרגול';
+  $('wdTabDay').parentElement.hidden = WG.kind === 'vs'; $('wdH').hidden = WG.kind === 'vs';   // a duel (wordle-vs.js): rivals' boards in their place
+  if (WG.kind !== 'vs' && $('wvFoes')) { $('wvFoes').hidden = true; $('wvEnd').hidden = true; }
   $('wdTabDay').classList.toggle('on', WG.kind === 'day'); $('wdTabPr').classList.toggle('on', WG.kind === 'pr');
   $('wdH').textContent = isH() ? '🕍 וורדל חרדי' : '🟩 וורדל צבאי';
   // the flip plays once for the row just sent and the pop once for the letter just typed - a redraw does not replay them
@@ -108,12 +110,14 @@ function wGuess() {
   $('wdMsg').textContent = '';
   if (!r.t0) r.t0 = Date.now();
   r.g.push(w); WG.cur = ''; WG.flipRow = r.g.length - 1;
+  if (WG.kind === 'vs' && typeof wvGuess === 'function') wvGuess(r.g.length - 1, w);
   if (w === WG.ans) r.st = 'win'; else if (r.g.length >= 6) r.st = 'lose';
   if (r.st) { r.t1 = Date.now(); wFinish(); }
   save(); wRender();
 }
 function wFinish() {
   const r = WG.rec;
+  if (WG.kind === 'vs') return;   // a duel: wordle-vs.js shows the result
   if (WG.kind === 'day') {
     const x = wState(), d = WG.day;
     if (!x.lb[d] && S.name) {
@@ -142,6 +146,7 @@ function wStats() {   // daily words of this mode
 }
 function wEnd() {
   const r = WG.rec;
+  if (WG.kind === 'vs') { $('wdEnd').hidden = true; return; }
   $('wdEnd').hidden = !r.st;
   if (!r.st) return;
   const st = wStats(), mx = Math.max(1, ...st.dist);
@@ -169,27 +174,32 @@ document.addEventListener('keydown', (e) => {
   if ($('wordle').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Enter') { e.preventDefault(); wKey('enter'); } else if (e.key === 'Backspace') { e.preventDefault(); wKey('del'); } else if (e.key.length === 1) wKey(e.key);
 });
-$('wdTabDay').onclick = () => { S.wdTab = 'day'; save(); wOpen('day'); };
-$('wdTabPr').onclick = () => { S.wdTab = 'pr'; save(); wOpen('pr'); };
 $('wdShare').onclick = wShare;
 $('wdMore').onclick = () => { S.wdTab = 'pr'; save(); wOpen('pr'); };
-$('wdBoardBtn').onclick = () => go('wboard');
 
 // ---------- Wordle leaderboard ----------
 let wbTab = 'day';
 async function wbRender() {
-  ['Day', 'All'].forEach((t) => $('wbTab' + t).classList.toggle('on', wbTab === t.toLowerCase()));
+  ['Day', 'All', 'Vs'].forEach((t) => $('wbTab' + t).classList.toggle('on', wbTab === t.toLowerCase()));
   $('wbTitle').textContent = '🏆 טבלת ' + wName();
   $('wbList').innerHTML = '<div class="lbrow"><span class="t">טוענים...</span></div>';
   const tab = wbTab, d = todayNo();
   await namesLoad();
-  const msgs = await lbRead(tab === 'day' ? WTP('d' + d) : WTP('all'));
+  const msgs = await lbRead(tab === 'day' ? WTP('d' + d) : tab === 'vs' ? 'shwlvs' : WTP('all'));
   if (tab !== wbTab) return;
   if (!msgs) { $('wbList').innerHTML = '<div class="lbrow"><span class="t">אין חיבור לאינטרנט</span></div>'; return; }
   const P = new Map(), nm = (o) => String(o.n || '').slice(0, 16) || 'שחקן';
   if (tab === 'day') {
     for (const o of msgs) if (!P.has(o.u) && +o.g >= 1 && +o.g <= 7) P.set(o.u, { n: nm(o), g: +o.g, s: Math.max(1, Math.min(86400, +o.s || 0)) });
     $('wbNote').textContent = wName() + ' #' + d + ' - פחות ניסיונות קודם, ואז מי שהיה מהיר יותר';
+  } else if (tab === 'vs') {   // duel wins (wordle-vs.js), both modes together
+    for (const o of msgs) {
+      const x = P.get(o.u) || { v: 0, games: 0 };
+      if (o.r === 'w') x.v++;
+      if (['w', 'l', 'd'].includes(o.r)) x.games++;
+      x.n = nm(o); P.set(o.u, x);
+    }
+    $('wbNote').textContent = 'ניצחונות בדו-קרבות וורדל';
   } else {
     const seen = new Set();
     for (const o of msgs) {
@@ -201,14 +211,14 @@ async function wbRender() {
     }
     $('wbNote').textContent = 'נקודות מכל המילים היומיות: ניחוש ראשון = 6, שישי = 1, לא פוצחה = 0';
   }
-  const rows = [...P.entries()].map(([u, x]) => ({ u, ...x }))
-    .sort(tab === 'day' ? (a, b) => a.g - b.g || a.s - b.s : (a, b) => b.v - a.v || a.days - b.days);
+  const rows = [...P.entries()].map(([u, x]) => ({ u, ...x })).filter((x) => tab !== 'vs' || x.games)
+    .sort(tab === 'day' ? (a, b) => a.g - b.g || a.s - b.s : tab === 'vs' ? (a, b) => b.v - a.v || a.games - b.games : (a, b) => b.v - a.v || a.days - b.days);
   const meI = rows.findIndex((x) => x.u === S.fb.u);
   $('wbMe').textContent = meI >= 0 ? 'המקום שלך: ' + (meI + 1) + ' מתוך ' + rows.length : rows.length + ' שחקנים';
   const tm = (s) => (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ' ש׳' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'));
   const row = (x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(boardName(x))}${x.u === S.fb.u ? ' (אתם)' : ''}` +
-    (tab === 'day' ? ` <small style="color:var(--dim)">· ${tm(x.s)}</small>` : ` <small style="color:var(--dim)">· ${x.days} ימים</small>`) + '</span>' +
-    `<span class="v">${tab === 'day' ? (x.g <= 6 ? x.g + '/6' : 'X/6') : x.v + ' נק׳'}</span></div>`;
+    (tab === 'day' ? ` <small style="color:var(--dim)">· ${tm(x.s)}</small>` : tab === 'vs' ? ` <small style="color:var(--dim)">· ${x.games} משחקים</small>` : ` <small style="color:var(--dim)">· ${x.days} ימים</small>`) + '</span>' +
+    `<span class="v">${tab === 'day' ? (x.g <= 6 ? x.g + '/6' : 'X/6') : tab === 'vs' ? x.v + ' 🏆' : x.v + ' נק׳'}</span></div>`;
   let html = rows.slice(0, 50).map(row).join('');
   if (meI >= 50) html += '<div class="lbrow"><span class="t" style="text-align:center">...</span></div>' + row(rows[meI], meI);
   $('wbList').innerHTML = html || '<div class="lbrow"><span class="t">עוד אין תוצאות - היו הראשונים!</span></div>';
@@ -216,6 +226,7 @@ async function wbRender() {
 }
 $('wbTabDay').onclick = () => { wbTab = 'day'; wbRender(); };
 $('wbTabAll').onclick = () => { wbTab = 'all'; wbRender(); };
+$('wbTabVs').onclick = () => { wbTab = 'vs'; wbRender(); };
 
 // opened straight from a #wordle link before this file loaded: draw it now
 if (!$('wordle').hidden) wRender();
