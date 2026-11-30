@@ -287,7 +287,7 @@ function mtLive() {
   const q = MTA.q, p = mtPts({ ...q, a: q.t === 'y' ? lo : Math.max(lo, 1e-9) }, lo, hi);   // the points if the answer is inside
   el.className = 'mtlive ' + (p >= 60 ? 'hi' : p > 0 ? 'lo' : 'z');
   const w = q.t === 'y' ? 'טווח של ' + Math.round(hi - lo) + ' שנים' : lo > 0 ? 'טווח של פי ' + (hi / lo).toFixed(hi / lo < 10 ? 2 : 0) : 'טווח שמתחיל ב-0';
-  el.textContent = (p > 0 ? 'אם פגעתם: ' + p + ' נק׳' : 'רחב מדי - גם פגיעה שווה 0') + ' · ' + w;
+  el.textContent = (p > 0 ? 'אם התשובה בטווח: ' + p + ' נק׳' : 'רחב מדי - 0 נק׳ גם אם התשובה בפנים') + ' · ' + w + (p > 0 && p < 100 ? ' · צר יותר = יותר נקודות' : '');
 }
 ['mtLo', 'mtHi'].forEach((id) => $(id).addEventListener('input', mtLive));
 $('mtLo').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('mtHi').focus(); } });

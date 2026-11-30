@@ -242,6 +242,12 @@ body.haredi .daily { border-color: #5b8bd9; }
 .lbrow .v { font-weight: 900; color: var(--khaki); direction: ltr; unicode-bidi: isolate; }
 .lbrow.me { background: rgba(232, 195, 90, .12); border-radius: 10px; padding-inline: 6px; }
 .adov { position: fixed; inset: 0; z-index: 40; background: #000d; display: grid; place-items: center; padding: 16px; }
+.adthumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.adthumbs .th { position: relative; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; background: #0008; }
+.adthumbs .th.off { opacity: .4; }
+.adthumbs img { width: 100%; height: 92px; object-fit: cover; display: block; }
+.adthumbs button { position: absolute; top: 4px; left: 4px; width: auto; min-width: 0; margin: 0; padding: 3px 7px; font-size: 14px; line-height: 1.2; border-radius: 8px; }
+.adthumbs .wait { height: 92px; display: grid; place-items: center; font-size: 12px; color: var(--dim); }
 .adbox { position: relative; max-width: 440px; width: 100%; }
 .adbox img { width: 100%; max-height: 82vh; object-fit: contain; border-radius: 14px; display: block; box-shadow: 0 10px 40px #000; }
 .adtag { position: absolute; top: 8px; right: 8px; background: #000a; color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 99px; }
@@ -384,6 +390,13 @@ body.haredi .daily { border-color: #5b8bd9; }
     <div class="card" style="text-align:right">
       <label class="switch"><input type="checkbox" id="adAds"> <span>📢 הצגת פרסומות</span></label>
       <p class="sub" id="adAdsNote"></p>
+    </div>
+    <div class="card" style="text-align:right"><b>🖼️ הפרסומות</b><p class="sub">העלאת פרסומת חדשה (תמונה) או הסרה של פרסומת - מופיע אצל כל השחקנים</p>
+      <div id="adUpLock" hidden><input class="ans" id="adUpPass" type="password" dir="ltr" placeholder="הסיסמה שלך (פעם אחת בטלפון הזה)"><button id="adUpUnlock" style="margin-top:6px">פתיחה</button></div>
+      <label class="filebtn" id="adUpPick">📷 בחירת תמונה לפרסומת חדשה<input type="file" id="adUpFile" accept="image/*" hidden></label>
+      <div id="adUpPrev" hidden><img id="adUpImg" alt="" style="width:100%;max-height:300px;object-fit:contain;border-radius:10px;margin-top:8px"><button class="big" id="adUpGo">⬆️ העלאה - מופיעה לכולם</button><button id="adUpX">ביטול</button></div>
+      <p class="fb" id="adUpFb"></p>
+      <div class="adthumbs" id="adList"></div>
     </div>
     <div class="card" style="text-align:right"><b>📝 השאלות</b><p class="sub">הוספה, עריכה ומחיקה של שאלות - עולה לכל השחקנים מיד, בלי אישור של Claude</p><button class="big" id="adQBtn">עריכת שאלות</button></div>
     <div class="card" style="text-align:right"><b>🎯 שאלות מטווח</b><p class="sub">שאלות שהתשובה עליהן מספר - הוספה, עריכה ומחיקה, עולה לכולם מיד</p><button class="big" id="adMtBtn">עריכת שאלות מטווח</button></div>
@@ -2620,7 +2633,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 43;
+const APP_V = 44;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -2762,10 +2775,59 @@ async function sha256(t) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
+// Ads admins upload: the picture (a JPEG data URL, shrunk on the admin's phone) goes to /t/shad-<id> in pieces
+// { i, d } from the admin's phone, and a signed change in /t/shadadm says { op: 'add', id, n: pieces, h: SHA-256 of the
+// whole picture, u: the phone that sent the pieces }. 'del' / 'undel' { id } remove or bring back any ad (a built-in one
+// by its file name). Every phone reads the changes at start and every 20 minutes, downloads each new picture once
+// (only pieces from that phone, and only if the SHA-256 matches) and keeps it (localStorage).
+const ADQ = { st: {}, imgs: {}, busy: {} };
+function adList() {
+  const out = ADS.filter((f) => !(ADQ.st[f] && ADQ.st[f].del));
+  for (const [id, x] of Object.entries(ADQ.st)) if (x.c && !x.del && ADQ.imgs[id]) out.push(ADQ.imgs[id]);
+  return out;
+}
+async function adsLoad() {
+  const st = {};
+  for (const c of await signedChanges(await signedFetch('shadadm', 'shalishoot-adadm'))) {
+    const id = String(c.id);
+    if (!/^(ad-[a-z0-9]{6,12}|ads\/[\w.-]+)$/.test(id)) continue;
+    const x = st[id] || (st[id] = { c: null, del: false });
+    if (c.op === 'add' && id.startsWith('ad-') && c.n > 0 && c.n <= 200 && /^[0-9a-f]{64}$/.test(c.h) && c.u) { x.c = c; x.del = false; }
+    else if (c.op === 'del') x.del = true;
+    else if (c.op === 'undel') x.del = false;
+  }
+  ADQ.st = st;
+  await Promise.all(Object.entries(st).filter(([, x]) => x.c && !x.del).map(([id, x]) => adFetch(id, x.c)));
+  if (!$('admin').hidden) renderAdList();
+}
+async function adFetch(id, c) {
+  if (ADQ.imgs[id] || ADQ.busy[id]) return;
+  ADQ.busy[id] = true;
+  try {
+    let url = null;
+    try { const k = JSON.parse(localStorage.getItem('shalishoot-ad-' + id) || 'null'); if (k && k.h === c.h) url = k.d; } catch (e) { /* none */ }
+    if (!url) {
+      const r = await fbCall('/t/shad-' + id + '.json');
+      if (!r.ok) return;
+      const j = (await r.json()) || {}, part = [];
+      for (const k of Object.keys(j).sort()) {
+        if (j[k].u !== c.u) continue;
+        try { const o = JSON.parse(j[k].m); if (Number.isInteger(o.i) && o.i >= 0 && o.i < c.n && typeof o.d === 'string' && part[o.i] == null) part[o.i] = o.d; } catch (e) { /* skip */ }
+      }
+      if (part.filter((x) => x != null).length < c.n) return;
+      url = part.join('');
+      if (!/^data:image\/(jpeg|png|webp);base64,/.test(url) || (await sha256(url)) !== c.h) return;
+      try { localStorage.setItem('shalishoot-ad-' + id, JSON.stringify({ h: c.h, d: url })); } catch (e) { /* full: this visit only */ }
+    }
+    ADQ.imgs[id] = url;
+  } catch (e) { /* next time */ } finally { ADQ.busy[id] = false; }
+}
 function showAd(force) {
   if (!force && isAdmin() && !adsOn) return;
-  adN = (adN + 1) % ADS.length;
-  $('adImg').src = ADS[adN];
+  const L = adList();
+  if (!L.length) return;
+  adN = (adN + 1) % L.length;
+  $('adImg').src = L[adN];
   $('adX').disabled = true;
   $('adOv').hidden = false;
   setTimeout(() => { $('adX').disabled = false; }, force ? 0 : 2500);
@@ -2778,12 +2840,13 @@ function renderAdmin() {
   if (who) {
     $('adWho').textContent = who;
     $('adAds').checked = adsOn;
+    renderAdList();
     guardRead().then(() => {
       const m = DBST, lvName = { ok: '✅ רגיל', save: '⚠️ חיסכון (מקסימום 40 שחקנים)', off: '⛔ אונליין סגור עד ה-1' };
       $('adDb').innerHTML = m ? `מצב: <b>${lvName[DBLV]}</b><br>הורדות החודש (הערכה לפי זמן המשחק): <b>${m.dl}%</b> מ-8 GB · מחוברים עכשיו: <b>${m.cn}</b><br>` +
         `<small>עודכן ${new Date(m.at).toLocaleString('he-IL')} · חיסכון מ-70%, סגירה מ-88% · המספרים המדויקים: מסוף Firebase ← Realtime Database ← Usage</small>` : 'השומר עוד לא דיווח (צריך את מפתח החשבון של Google - ראו tools/db_guard.py)';
     });
-    $('adAdsNote').textContent = adsOn ? 'מופעל: אחרי כל משחק תוצג לך אחת מ-' + ADS.length + ' הפרסומות. כל השחקנים רואים פרסומת אחרי כל משחק.' : 'כבוי אצלך בלבד: לא יוצגו לך פרסומות. שאר השחקנים רואים פרסומת אחרי כל משחק.';
+    $('adAdsNote').textContent = adsOn ? 'מופעל: אחרי כל משחק תוצג לך אחת מ-' + adList().length + ' הפרסומות. כל השחקנים רואים פרסומת אחרי כל משחק.' : 'כבוי אצלך בלבד: לא יוצגו לך פרסומות. שאר השחקנים רואים פרסומת אחרי כל משחק.';
   }
 }
 $('adGo').onclick = async () => {
@@ -2791,7 +2854,7 @@ $('adGo').onclick = async () => {
   const ok = ADMINS[user.toLowerCase()] && (await sha256('shalishoot|' + user.toLowerCase() + '|' + pass)) === ADMINS[user.toLowerCase()];
   if (!ok) { $('adFb').textContent = 'שם משתמש או סיסמה שגויים'; return; }
   S.admin = user.split(' ').map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' '); save();
-  admqUnlock(user, pass);
+  admqUnlock(user, pass).then(() => { if (!$('admin').hidden) renderAdList(); });   // the ad upload opens once the key is ready
   $('adPass').value = ''; $('adFb').textContent = '';
   renderAdmin();
 };
@@ -2802,6 +2865,84 @@ $('adAds').onchange = () => {
   renderAdmin();
 };
 $('adPreview').onclick = () => showAd(true);
+function renderAdList() {
+  $('adUpLock').hidden = !!ADMQ.key; $('adUpPick').hidden = !ADMQ.key;
+  const items = ADS.map((f) => ({ id: f, src: f, off: !!(ADQ.st[f] && ADQ.st[f].del) }))
+    .concat(Object.entries(ADQ.st).filter(([, x]) => x.c).map(([id, x]) => ({ id, src: ADQ.imgs[id] || '', off: x.del, by: x.c.by })));
+  $('adList').innerHTML = items.map((a) => `<div class="th ${a.off ? 'off' : ''}">${a.src ? `<img src="${esc(a.src)}" alt="">` : '<div class="wait">טוענים...</div>'}` +
+    (ADMQ.key ? (a.off ? `<button data-adun="${esc(a.id)}" title="להחזיר">↩️</button>` : `<button data-addel="${esc(a.id)}" title="להסיר">🗑️</button>`) : '') + '</div>').join('');
+}
+$('adList').addEventListener('click', async (e) => {
+  const del = e.target.closest('[data-addel]'), un = e.target.closest('[data-adun]');
+  if (del && !confirm('להסיר את הפרסומת הזאת אצל כולם? (אפשר להחזיר אחר כך)')) return;
+  const b = del || un;
+  if (!b) return;
+  b.disabled = true;
+  const ok = await admqSend({ op: del ? 'del' : 'undel', id: b.dataset.addel || b.dataset.adun }, 'shadadm');
+  toast(ok ? (del ? '🗑️ הפרסומת הוסרה' : '↩️ הפרסומת חזרה') : 'לא נשמר - בדקו את האינטרנט');
+  renderAdList(); renderAdmin();
+});
+$('adUpUnlock').onclick = async () => {
+  const ok = await admqUnlock(S.admin || '', $('adUpPass').value);
+  $('adUpPass').value = ''; $('adUpFb').textContent = ok ? '' : 'הסיסמה לא נכונה';
+  renderAdList();
+};
+let adUpData = '';
+function shrinkImage(file) {   // a JPEG data URL, at most 1080 px on the long side and about 450 KB
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1080 / Math.max(w, h)), out = '';
+      for (let q = 0.85; q >= 0.4; q -= 0.15) {
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+        const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+        out = cv.toDataURL('image/jpeg', q);
+        if (out.length < 600000) break;
+        k *= 0.85;
+      }
+      res(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('not an image')); };
+    img.src = url;
+  });
+}
+$('adUpFile').onchange = async (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  $('adUpFb').textContent = 'מכינים את התמונה...';
+  try { adUpData = await shrinkImage(f); } catch (x) { $('adUpFb').textContent = 'זו לא תמונה שאפשר לקרוא'; return; }
+  $('adUpImg').src = adUpData; $('adUpPrev').hidden = false;
+  $('adUpFb').textContent = 'גודל: ' + Math.round(adUpData.length * 0.75 / 1024) + ' KB - ככה היא תיראה. להעלות?';
+};
+$('adUpX').onclick = () => { adUpData = ''; $('adUpPrev').hidden = true; $('adUpFb').textContent = ''; };
+$('adUpGo').onclick = async () => {
+  if (!adUpData || !ADMQ.key || !isAdmin()) return;
+  const data = adUpData, id = 'ad-' + Array.from({ length: 8 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 32)]).join('');
+  const SZ = 3600, n = Math.ceil(data.length / SZ);
+  $('adUpGo').disabled = true;
+  try {
+    await fbTok();
+    for (let i = 0; i < n; i++) {
+      $('adUpFb').textContent = 'מעלים... ' + Math.round(100 * i / n) + '%';
+      let ok = false;
+      for (let k = 0; k < 3 && !ok; k++) ok = !!(await post('shad-' + id, { i, d: data.slice(i * SZ, (i + 1) * SZ) }));
+      if (!ok) throw new Error('send');
+    }
+    const ok = await admqSend({ op: 'add', id, n, h: await sha256(data), u: S.fb.u }, 'shadadm');
+    if (!ok) throw new Error('sign');
+    ADQ.imgs[id] = data;
+    try { localStorage.setItem('shalishoot-ad-' + id, JSON.stringify({ h: await sha256(data), d: data })); } catch (e) { /* ok */ }
+    adUpData = ''; $('adUpPrev').hidden = true; $('adUpFb').textContent = '';
+    toast('✔ הפרסומת הועלתה - מופיעה לכולם');
+    renderAdList(); renderAdmin();
+  } catch (e) { $('adUpFb').textContent = 'ההעלאה לא הצליחה - בדקו את האינטרנט ונסו שוב'; }
+  finally { $('adUpGo').disabled = false; }
+};
+setTimeout(adsLoad, 0);   // after the whole script (the signing key code comes later)
+setInterval(() => { if (document.visibilityState === 'visible' && !DBOFF) adsLoad(); }, 20 * 60000);
 $('adOut').onclick = () => { S.admin = null; save(); ADMQ.key = null; try { localStorage.removeItem('shalishoot-qkey'); } catch (e) { /* none */ } renderAdmin(); };
 
 // ---------- admins edit the questions (live, no Claude in the loop) ----------
@@ -2923,7 +3064,7 @@ async function admqSend(c, topic = 'shqadm') {   // topic: shqadm = trivia quest
     const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, ADMQ.key, new TextEncoder().encode(tx)));
     if (!(await post(topic, { tx, sig: btoa(String.fromCharCode(...sig)) }))) return false;
   }
-  if (topic === 'shqadm') await admqLoad(); else if (typeof mtAdmLoad === 'function') await mtAdmLoad();
+  if (topic === 'shqadm') await admqLoad(); else if (topic === 'shadadm') await adsLoad(); else if (typeof mtAdmLoad === 'function') await mtAdmLoad();
   return true;
 }
 // the editor
