@@ -85,6 +85,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .mtlive.hi { color: var(--good); } .mtlive.lo { color: var(--gold); } .mtlive.z { color: var(--dim); }
 .mttbar { height: 8px; background: rgba(255,255,255,.08); border-radius: 4px; overflow: hidden; margin: 6px 0 12px; }
 .mttbar i { display: block; height: 100%; background: linear-gradient(90deg, #c0392b, var(--gold)); transition: width .25s linear; }
+.mttime { font-variant-numeric: tabular-nums; font-weight: 800; }
+.mttime.low { color: #ff8a7a; border-color: #c0392b; }
 .mtq { font-size: 22px; font-weight: 800; line-height: 1.35; text-align: center; margin: 12px 0 16px; }
 .mtunit { text-align: center; color: var(--dim); font-size: 13px; margin-top: -8px; margin-bottom: 8px; }
 .mtl { position: relative; direction: ltr; height: 74px; margin: 18px 6px 6px; }
@@ -118,7 +120,7 @@ document.body.insertAdjacentHTML('beforeend', `
   </details>
 </section>
 <section id="mtvPlay" class="screen" hidden>
-  <div class="top"><span class="pill" id="mtNo"></span><span class="pill">נקודות: <b id="mtScore">0</b></span></div>
+  <div class="top"><span class="pill" id="mtNo"></span><span class="pill mttime" id="mtTime">⏱ 45</span><span class="pill">נקודות: <b id="mtScore">0</b></span></div>
   <div class="mttbar"><i id="mtBar"></i></div>
   <div class="vchips" id="mtVsBoard" hidden></div>
   <div class="mtq" id="mtQ"></div>
@@ -172,8 +174,10 @@ document.body.insertAdjacentHTML('beforeend', `
   <p class="fb" id="mtVsMsg"></p>
   <button class="big" id="mtQuickBtn">🎲 חיפוש יריב</button>
   <p class="note" id="mtVsWaitN" style="text-align:center"></p>
+  <button id="mtInvOnBtn">🟢 הזמנת חבר שמחובר עכשיו לדו-קרב</button>
   <button class="big" id="mtRoomBtn">👥 חדר עם חברים (עד 8)</button>
   <div class="row"><input class="ans" id="mtCode" maxlength="5" placeholder="קוד חדר" style="direction:ltr;text-transform:uppercase;flex:1;min-width:0"><button id="mtJoinBtn">הצטרפות</button></div>
+  <details class="card h2h"><summary>📊 היריבים שלי</summary><div class="list" id="mtH2H"></div></details>
 </section>
 <section id="mtvWait" class="screen" hidden>
   <div class="top"><button class="small" id="mtwBack">✖ ביטול</button></div>
@@ -268,11 +272,17 @@ function mtAsk(q, end, onLock) {
   const a = MTA;
   const tick = () => {
     const left = Math.max(0, a.end - Date.now());
+    mtClock(left);
     $('mtBar').style.width = (100 * left / (MT_SEC * 1000)) + '%';
     if (left <= 0 && !a.done) mtLockNow(true);
   };
   tick(); a.t = setInterval(tick, 250);
   setTimeout(() => { if (MTA === a && !a.done) $('mtLo').focus(); }, 300);
+}
+function mtClock(left) {   // the seconds left, on the play screen
+  const sec = Math.max(0, Math.ceil(left / 1000));
+  $('mtTime').textContent = '⏱ ' + sec;
+  $('mtTime').classList.toggle('low', sec <= 10);
 }
 function mtRange() {
   let lo = mtNum($('mtLo').value), hi = mtNum($('mtHi').value);
@@ -485,7 +495,7 @@ function mvStop() {
 }
 function mvOpen(code, host, grp) {
   mvStop();
-  const v = MV = { code, topic: 'shmv-' + code, host, grp: !!grp, me: S.fb.u, msgs: new Set(), pk: '', st: { host: null, joins: [], start: null, ans: {}, next: '' }, view: '', dead: false, over: false, sent: {} };
+  const v = MV = { code, topic: 'shmv-' + code, host, grp: !!grp, me: S.fb.u, msgs: new Set(), pk: '', st: { host: null, joins: [], start: null, ans: {}, next: '' }, view: '', dead: false, over: false, sent: {}, kicked: new Set() };
   const poll = async () => {
     if (v.dead) return;
     try {
@@ -506,7 +516,7 @@ function mvTake(v, k, m) {
   o.u = m.u; o.t = +m.t || 0; o.k = k;
   const st = v.st;
   if (o.ty === 'host' && !st.host) st.host = o;
-  else if (o.ty === 'join' && st.host && o.u !== st.host.u && !st.joins.some((x) => x.u === o.u)) st.joins.push(o);
+  else if (o.ty === 'join' && st.host && o.u !== st.host.u && !st.joins.some((x) => x.u === o.u) && !v.kicked.has(o.u)) st.joins.push(o);
   else if (o.ty === 'start' && !st.start && st.host && o.u === st.host.u && Array.isArray(o.qs) && Array.isArray(o.players)) {
     o.qs = o.qs.slice(0, MT_PER).filter((q) => q && typeof q.q === 'string' && Number.isFinite(+q.a)).map((q) => ({ id: String(q.id), q: q.q.slice(0, 140), a: +q.a, u: String(q.u || '').slice(0, 20), t: q.t === 'y' ? 'y' : 'n' }));
     o.players = o.players.slice(0, 8).map((p) => ({ u: String(p && p.u || ''), n: nm16(p && p.n) })).filter((p) => p.u);
@@ -515,6 +525,13 @@ function mvTake(v, k, m) {
     const a = st.ans[o.i] || (st.ans[o.i] = {});
     if (!a[o.u]) a[o.u] = o;
   } else if (o.ty === 'next' && /^[A-Z0-9]{5}$/.test(o.code) && o.u !== v.me) st.next = o.code;
+  else if (o.ty === 'kick') kickOk(v.topic, o).then((ok) => {   // an admin removed a player: out of every list of this room
+    if (!ok || MV !== v) return;
+    v.kicked.add(o.who);
+    st.joins = st.joins.filter((x) => x.u !== o.who);
+    if (st.start) st.start.players = st.start.players.filter((x) => x.u !== o.who || x.u === v.me);
+    v.lobbySig = ''; mvTick();
+  });
 }
 async function mvSend(o) {
   const v = MV;
@@ -536,6 +553,7 @@ function mvTick() {
   if (!v || v.dead) return;
   const st = v.st;
   if (['mtvWait', 'mtvPlay', 'mtvRev', 'mtvEnd'].every((id) => $(id).hidden)) { mvStop(); return; }   // the player left the duel screens
+  if (v.kicked.has(v.me) && !v.over) { v.over = true; mvMsg('🥾 מנהל/ת הוציא/ה אותך מהמשחק'); return; }
   if (!st.start) {   // before the game
     if (st.host && v.host && !v.grp && st.joins.length && !v.starting) {   // 1-on-1: start with the first player who joins
       v.starting = true;
@@ -588,7 +606,9 @@ function mvShowQ(i, at) {
   }
   if (MTA && MTA.done) {
     const a = v.st.ans[i] || {}, left = v.st.start.players.filter((p) => !a[p.u] && p.u !== v.me).map((p) => p.n);
-    $('mtWaitNote').textContent = left.length ? '⏳ ממתינים ל' + left.join(', ') + '...' : '';
+    const lefts = (at + MT_SEC * 1000 - mvNow());
+    mtClock(lefts);
+    $('mtWaitNote').textContent = left.length ? '⏳ ממתינים ל' + left.join(', ') + ' · עוד ' + Math.max(0, Math.ceil(lefts / 1000)) + ' שנ׳' : '';
     $('mtLock').hidden = $('mtSkip').hidden = true;
   }
 }
@@ -620,6 +640,7 @@ function mvEnd() {
   $('mtETotal').textContent = mineS + ' נק׳';
   $('mtEGrid').textContent = st.start.qs.map((q, i) => mtEmoji(mvPts(q, (st.ans[i] || {})[v.me]))).join('');
   $('mtENote').textContent = '';
+  $('mtENote').innerHTML = '<div class="list">' + h2hResults('mtv', mineS, st.start.players.filter((p) => p.u !== v.me).map((p) => ({ u: p.u, n: p.n, s: sc[p.u] }))) + '</div>';
   let place = 0;
   $('mtEList').innerHTML = P.map((p, k) => { if (k === 0 || sc[p.u] !== sc[P[k - 1].u]) place = k; return `<div class="it"><span class="t">${MEDAL[place] || place + 1 + '.'} ${esc(p.n)}${p.u === v.me ? ' (אתם)' : ''}</span><span class="p">${sc[p.u]}</span></div>`; }).join('');
   $('mtEShare').hidden = true;
@@ -766,10 +787,25 @@ function mtRenderVs() {
   const x = mtSt();
   $('mtVsName').value = S.name || '';
   $('mtVsStats').textContent = '🏆 ' + x.vs.w + ' · ✖ ' + x.vs.l + ' · 🤝 ' + x.vs.d;
+  $('mtH2H').innerHTML = h2hList('mtv');
   $('mtVsMsg').textContent = '';
   mtWaitCount();
 }
 $('mtVsName').onchange = () => { const err = setName($('mtVsName').value); if (err) { toast(err); $('mtVsName').value = S.name || ''; } };
+// a duel with a friend who is online: the invite shows up inside their game (inbox { ty: 'inv', gm: 'mtv', code })
+async function mtInvite(u, n) {
+  if (!S.name) return toast('קודם בוחרים שם');
+  if (typeof chatClose === 'function') chatClose();
+  MT.qtok++;
+  mvWait('🎯 הזמנה לדו-קרב', 'יוצרים חדר...', '');
+  const v = await mvHost(false);
+  if (!v) return;
+  const ok = await post('shin-' + u, { ty: 'inv', gm: 'mtv', n: S.name, code: v.code });
+  if (MV !== v) return;
+  mvWait('🎯 הזמנת את ' + nm16(n), ok ? 'ההזמנה הופיעה אצלו/ה במשחק. ממתינים לתשובה...' : 'ההזמנה לא נשלחה - אפשר לשלוח את הקוד', v.code);
+  setTimeout(() => { if (MV === v && !v.st.start) $('mtwText').textContent = nm16(n) + ' לא ענה/תה. אפשר לחכות, או לשלוח את הקוד למישהו אחר.'; }, 120000);
+}
+$('mtInvOnBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); chatOpen('on'); };
 $('mtQuickBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); mtQuick(); };
 $('mtRoomBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); MT.qtok++; mvWait('👥 חדר מטווח', 'פותחים חדר...', ''); mvHost(true); };
 $('mtJoinBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); mtJoinCode($('mtCode').value); };

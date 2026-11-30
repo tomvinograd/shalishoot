@@ -209,6 +209,10 @@ body.haredi .daily { border-color: #5b8bd9; }
 .gon.homewaitc { color: #8dffb0; }
 .myname { width: auto; display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 14px; }
 .myname.bad { border-color: var(--bad); color: #ffb4a8; }
+.kickbtn { position: fixed; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30; width: auto; margin: 0; padding: 9px 13px; border-radius: 999px; font-size: 20px; }
+.kickm { position: fixed; inset: 0; z-index: 45; background: #000b; display: grid; place-items: center; padding: 16px; }
+.kickm .kbox { width: min(380px, 100%); background: #1e2410; border: 2px solid var(--line); border-radius: 14px; padding: 14px; text-align: right; }
+.h2h summary { cursor: pointer; font-weight: 800; }
 .gsec { display: flex; align-items: center; gap: 10px; margin: 20px 2px 6px; color: var(--gold); font-weight: 900; font-size: 15px; letter-spacing: 3px; }
 .gsec::before, .gsec::after { content: ''; flex: 1; height: 8px; border-radius: 2px; opacity: .55;
   background: repeating-linear-gradient(-45deg, var(--gold) 0 8px, #1b2010 8px 16px); }
@@ -440,6 +444,8 @@ body.haredi .daily { border-color: #5b8bd9; }
   </div>
 </section>
 
+<button id="kickBtn" class="kickbtn" hidden title="הוצאת שחקן (מנהלים)">🥾</button>
+<div class="kickm" id="kickM" hidden><div class="kbox"><b>🥾 הוצאת שחקן מהמשחק</b><p class="sub">השחקן יוצא מהחדר ולא יכול לחזור אליו. המשחק ממשיך בלעדיו.</p><div class="list" id="kickL"></div><button id="kickX">ביטול</button></div></div>
 <div class="adov" id="adOv" hidden><div class="adbox"><span class="adtag">פרסומת</span><img id="adImg" alt="פרסומת"><button id="adX" class="adx" disabled>✕</button></div></div>
 
 <section id="play" class="screen" hidden>
@@ -491,6 +497,7 @@ body.haredi .daily { border-color: #5b8bd9; }
   <div class="siteon" style="margin:2px 0 6px"><span class="gon zero" id="vhWait" hidden><i></i><span></span></span></div>
   <button id="vhInvOnline">🟢 הזמנת חבר שמחובר עכשיו</button>
   <button id="vhInvite">🤝 הזמינו חבר לדו-קרב (קישור)</button>
+  <details class="card h2h"><summary>📊 היריבים שלי</summary><div class="list" id="vhH2H"></div></details>
   <button id="vhGroup">👥 חדר קבוצתי (עד 8 שחקנים)</button>
   <div class="row"><input class="ans" id="vhCode" maxlength="5" dir="ltr" placeholder="קוד מחבר" style="text-align:center;text-transform:uppercase"><button id="vhJoin" style="margin:0">הצטרפות</button></div>
   <button id="vhBot">🤖 תרגול נגד הבוט</button>
@@ -534,6 +541,7 @@ body.haredi .daily { border-color: #5b8bd9; }
 <section id="vsEnd" class="screen" hidden>
   <h2 id="veTitle" style="text-align:center;font-size:28px"></h2>
   <div class="vboard" id="veBoard"></div>
+  <div class="list" id="veH2H"></div>
   <div class="list" id="veList"></div>
   <button class="big" id="veInvite" hidden></button>
   <button class="big" id="veAgain">⚔️ משחק חוזר</button>
@@ -1249,8 +1257,8 @@ function chatRender(stick) {
     const ppl = (PRES.people || []).slice().sort((a, b) => (b.u === S.fb.u) - (a.u === S.fb.u) || a.n.localeCompare(b.n, 'he'));
     L.innerHTML = ppl.length ? ppl.map((x) => `<div class="cpl"><i></i><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}<small>${esc(x.w ? '⚔️ מחפש/ת יריב בשלישות' : GAME_NAME[x.g] || '')}</small></span>` +
       (x.u !== S.fb.u && x.named ? (gc ? (INV.gsent.has(x.u + gc) ? '<button class="small" disabled>✔ הוזמן/ה</button>' : `<button class="small" data-ginv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לחדר הקבוצתי">📨 להזמין</button>`)
-        : `<button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לדו-קרב">⚔️</button>`) + `<button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️</button>` : '') + '</div>').join('') +
-      (gc ? '<p class="note">📨 = הזמנה לחדר הקבוצתי שלך (' + gc + ') - מופיעה אצלם במשחק · ✉️ = הודעה פרטית</p>' : '<p class="note">⚔️ = הזמנה לדו-קרב · ✉️ = הודעה פרטית. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>') : '<p class="note">טוענים...</p>';
+        : `<button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לדו-קרב שלישות">⚔️</button><button class="small" data-mtinv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לדו-קרב מטווח">🎯</button>`) + `<button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️</button>` : '') + '</div>').join('') +
+      (gc ? '<p class="note">📨 = הזמנה לחדר הקבוצתי שלך (' + gc + ') - מופיעה אצלם במשחק · ✉️ = הודעה פרטית</p>' : '<p class="note">⚔️ = דו-קרב שלישות · 🎯 = דו-קרב מטווח · ✉️ = הודעה פרטית. ההזמנה מופיעה אצלם במשחק. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>') : '<p class="note">טוענים...</p>';
     return chatUnread();
   }
   if (v === 'dms') {
@@ -1350,6 +1358,8 @@ $('chatL').addEventListener('click', (e) => {
   const m = e.target.closest('[data-mute]'), h = e.target.closest('[data-hide]'), dm = e.target.closest('[data-dm]'), op = e.target.closest('[data-open]'), bk = e.target.closest('[data-back]');
   const iv = e.target.closest('[data-inv]'), gi = e.target.closest('[data-ginv]');
   if (iv) return vsInvite(iv.dataset.inv, iv.dataset.n);
+  const mi = e.target.closest('[data-mtinv]');
+  if (mi) return mtInvite(mi.dataset.mtinv, mi.dataset.n);
   if (gi) return groupInvite(gi.dataset.ginv, gi.dataset.n, gi);
   if (dm) return chatDm(dm.dataset.dm, dm.dataset.n);
   if (op) return chatShow('dm:' + op.dataset.open);
@@ -1399,6 +1409,10 @@ function invTake(o, u, t) {
   if (Date.now() - t > 120000 || !/^[A-Z0-9]{5}$/.test(String(o.code))) return;
   const n = nm16(o.n) || 'שחקן';
   if (o.ty === 'invno') {
+    if (typeof MV !== 'undefined' && MV && MV.code === o.code && !MV.st.start) {
+      $('mtwText').textContent = n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו') + '. אפשר לחכות, או לשלוח את הקוד למישהו אחר.';
+      toast('😕 ' + n + (o.busy ? ' באמצע משחק' : ' לא יכול/ה עכשיו'));
+    }
     if (V && V.code === o.code && !(V.st && V.st.start)) {
       if (INV.out && INV.out.code === o.code) $('vwText').textContent = n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו') + '. אפשר לחכות, או לשלוח את הקוד למישהו אחר.';
       toast('😕 ' + n + (o.busy ? ' באמצע משחק' : ' לא יכול/ה עכשיו'));
@@ -1407,7 +1421,8 @@ function invTake(o, u, t) {
   }
   if ((V && !V.over && V.kind !== 'bot' && V.st && V.st.start) || (typeof mtBusy === 'function' && mtBusy())) { post('shin-' + u, { ty: 'invno', code: o.code, n: S.name || '', busy: 1 }); return; }   // in a duel now
   INV.in = { u, n, code: o.code, h: !!o.h, q: !!o.q, g: !!o.g, gm: o.gm === 'mtv' ? 'mtv' : '' };
-  if (o.gm === 'mtv') $('invT').innerHTML = '🎯 ' + esc(n) + ' מזמין/ה אותך למטווח!<small>חדר עם חברים - עד 8 שחקנים, מתחילים כשכולם בפנים</small>';
+  if (o.gm === 'mtv') $('invT').innerHTML = o.g ? '🎯 ' + esc(n) + ' מזמין/ה אותך לחדר מטווח!<small>חדר עם חברים - עד 8 שחקנים, מתחילים כשכולם בפנים</small>'
+    : '🎯 ' + esc(n) + ' מזמין/ה אותך לדו-קרב מטווח!<small>עכשיו, אחד על אחד - 7 שאלות של טווחים</small>';
   else $('invT').innerHTML = (o.g ? '👥 ' + esc(n) + ' מזמין/ה אותך לחדר קבוצתי!' : '⚔️ ' + esc(n) + ' מזמין/ה אותך לדו-קרב!') + '<small>' + (o.q ? '⚡ סבבים מהירים · ' : '') + (o.h ? '🕍 מוד חרדים · ' : '') + (o.g ? 'עד 8 שחקנים, מתחילים כשכולם בפנים' : 'עכשיו, אחד על אחד') + '</small>';
   $('invBar').hidden = false;
   try { if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } catch (e) { /* no vibration */ }
@@ -1710,7 +1725,7 @@ function vsStop() {
 function vsNew(kind, topic) {
   vsStop();
   V = { kind, topic, code: topic.replace(/^shvh?q?-/, ''), quick: kind === 'bot' ? !!S.vsFast : /^shvh?q-/.test(topic), msgs: new Map(), keys: [], off: kind === 'bot' ? 0 : CLK.off, rtt: kind === 'bot' ? 0 : CLK.rtt, offSet: kind === 'bot' || CLK.rtt > 0, me: kind === 'bot' ? 'me' : S.fb.u,
-    view: '', answered: {}, forced: {}, botAt: {}, over: false, players: [], names: {} };
+    view: '', answered: {}, forced: {}, botAt: {}, over: false, players: [], names: {}, kicked: new Set() };
   V.iv = setInterval(vsTick, 200);
   if (kind !== 'bot') vsListen(V);
   return V;
@@ -1721,6 +1736,7 @@ function vsTake(v0, k, m) {   // one room message: { u, t (server ms), m (json) 
   if (!o || typeof o !== 'object' || Array.isArray(o)) return;
   o.u = m.u; o.t = +m.t || 0; o.k = k;
   V.msgs.set(k, o); V.keys.push(k); V.keys.sort();
+  if (o.ty === 'kick') { const v0 = V; kickOk(v0.topic, o).then((ok) => { if (ok && V === v0) { v0.kicked.add(o.who); vsTick(); } }); }
   if (o.u === V.me && !V.rtt) { const e = o.t - Date.now(); if (!V.offSet || e > V.off) { V.off = e; V.offSet = true; } }   // fallback (no measured clock yet): a message arriving late only lowers this, so keep the highest
   vsTick();
 }
@@ -1799,12 +1815,13 @@ function vsState() {
     if (!ans[m.i][who]) ans[m.i][who] = m;   // the first answer of each player counts
   }
   const joins = [], seenU = new Set(host ? [host.u] : []);
-  for (const m of L) if (m.ty === 'join' && !seenU.has(m.u)) { seenU.add(m.u); joins.push(m); }
+  for (const m of L) if (m.ty === 'join' && !seenU.has(m.u) && !(V.kicked && V.kicked.has(m.u))) { seenU.add(m.u); joins.push(m); }
   return { L, host, start, ans, joins };
 }
 const isGroup = () => !!(V && V.st && V.st.host && V.st.host.mode === 'group');
 function vsTick() {
   if (!V || V.dead) return;
+  if (V.kicked && V.kicked.has(V.me) && !V.over) { V.over = true; vsMsg('🥾 מנהל/ת הוציא/ה אותך מהמשחק'); return; }
   const st = V.st = vsState(), { host, start, ans } = st;
   if (V.rematch) vsRematchStep(st);
   if (!host) return;
@@ -1828,6 +1845,7 @@ function vsTick() {
     V.players = [host.u, start.g];
     V.names = { [host.u]: nm16(host.name), [start.g]: nm16(start.gname) };
   }
+  if (V.kicked.size) V.players = V.players.filter((u) => !V.kicked.has(u) || u === V.me);
   if (!V.players.includes(V.me)) { if (V.onFull) { const f = V.onFull; V.onFull = null; f(); } else if (!V.over) { V.over = true; vsMsg('המשחק בחדר הזה כבר התחיל'); } return; }
   if (V.onStart) { const f = V.onStart; V.onStart = null; f(); }
   if (V.lobbyT) { clearInterval(V.lobbyT); V.lobbyT = 0; if (V.lobbyTopic) post(V.lobbyTopic, { ty: 'gone', code: V.code }); setWaiting(''); }
@@ -2067,6 +2085,7 @@ function vsEnd(left) {
     const res = left || (mine.place === 1 && firsts === 1) ? 'w' : mine.place === 1 ? 'd' : 'l';
     S.vs[res]++; save();
     const two = V.players.length === 2;
+    $('veH2H').innerHTML = V.kind === 'bot' ? '' : h2hResults('quiz', vsScore(V.me, n), V.opps.map((u) => ({ u, n: V.names[u], s: vsScore(u, n) })));
     $('veTitle').textContent = left ? '🏆 ' + (two ? V.names[V.opps[0]] + ' התנתק/ה' : 'כל השאר התנתקו') + ' - ניצחתם!'
       : res === 'w' ? '🏆 ניצחתם!' : res === 'd' ? '🤝 תיקו' + (two ? '!' : ' במקום הראשון!')
         : two ? '😅 הפסדתם הפעם' : (MEDAL[mine.place - 1] || '🎖️') + ' מקום ' + mine.place + ' מתוך ' + V.players.length;
@@ -2285,6 +2304,7 @@ function renderVsHome() {
     ? '⚡ סבבים מהירים: כולם מקבלים את אותה שאלה בזמן אמת, ומי שעונה נכון ראשון לוקח את הנקודות (תשובה נדירה = יותר נקודות). 20 שניות לשאלה, 7 שאלות.'
     : 'כולם מקבלים את אותן 7 שאלות בזמן אמת, 25 שניות לכל שאלה. תשובה נדירה = יותר נקודות. כמה שחקנים ענו אותה תשובה? הנקודות מתחלקות ביניהם.';
   $('vhStats').textContent = '🏆 ' + S.vs.w + ' · ✖ ' + S.vs.l + ' · 🤝 ' + S.vs.d;
+  $('vhH2H').innerHTML = h2hList('quiz');
   vsWaitCount();
 }
 $('vhFast').onchange = () => { S.vsFast = $('vhFast').checked; save(); renderVsHome(); toast(S.vsFast ? '⚡ סבבים מהירים' : 'דו-קרב רגיל'); };
@@ -2646,7 +2666,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 45;
+const APP_V = 46;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -2991,6 +3011,80 @@ function changeName() {   // the welcome screen, as a name changer
   };
 }
 $('myName').onclick = changeName;
+
+// ---------- my record against each opponent (both duel games; kept on this phone) ----------
+// S.h2h[game][uid] = { n: their name, w, l, d, s: the streak (+3 = 3 wins in a row, -2 = 2 losses), t: last game }.
+// In a room every other player counts: more points than them = a win against them.
+function h2hAdd(game, u, n, r) {
+  if (!S.h2h || typeof S.h2h !== 'object') S.h2h = {};
+  const G = S.h2h[game] || (S.h2h[game] = {});
+  const x = G[u] || (G[u] = { n: '', w: 0, l: 0, d: 0, s: 0, t: 0 });
+  x.n = String(n || x.n || 'שחקן').slice(0, 16); x[r]++; x.t = Date.now();
+  x.s = r === 'w' ? (x.s > 0 ? x.s + 1 : 1) : r === 'l' ? (x.s < 0 ? x.s - 1 : -1) : 0;
+  save();
+  return x;
+}
+const h2hStreak = (x) => (x.s > 1 ? '🔥 ' + x.s + ' ניצחונות ברצף' : x.s === 1 ? 'ניצחון אחרון' : x.s < -1 ? '😬 ' + -x.s + ' הפסדים ברצף' : x.s === -1 ? 'הפסד אחרון' : 'תיקו אחרון');
+const h2hText = (x) => `🏆 ${x.w} · ✖ ${x.l} · 🤝 ${x.d} · ${h2hStreak(x)}`;
+function h2hResults(game, mine, others) {   // others: [{ u, n, s: their points }] -> html lines for the end screen
+  return others.map((o) => { const x = h2hAdd(game, o.u, o.n, mine > o.s ? 'w' : mine < o.s ? 'l' : 'd'); return `<div class="it"><span class="t">מול ${esc(nm16(o.n) || 'שחקן')}<small>${h2hText(x)}</small></span></div>`; }).join('');
+}
+function h2hList(game) {   // the duel page's "my opponents" list
+  const G = (S.h2h && S.h2h[game]) || {};
+  const rows = Object.values(G).sort((a, b) => b.t - a.t).slice(0, 40);
+  return rows.map((x) => `<div class="it"><span class="t">${esc(nm16(x.n) || 'שחקן')}<small>${h2hText(x)}</small></span><span class="p">${x.w}:${x.l}</span></div>`).join('') ||
+    '<div class="it"><span class="t">עוד לא שיחקתם נגד אף אחד</span></div>';
+}
+
+// ---------- admins kick a player from a duel / room (trivia and מטווח) ----------
+// { ty: 'kick', who, by, sig } in the room; sig = the admins' key over "kick|<room topic>|<who>", so only an admin can
+// kick. Every phone checks it: the player leaves every list of that room (the game goes on without them, nobody waits
+// for their answers) and cannot join it again; the kicked phone leaves with a note.
+async function kickSig(topic, who) {
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, ADMQ.key, new TextEncoder().encode('kick|' + topic + '|' + who)));
+  return btoa(String.fromCharCode(...sig));
+}
+async function kickOk(topic, m) {
+  try { return typeof m.sig === 'string' && typeof m.who === 'string' && await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await admqVerifyKey(), b64bytes(m.sig), new TextEncoder().encode('kick|' + topic + '|' + m.who)); } catch (e) { return false; }
+}
+const KICK_SCREENS = ['vsWait', 'vsPlay', 'vsRev', 'mtvWait', 'mtvPlay', 'mtvRev'];
+function kickRoom() {   // the room on the screen: { topic, send, list: [{ u, n }] of the other players }
+  const onScr = KICK_SCREENS.find((id) => !$(id).hidden);
+  if (!onScr) return null;
+  if (onScr.startsWith('vs') && V && V.kind === 'online' && !V.over && V.st && V.st.host) {
+    const st = V.st, list = st.start ? V.players.map((u) => ({ u, n: V.names[u] })) : [{ u: st.host.u, n: nm16(st.host.name) }].concat(st.joins.map((m) => ({ u: m.u, n: nm16(m.name) })));
+    return { topic: V.topic, send: vsSend, list: list.filter((x) => x.u !== V.me) };
+  }
+  if (onScr.startsWith('mtv') && typeof MV !== 'undefined' && MV && !MV.over && MV.st.host) {
+    const st = MV.st, list = st.start ? st.start.players.map((p) => ({ u: p.u, n: p.n })) : [{ u: st.host.u, n: nm16(st.host.n) }].concat(st.joins.map((m) => ({ u: m.u, n: nm16(m.n) })));
+    return { topic: MV.topic, send: mvSend, list: list.filter((x) => x.u !== MV.me) };
+  }
+  return null;
+}
+function kickRefresh() {
+  const r = isAdmin() ? kickRoom() : null;
+  $('kickBtn').hidden = !(r && r.list.length);
+  if ($('kickBtn').hidden) $('kickM').hidden = true;
+}
+setInterval(kickRefresh, 1000);
+$('kickBtn').onclick = () => {
+  const r = kickRoom();
+  if (!r) return;
+  $('kickL').innerHTML = r.list.map((x) => `<div class="it"><span class="t">${esc(x.n || 'שחקן')}</span><button class="small" data-kick="${esc(x.u)}" data-n="${esc(x.n || 'שחקן')}">🥾 להוציא</button></div>`).join('');
+  $('kickM').hidden = false;
+};
+$('kickX').onclick = () => { $('kickM').hidden = true; };
+$('kickL').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-kick]');
+  if (!b) return;
+  const r = kickRoom();
+  if (!r || !confirm('להוציא את ' + b.dataset.n + ' מהמשחק?')) return;
+  if (!(await modUnlocked())) return toast('הסיסמה לא נכונה');
+  b.disabled = true;
+  const ok = await r.send({ ty: 'kick', who: b.dataset.kick, by: S.admin, sig: await kickSig(r.topic, b.dataset.kick) });
+  $('kickM').hidden = true;
+  toast(ok ? '🥾 ' + b.dataset.n + ' הוצא/ה מהמשחק' : 'לא נשלח - בדקו את האינטרנט');
+});
 
 // ---------- banned words and names (admins) ----------
 // Signed changes in /t/shmod { op: 'ban' | 'unban', id: the word or name }. A name that contains a banned word shows as
