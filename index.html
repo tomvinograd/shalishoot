@@ -447,6 +447,7 @@ body.haredi .daily { border-color: #5b8bd9; }
   <p class="note" id="vwHint"></p>
   <div class="list" id="vwPlayers" hidden></div>
   <button class="big" id="vwStart" hidden></button>
+  <button class="big" id="vwOther" hidden></button>
   <button id="vwBot" hidden>🤖 אין יריב? שחקו נגד הבוט</button>
 </section>
 
@@ -2009,7 +2010,7 @@ function showWait(title, text, code) {
   $('vwTitle').textContent = title; $('vwText').textContent = text;
   $('vwCode').hidden = !code; $('vwCode').textContent = code || '';
   $('vwShare').hidden = !code; $('vwHint').textContent = code ? 'פותחים את הקישור, או מקלידים את הקוד בדו-קרב ← "קוד מחבר"' : '';
-  $('vwBot').hidden = true; $('vwPlayers').hidden = true; $('vwStart').hidden = true;
+  $('vwBot').hidden = true; $('vwOther').hidden = true; $('vwPlayers').hidden = true; $('vwStart').hidden = true;
   show('vsWait');
 }
 const vsLink = (code) => location.origin + location.pathname + (isH() ? '#vsh=' : '#vs=') + code;
@@ -2057,25 +2058,49 @@ async function vsJoinFlow(code) {
   try { await fbTok(); const r = await fbCall('/t/' + RP(true) + code + '.json?orderBy=%22%24key%22&limitToFirst=1'); if (r.ok) { const j = await r.json(); q = !!(j && typeof j === 'object' && Object.keys(j).length); } } catch (e) { /* a regular room */ }
   if (!(await vsJoin(code, q))) vsMsg('החדר ' + code + ' לא נמצא, כבר מלא, או שהמשחק כבר התחיל' + (isH() ? ' (אתם במוד חרדים - חדרים רגילים לא נראים כאן)' : ' (אם זה חדר של מוד חרדים - הפעילו את מוד חרדים בדף הבית)'));
 }
-// How many players are waiting in the quick-match lobbies of this mode now (regular and quick rounds): a player whose
-// latest lobby message is 'wait' and under 60 s old (they repeat it every 25 s, and post 'gone' when they stop).
+// The quick-match lobbies: one per mode (regular / Haredi) and duel kind (regular / quick rounds). Waiting players post
+// {ty:'wait', code, name, s: when they started waiting} every 25 s and {ty:'gone'} when they stop. Only each player's
+// latest message counts, so a room whose host already left is never tried (each try costs up to 8 s).
+const lobbyName = (m, f) => (m === 'h' ? 'shvhlobby' : 'shvlobby') + (f ? 'q' : '');
+const LOBBIES = [['r', false], ['r', true], ['h', false], ['h', true]];
+async function lobbyWaits(m, f, maxAge) {
+  try {
+    const r = await fbCall('/t/' + lobbyName(m, f) + '.json?orderBy=%22%24key%22&limitToLast=25');
+    if (!r.ok) return [];
+    const j = (await r.json()) || {}, last = {};
+    for (const k of Object.keys(j).sort()) { try { const o = JSON.parse(j[k].m); if (o && j[k].u) { o.u = j[k].u; o.t = +j[k].t || 0; o.m = m; o.f = f; last[o.u] = o; } } catch (e) { /* skip */ } }
+    return Object.values(last).filter((o) => o.ty === 'wait' && o.u !== S.fb.u && /^[A-Z0-9]{5}$/.test(o.code) && Date.now() - o.t < (maxAge || 90000)).sort((a, b) => b.t - a.t);
+  } catch (e) { return []; }
+}
+const myLobby = () => [S.mode || 'r', !!S.vsFast];
+async function otherWaits(maxAge) {   // players waiting in the other mode or the other duel kind, longest waiting first
+  const [mm, mf] = myLobby();
+  const all = await Promise.all(LOBBIES.filter(([m, f]) => m !== mm || f !== mf).map(([m, f]) => lobbyWaits(m, f, maxAge)));
+  return all.flat().sort((a, b) => (a.s || 0) - (b.s || 0));
+}
+const otherLabel = (w) => [w.m !== (S.mode || 'r') ? (w.m === 'h' ? 'במוד חרדים' : 'במוד הרגיל') : '', w.f !== !!S.vsFast ? (w.f ? 'בסבבים מהירים' : 'בדו-קרב רגיל') : ''].filter(Boolean).join(' ו');
+function vsSwitchTo(w) {   // move to the mode and duel kind of a waiting player (rooms never mix them)
+  if ((S.mode || 'r') !== w.m) { stopTimer(); setMode(w.m); applyMode(); renderHome(); toast(isH() ? '🕍 עברתם למוד חרדים' : 'עברתם למוד הרגיל'); }
+  if (!!S.vsFast !== w.f) { S.vsFast = w.f; save(); }
+}
+async function vsJoinOther(w) {
+  const tok = ++vsQuickTok;
+  vsStop(); vsSwitchTo(w);
+  showWait('🎲 מחפשים יריב...', 'מנסים להצטרף ל' + nm16(w.name), '');
+  if (await vsJoin(w.code, w.f)) return;
+  if (tok === vsQuickTok) vsQuick();
+}
+// How many players are waiting now: in this player's lobby, and in the other lobbies (they can switch)
 async function vsWaitCount() {
-  const base = isH() ? 'shvhlobby' : 'shvlobby', n = {};
   try { await fbTok(); } catch (e) { return; }
-  await Promise.all(['', 'q'].map(async (q) => {
-    try {
-      const r = await fbCall('/t/' + base + q + '.json?orderBy=%22%24key%22&limitToLast=25');
-      if (!r.ok) return;
-      const j = (await r.json()) || {}, last = {};
-      for (const k of Object.keys(j).sort()) { try { const o = JSON.parse(j[k].m); if (o && j[k].u) last[j[k].u] = { ty: o.ty, t: +j[k].t || 0 }; } catch (e) { /* skip */ } }
-      n[q] = Object.entries(last).filter(([u, x]) => u !== S.fb.u && x.ty === 'wait' && Date.now() - x.t < 60000).length;
-    } catch (e) { /* no count */ }
-  }));
+  const [mm, mf] = myLobby(), n = await Promise.all(LOBBIES.map(([m, f]) => lobbyWaits(m, f, 60000)));
   if ($('vsHome').hidden) return;
-  const el = $('vhWait'), a = n[''] || 0, b = n.q || 0, mine = S.vsFast ? b : a, other = S.vsFast ? a : b;
+  let mine = 0; const other = [];
+  LOBBIES.forEach(([m, f], i) => { if (m === mm && f === mf) mine = n[i].length; else if (n[i].length) other.push(n[i].length + ' ' + otherLabel({ m, f })); });
+  const el = $('vhWait');
   el.hidden = false; el.classList.toggle('zero', !mine);
   el.lastElementChild.textContent = (mine ? (mine === 1 ? 'שחקן/ית אחד/ת מחפש/ת יריב עכשיו' : mine + ' מחפשים יריב עכשיו') : 'אף אחד לא מחפש יריב כרגע') +
-    (other ? ' · ' + other + (S.vsFast ? ' בדו-קרב רגיל' : ' בסבבים מהירים') : '');
+    (other.length ? ' · ' + other.join(' · ') + ' (״מצא יריב״ מציע לעבור)' : '');
 }
 setInterval(() => { if (!$('vsHome').hidden && document.visibilityState === 'visible' && !DBOFF && !saving()) vsWaitCount(); }, 20000);
 const vsLobbyTopic = () => (isH() ? 'shvhlobby' : 'shvlobby') + (S.vsFast ? 'q' : '');
@@ -2083,15 +2108,13 @@ async function vsQuick() {
   const tok = ++vsQuickTok;
   showWait('🎲 מחפשים יריב...', 'בודקים מי מחכה עכשיו', '');
   try { await fbTok(); } catch (e) { return vsMsg('אין חיבור לאינטרנט'); }
-  let waits = [];
-  try {
-    const r = await fbCall('/t/' + vsLobbyTopic() + '.json?orderBy=%22%24key%22&limitToLast=30');
-    if (r.ok) {
-      const j = (await r.json()) || {};
-      waits = Object.keys(j).sort().reverse().map((k) => { try { const o = JSON.parse(j[k].m); o.u = j[k].u; o.t = +j[k].t; return o; } catch (e) { return null; } })
-        .filter((o) => o && o.ty === 'wait' && o.u !== S.fb.u && /^[A-Z0-9]{5}$/.test(o.code) && Date.now() - o.t < 90000);
-    }
-  } catch (e) { /* no one */ }
+  let waits = await lobbyWaits(...myLobby());
+  if (tok !== vsQuickTok) return;
+  if (!waits.length) {   // no one here - someone waiting in the other mode or duel kind? offer to switch
+    const o = (await otherWaits())[0];
+    if (tok !== vsQuickTok) return;
+    if (o && confirm(nm16(o.name) + ' מחפש/ת יריב ' + otherLabel(o) + '. לעבור לשם ולשחק יחד?')) { vsSwitchTo(o); waits = [o]; }
+  }
   const tried = new Set();
   for (const w of waits) {
     if (tok !== vsQuickTok) return;
@@ -2103,8 +2126,17 @@ async function vsQuick() {
   if (tok !== vsQuickTok) return;
   const code = await vsHost(false);
   if (!code) return;
-  const lobbyTopic = vsLobbyTopic();
-  const postWait = () => post(lobbyTopic, { ty: 'wait', code, name: vsName() });
+  const lobbyTopic = vsLobbyTopic(), since = Date.now();
+  // While waiting: post 'wait' again every 25 s, and offer anyone who has waited longer in another lobby (the newer
+  // waiter moves, so two players never swap past each other)
+  const otherHint = async () => {
+    if (saving()) return;
+    const o = (await otherWaits()).find((w) => !w.s || w.s < since);
+    if (!V || V.code !== code || vsState().start) return;
+    $('vwOther').hidden = !o;
+    if (o) { $('vwOther').textContent = '🔀 ' + nm16(o.name) + ' מחכה ' + otherLabel(o) + ' - לעבור ולשחק'; $('vwOther').onclick = () => vsJoinOther(o); }
+  };
+  const postWait = () => { post(lobbyTopic, { ty: 'wait', code, name: vsName(), s: since }); otherHint(); };
   postWait();
   V.lobbyT = setInterval(postWait, 25000); V.lobbyTopic = lobbyTopic;
   showWait('🎲 מחפשים יריב...', 'ממתינים לשחקן נוסף. אפשר גם להזמין חבר עם הקוד:', code);
@@ -2482,7 +2514,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 37;
+const APP_V = 38;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
