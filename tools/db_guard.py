@@ -31,7 +31,7 @@ DB = 'https://glimmerisle-93c86-default-rtdb.europe-west1.firebasedatabase.app'
 FREE_DL, FREE_ST, FREE_CN = 8 * 1024 ** 3, 1024 ** 3, 100   # 8 of the 10 GB: the rest for Glimmer Isle
 MB_PER_HOUR = 3
 ROOM_PREFIXES = ('shv-', 'shvh-', 'shvq-', 'shvhq-', 'bdv-')
-LOBBIES = ('shvlobby', 'shvlobbyq', 'shvhlobby', 'shvhlobbyq')
+LOBBIES = ('shvlobby', 'shvlobbyq', 'shvhlobby', 'shvhlobbyq', 'bdlobby')   # bdlobby = Block Duel's search-for-a-rival list
 
 
 def b64u(b):
