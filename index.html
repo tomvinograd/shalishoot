@@ -261,6 +261,8 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 .wrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .wc { aspect-ratio: 1; display: grid; place-items: center; font-size: 30px; font-weight: 900; border: 2px solid var(--line); border-radius: 8px; background: #20270f; }
 .wc.f { border-color: var(--dim); }
+.wc[data-c] { cursor: pointer; }   /* v63: a typed letter can be picked */
+.wc.sel { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 12px rgba(232,195,90,.55); background: #3a3a17; }
 .wc.pop { animation: pop .12s; }   /* only the letter just typed */
 .wc.g, .wc.y, .wc.x { border-color: transparent; color: #fff; }
 .wc.flip { animation: flip .45s both; }   /* only the row just sent, once */
@@ -398,6 +400,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
   <details class="card" style="text-align:right;margin-top:14px"><summary style="font-weight:800;cursor:pointer">❓ איך משחקים</summary>
     <p>מנחשים מילה של 5 אותיות ב-6 ניסיונות. כל ניחוש חייב להיות מילה אמיתית בעברית. אחרי כל ניחוש המשבצות נצבעות:</p>
     <p>🟩 האות במילה ובמקום הנכון · 🟨 האות במילה אבל במקום אחר · ⬛ האות לא במילה</p>
+    <p>✏️ טעיתם באות? לוחצים עליה במשבצת ואז על האות הנכונה במקלדת - בלי למחוק את כל המילה.</p>
     <p>⚔️ דו-קרב: אותה מילה לכולם באותו רגע - מי שמפצח ראשון מנצח. רואים את הצבעים של היריבים בלי האותיות. 3 דקות, אחד על אחד או חדר עד 8.</p>
     <p>במוד הרגיל המילה היא מהעולם הצבאי, במוד חרדים - מעולם התורה והקהילה. אותיות סופיות נכתבות כרגילות (מ = ם). המילה היומית זהה לכולם ונכנסת לטבלה; בתרגול אפשר לשחק כמה שרוצים.</p>
   </details>
@@ -2802,7 +2805,7 @@ $('installBtn').onclick = async () => {
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 62;
+const APP_V = 63;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {

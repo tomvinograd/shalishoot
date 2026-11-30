@@ -75,7 +75,8 @@ function wRender() {
     for (let k = 0; k < 5; k++) {
       const ch = [...shown][k] || '';
       const flip = cols && row === flipRow, pop = !cols && ch && row === r.g.length && k === popAt;
-      html += `<div class="wc ${cols ? ['x', 'y', 'g'][cols[k]] : ch ? 'f' : ''}${flip ? ' flip' : ''}${pop ? ' pop' : ''}" style="${flip ? 'animation-delay:' + k * 0.08 + 's' : ''}">${esc(ch)}</div>`;
+      const typing = !cols && row === r.g.length && !r.st, sel = typing && ch && k === WG.sel;   // v63: a typed letter can be picked and changed
+      html += `<div class="wc ${cols ? ['x', 'y', 'g'][cols[k]] : ch ? 'f' : ''}${flip ? ' flip' : ''}${pop ? ' pop' : ''}${sel ? ' sel' : ''}"${typing && ch ? ' data-c="' + k + '"' : ''} style="${flip ? 'animation-delay:' + k * 0.08 + 's' : ''}">${esc(ch)}</div>`;
     }
     html += '</div>';
   }
@@ -92,14 +93,20 @@ function wRender() {
 }
 function wKey(k) {
   if (!WG || WG.rec.st || $('wordle').hidden) return;
-  if (k === 'del') { WG.cur = [...WG.cur].slice(0, -1).join(''); $('wdMsg').textContent = ''; return wRender(); }
-  if (k === 'enter') return wGuess();
+  const L = [...WG.cur], sel = WG.sel != null && WG.sel >= 0 && WG.sel < L.length ? WG.sel : -1;
+  if (k === 'del') {
+    if (sel >= 0) L.splice(sel, 1); else L.pop();   // a picked letter: delete just it
+    WG.cur = L.join(''); WG.sel = -1; $('wdMsg').textContent = ''; return wRender();
+  }
+  if (k === 'enter') { WG.sel = -1; return wGuess(); }
   k = WL.TO_REG[k] || k;
-  if (!WL.LET.includes(k) || [...WG.cur].length >= 5) return;
+  if (!WL.LET.includes(k)) return;
+  if (sel >= 0) { L[sel] = k; WG.cur = L.join(''); WG.sel = -1; WG.popAt = sel; $('wdMsg').textContent = ''; return wRender(); }   // replace the picked letter
+  if (L.length >= 5) return;
   WG.cur += k; WG.popAt = [...WG.cur].length - 1; wRender();
 }
 function wShake(t) {
-  $('wdMsg').textContent = t;
+  $('wdMsg').textContent = t; $('wdMsg').style.color = '';
   const row = $('wdGrid').querySelector('.wrow.now');
   if (row) { row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); }
 }
@@ -170,8 +177,18 @@ function wShare() {
   })();
 }
 $('wdKb').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) wKey(b.dataset.k); });
+$('wdGrid').addEventListener('click', (e) => {   // pick a typed letter to change it (a second tap cancels)
+  const c = e.target.closest('.wc[data-c]');
+  if (!c || !WG || WG.rec.st) return;
+  const k = +c.dataset.c;
+  WG.sel = WG.sel === k ? -1 : k;
+  $('wdMsg').textContent = WG.sel >= 0 ? 'בחרו אות במקלדת כדי להחליף אותה (⌫ מוחק רק אותה)' : '';
+  $('wdMsg').style.color = WG.sel >= 0 ? 'var(--gold)' : '';
+  wRender();
+});
 document.addEventListener('keydown', (e) => {
   if ($('wordle').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape' && WG && WG.sel >= 0) { WG.sel = -1; $('wdMsg').textContent = ''; wRender(); return; }
   if (e.key === 'Enter') { e.preventDefault(); wKey('enter'); } else if (e.key === 'Backspace') { e.preventDefault(); wKey('del'); } else if (e.key.length === 1) wKey(e.key);
 });
 $('wdShare').onclick = wShare;
