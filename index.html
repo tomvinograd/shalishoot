@@ -650,7 +650,7 @@ button.ideabtn, .foot button { border: 12px solid transparent; border-image: url
   <p class="note" style="margin-top:0">נקודות</p>
   <div class="meter big" id="eMeter"></div>
   <div class="placeName" id="ePlace"></div>
-  <div class="row3"><button class="big" id="eShare">📤 שיתוף</button><button id="eAgain"></button></div>
+  <div class="row3"><button class="big" id="eShare">📤 שיתוף</button><button id="eReplay" hidden>🔁 לשחק שוב</button><button id="eAgain"></button></div>
   <div class="list" id="eList"></div>
 </section>
 
@@ -1974,10 +1974,10 @@ $('freeBtn').onclick = () => startGame('free');
 let G = null, timer = null, tEnd = 0;
 function startGame(mode, day) {
   let ids;
-  if (mode === 'arch') ids = dailyIds(day);
+  if (mode === 'arch' || mode === 'replay') ids = dailyIds(day);   // v117 replay: an archive day played again, nothing saved
   else if (mode === 'daily') ids = dailyIds(todayNo());
   else ids = freshPick(PER_GAME);
-  S.cur = { mode, day: mode === 'arch' ? day : todayNo(), ids, res: [] };
+  S.cur = { mode, day: mode === 'arch' || mode === 'replay' ? day : todayNo(), ids, res: [] };
   save();
   ids.forEach((id) => loadStats(QS[id]));   // read the other players' answers in the background
   resume();
@@ -1989,7 +1989,7 @@ function ask() {
   if (!q) { G.res.push({ id: G.ids[i], miss: true, pts: 0 }); save(); return i + 1 < G.ids.length ? ask() : finish(); }
   loadStats(q);
   markSeen(q.id);
-  $('pNum').textContent = (G.mode === 'daily' ? 'יומי #' + G.day + ' · ' : G.mode === 'arch' ? 'ארכיון #' + G.day + ' · ' : 'חופשי · ') + 'שאלה ' + (i + 1) + '/' + G.ids.length;
+  $('pNum').textContent = (G.mode === 'daily' ? 'יומי #' + G.day + ' · ' : G.mode === 'arch' ? 'ארכיון #' + G.day + ' · ' : G.mode === 'replay' ? '🔁 שוב #' + G.day + ' · ' : 'חופשי · ') + 'שאלה ' + (i + 1) + '/' + G.ids.length;
   $('pScore').textContent = gameScore();
   meter($('pMeter'), gameScore());
   $('pAsk').textContent = q.q;
@@ -2085,15 +2085,16 @@ function finish() {
   const done = mode === 'daily' ? S.daily[G.day] : mode === 'arch' ? S.arch[G.day] : { score, res: G.res.map((r) => ({ id: r.id, a: r.a, tier: r.miss ? -1 : r.tier, pts: r.pts })) };
   const day = G.day;
   S.cur = null; G = null; save();
-  $('eMode').textContent = mode === 'daily' ? 'המשחק היומי #' + day : mode === 'arch' ? 'ארכיון: יום #' + day : 'משחק חופשי';
+  $('eMode').textContent = mode === 'daily' ? 'המשחק היומי #' + day : mode === 'arch' ? 'ארכיון: יום #' + day : mode === 'replay' ? '🔁 שוב: יום #' + day : 'משחק חופשי';
   $('eTotal').textContent = done.score;
   meter($('eMeter'), done.score);
   const pl = PLACES[placeOf(done.score)];
   $('ePlace').textContent = 'הגעתם עד ' + pl.icon + ' ' + pl.n + (placeOf(done.score) === PLACES.length - 1 ? '!' : '');
   $('eList').innerHTML = done.res.map((r) => `<div class="it">${badge(r.tier)}<span class="t">${esc(r.a || '—')}<small>${esc(QS[r.id] ? QS[r.id].q : '')}</small></span><span class="p">+${r.pts}</span></div>`).join('');
-  $('eShare').onclick = () => share(done, mode, day);
-  $('eAgain').textContent = mode === 'arch' ? '📚 חזרה לארכיון' : mode === 'daily' ? '♾️ למשחק חופשי' : '♾️ עוד משחק חופשי';
-  $('eAgain').onclick = () => (mode === 'arch' ? go('archive') : startGame('free'));
+  $('eShare').onclick = () => share(done, mode === 'replay' ? 'arch' : mode, day);
+  replayBtn(mode === 'arch' || mode === 'replay' ? day : 0);
+  $('eAgain').textContent = mode === 'arch' || mode === 'replay' ? '📚 לארכיון' : mode === 'daily' ? '♾️ למשחק חופשי' : '♾️ עוד משחק חופשי';
+  $('eAgain').onclick = () => (mode === 'arch' || mode === 'replay' ? go('archive') : startGame('free'));
   show('end');
   if (mode === 'daily') lbDaily(day, done.score);
   afterGameAd();
@@ -2569,7 +2570,7 @@ $('vrQuit').onclick = () => $('vqQuit').onclick();
 function quitSolo() {
   if (!G) return go('home');
   const onQ = !$('play').hidden && G.res.length < G.ids.length && !$('pGo').disabled;
-  if (onQ && G.mode !== 'free') {
+  if (onQ && G.mode !== 'free' && G.mode !== 'replay') {   // v117: a replay leaves at once, like practice
     if (!confirm('לצאת? השאלה הזאת תיחשב כוויתור (0 נקודות). אפשר להמשיך אחר כך מהשאלה הבאה.')) return;
     stopTimer();
     G.res.push({ id: G.ids[G.res.length], miss: true, pts: 0 }); save();
@@ -2781,6 +2782,10 @@ function renderArchive() {
     };
   });
 }
+function replayBtn(day) {   // v117 (Tom): play an archive day again - the same 7 questions; the first result stays as it is
+  $('eReplay').hidden = !day;
+  $('eReplay').onclick = () => (S.cur && S.cur.mode === 'replay' && S.cur.day === day ? resume() : startGame('replay', day));
+}
 function showResult(done, mode, day) {   // a finished game's results, opened from the archive
   $('eMode').textContent = (mode === 'daily' ? 'המשחק היומי #' : 'ארכיון: יום #') + day;
   $('eTotal').textContent = done.score;
@@ -2789,8 +2794,9 @@ function showResult(done, mode, day) {   // a finished game's results, opened fr
   $('ePlace').textContent = 'הגעתם עד ' + pl.icon + ' ' + pl.n;
   $('eList').innerHTML = done.res.map((r) => `<div class="it">${badge(r.tier)}<span class="t">${esc(r.a || '—')}<small>${esc(QS[r.id] ? QS[r.id].q : '')}</small></span><span class="p">+${r.pts}</span></div>`).join('');
   $('eShare').onclick = () => share(done, mode, day);
-  $('eAgain').textContent = '📚 חזרה לארכיון';
+  $('eAgain').textContent = '📚 לארכיון';
   $('eAgain').onclick = () => go('archive');
+  replayBtn(day);
   show('end');
 }
 
@@ -3141,7 +3147,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 116;
+const APP_V = 117;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
