@@ -19,7 +19,7 @@ function arTone(f, d = 0.08, type = 'square', vol = 0.05) {   // a tiny beep
   } catch (e) { /* no sound */ }
 }
 function arRR(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-function arEmoji(g, e, x, y, size) { g.font = size + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, x, y); }
+function arEmoji(g, e, x, y, size) { g.fillStyle = '#000'; g.globalAlpha = 1; g.font = size + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, x, y); }
 function arText(g, t, x, y, size, color, weight = 800) { g.font = weight + ' ' + size + 'px Rubik, Arial, sans-serif'; g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); }
 
 // ---------- the games ----------
@@ -27,7 +27,7 @@ const AR_GAMES = [];
 
 // 🐍 נחש
 AR_GAMES.push({
-  id: 'snake', ico: '🐍', name: 'נחש', w: 360, h: 540, desc: 'אוכלים כוכבים וגדלים. לא נתקעים בקיר ולא בעצמכם. מחליקים (או לוחצים ליד הראש) כדי לפנות.',
+  id: 'snake', ico: '🐍', name: 'נחש', w: 360, h: 540, desc: 'אוכלים תפוחים וגדלים. לא נתקעים בקיר ולא בעצמכם. מחליקים (או לוחצים ליד הראש) כדי לפנות.',
   init(api) {
     this.api = api; this.C = 18; this.R = 27; this.cell = 20;
     const m = 13; this.s = [{ x: 8, y: m }, { x: 7, y: m }, { x: 6, y: m }];
@@ -62,7 +62,7 @@ AR_GAMES.push({
     g.fillStyle = '#1e2410'; g.fillRect(0, 0, this.w, this.h);
     g.fillStyle = 'rgba(255,255,255,.035)';
     for (let y = 0; y < this.R; y++) for (let x = 0; x < this.C; x++) if ((x + y) % 2) g.fillRect(x * c, y * c, c, c);
-    arEmoji(g, '⭐', (this.food.x + 0.5) * c, (this.food.y + 0.55) * c, 17);
+    arEmoji(g, '🍎', (this.food.x + 0.5) * c, (this.food.y + 0.55) * c, 18);
     this.s.forEach((p, i) => { g.fillStyle = i ? (i % 2 ? '#7fb24a' : '#6c9b3c') : '#a6d466'; arRR(g, p.x * c + 1, p.y * c + 1, c - 2, c - 2, 5); g.fill(); });
     const h = this.s[0]; g.fillStyle = '#1b2010';
     const ex = this.dir.x, ey = this.dir.y, cx = (h.x + 0.5) * c, cy = (h.y + 0.5) * c;
