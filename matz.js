@@ -225,7 +225,8 @@ document.querySelectorAll('#mzv [data-go], #mzvEnd [data-go], #mzvBoard [data-go
 function mzStreak() { const D = mzSt().days; let d = mzDay(), n = 0; if (!D[d]) d--; while (D[d]) { n++; d--; } return n; }
 function mzHubSub() {
   const done = mzSt().days[mzDay()];
-  $('gMzSub').textContent = 'מחפשים בטקסט כל מ שאחריה צ - גם עם צבא! ובתמונות: איפה המ״צ? 🖼️' + (done ? ' · היום: ' + done.score + ' נק׳ ✔' : ' · האתגר היומי מחכה');
+  $('gMzSub').textContent = '📝 טקסטים + 🖼️ תמונות: מוצאים את המ״צ' +   // v116 (Tom): say there are texts AND pictures
+     (done ? ' · היום: ' + done.score + ' נק׳ ✔' : ' · האתגר היומי מחכה');
 }
 function mzRenderHome() {
   const x = mzSt(), d = mzDay(), done = x.days[d], st = mzStreak(), cur = x.cur;
