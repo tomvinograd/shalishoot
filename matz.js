@@ -148,7 +148,8 @@ document.body.insertAdjacentHTML('beforeend', `
 <section id="mzv" class="screen" hidden>
   ${MZ_TOP('hub', '<span class="pill" id="mzStreak"></span>')}
   <h1 class="homeh1" style="font-size:36px;white-space:nowrap">🔍 מצא את המצ</h1>
-  <p class="tag hometag">מוצאים בטקסט כל <b>מ</b> שאחריה <b>צ</b> - גם <b>ם</b> בסוף מילה ו-<b>צ</b> בתחילת הבאה. מהר, ובלי ליפול במלכודות!</p>
+  <div class="tabs2" id="mzTabs" style="margin:4px 0 8px"><button id="mzTab-t">📝 טקסטים</button><button id="mzTab-p">🖼️ תמונות</button></div>
+  <p class="tag hometag" id="mzTag">מוצאים בטקסט כל <b>מ</b> שאחריה <b>צ</b> - גם <b>ם</b> בסוף מילה ו-<b>צ</b> בתחילת הבאה. מהר, ובלי ליפול במלכודות!</p>
   <div class="card daily" id="mzDailyCard"></div>
   <div class="row3"><button id="mzVsBtn">⚔️ דו-קרב</button><button id="mzBoardBtn">🏆 טבלה</button><button id="mzArchBtn">📚 ארכיון</button></div>
   <div class="note" id="mzFreeN" style="text-align:center"></div>
@@ -164,7 +165,7 @@ document.body.insertAdjacentHTML('beforeend', `
   </details>
 </section>
 <section id="mzvPlay" class="screen" hidden>
-  <div class="top"><span class="pill" id="mzNo"></span><span class="pill mztime" id="mzTime">⏱ 60</span><span class="pill">נמצאו <b id="mzFound">0/0</b></span><button class="small xexit" id="mzExit" title="יציאה">✕</button></div>
+  <div class="top"><span class="pill" id="mzNo"></span><span class="pill mztime" id="mzTime">⏱ 60</span><span class="pill">🔍 <b id="mzFound">0/0</b></span><button class="small xexit" id="mzExit" title="חזרה">→ חזרה</button></div>
   <div class="mztbar"><i id="mzBar"></i></div>
   <div class="mzhint" id="mzHint"></div>
   <div class="mztext" id="mzText"></div>
@@ -196,7 +197,7 @@ document.body.insertAdjacentHTML('beforeend', `
 </section>
 <section id="mzvArch" class="screen" hidden>
   ${MZ_TOP('mzv')}
-  <h2>📚 ארכיון מצא את המצ</h2>
+  <h2 id="mzArchT">📚 ארכיון מצא את המצ</h2>
   <p class="note">משחקים ימים קודמים - לא נכנס לטבלה</p>
   <div class="list" id="mzArchList"></div>
 </section>
@@ -236,9 +237,14 @@ function mzRenderHome() {
   $('mzFreeBtn').onclick = () => mzStart('pr');
   $('mzFreeN').textContent = x.prN ? 'שיחקתם באימון ' + x.prN + ' טקסטים' : '';
   if (typeof mzpCardRender === 'function') mzpCardRender();   // the picture mode's card (matzi.js)
+  const tab = x.tab === 'p' && $('mzpCard') ? 'p' : 't';   // v74 (Tom): tabs - the text game or the picture game
+  ['t', 'p'].forEach((k) => $('mzTab-' + k).classList.toggle('on', k === tab));
+  $('mzDailyCard').hidden = $('mzFreeN').hidden = tab !== 't'; if ($('mzpCard')) $('mzpCard').hidden = tab !== 'p';
+  $('mzTag').innerHTML = tab === 't' ? 'מוצאים בטקסט כל <b>מ</b> שאחריה <b>צ</b> - גם <b>ם</b> בסוף מילה ו-<b>צ</b> בתחילת הבאה. מהר, ובלי ליפול במלכודות!' : 'מוצאים בתמונה עמוסה את <b>מצי</b> - המ״צ עם <b>הכומתה הכחולה</b>, המשקפיים העגולים והחגורה הלבנה. זהירות מחיילים דומים!';
 }
-$('mzBoardBtn').onclick = () => go('mzvBoard');
-$('mzArchBtn').onclick = () => go('mzvArch');
+['t', 'p'].forEach((k) => { $('mzTab-' + k).onclick = () => { mzSt().tab = k; save(); mzRenderHome(); }; });
+$('mzBoardBtn').onclick = () => { MZ.tab = mzSt().tab === 'p' ? 'pic' : 'day'; go('mzvBoard'); };
+$('mzArchBtn').onclick = () => { MZ.arch = mzSt().tab === 'p' ? 'p' : 't'; go('mzvArch'); };
 function mzRender(id) {   // go() calls this before showing a screen of this game
   if (id === 'mzv') mzRenderHome();
   if (id === 'mzvBoard') mzRenderBoard();
@@ -379,6 +385,7 @@ function mzExit() {
     if (g.i >= g.ids.length) return mzEnd();
     return go('mzv');
   }
+  if (a && a.done && g && a.o.daily && g.i >= g.ids.length && mzSt().cur === g) return mzEnd();   // the last text was done: the result
   if (a && !a.done) { a.quit = true; a.done = true; mzStopClock(); }
   go('mzv');
 }
@@ -404,6 +411,7 @@ function mzStart(kind, day) {
   if (!x.tut && !(kind === 'day' && x.days[day])) return mzTutorial(() => mzStart(kind, day));
   if (kind === 'pr') return mzPractice();
   if (kind === 'day' && x.days[day]) return go('mzv');
+  if (x.cur && x.cur.kind === kind && x.cur.day === day && x.cur.i >= x.cur.ids.length) { MZG = x.cur; return mzEnd(); }   // all done, the result never shown
   if (x.cur && x.cur.kind === kind && x.cur.day === day && x.cur.i < x.cur.ids.length && x.cur.ids.every((id) => MZ.qs[id])) MZG = x.cur;
   else MZG = x.cur = { kind, day, ids: mzDailyIds(day), i: 0, res: [], live: null };
   save();
@@ -422,7 +430,7 @@ function mzNextT() {
       g.res.push(r); g.i++; g.live = null; mzSt().seen[q.id] = Date.now(); save();
       if (g.kind === 'day') mzStatPost(r, g.day);
       const total = g.res.reduce((s, x) => s + x.p, 0);
-      setTimeout(() => mzPanel(r, { total, stats: g.kind === 'day', next: g.i < g.ids.length ? '▶ לטקסט הבא (' + MZ_LV[(MZ.qs[g.ids[g.i]] || {}).l] + ')' : '🏁 לתוצאה', onNext: () => mzNextT() }), 500);
+      setTimeout(() => mzPanel(r, { total, stats: g.kind === 'day', next: g.i < g.ids.length ? '▶ לטקסט הבא (' + MZ_LV[(MZ.qs[g.ids[g.i]] || {}).l] + ')' : '🏁 לתוצאה', onNext: () => mzNextT(), alt: g.i < g.ids.length ? '→ חזרה לדף המשחק' : '', onAlt: () => go('mzv') }), 500);
     },
   });
 }
@@ -517,6 +525,8 @@ async function mzRenderBoard() {
 }
 ['day', 'all', 'pic', 'vs'].forEach((t) => { $('mzbTab-' + t).onclick = () => { MZ.tab = t; mzRenderBoard(); }; });
 function mzRenderArch() {
+  if (MZ.arch === 'p' && typeof mzpRenderArch === 'function') return mzpRenderArch();
+  $('mzArchT').textContent = '📚 ארכיון מצא את המצ';
   const x = mzSt(), today = mzDay(), rows = [];
   for (let d = today - 1; d >= 1; d--) {
     const own = x.days[d] || x.arch[d], cur = x.cur && x.cur.kind === 'arch' && x.cur.day === d && x.cur.i > 0, q = MZ.qs[mzDailyIds(d)[0]];

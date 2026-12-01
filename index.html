@@ -1297,7 +1297,7 @@ async function inboxLoad() {   // who wrote to me personally
   const I = CHAT.inbox;
   if (!S.fb.u) return;
   try {
-    const q = I.lastKey ? '&startAt=%22' + encodeURIComponent(I.lastKey) + '%22' : '&limitToLast=200';
+    const q = I.lastKey ? '&startAt=%22' + encodeURIComponent(I.lastKey + ' ') + '%22' : '&limitToLast=200';   // v74: after the last key (+ ' ') = an empty reply when nothing is new
     const r = await fbCall('/t/shin-' + S.fb.u + '.json?orderBy=%22%24key%22' + q);
     if (!r.ok) return;
     const j = (await r.json()) || {};
@@ -1560,7 +1560,7 @@ $('invYes').onclick = () => {
 };
 $('invNo').onclick = () => { const x = INV.in; $('invBar').hidden = true; INV.in = null; if (x) post('shin-' + x.u, { ty: 'invno', code: x.code, n: S.name || '' }); };
 $('vhInvOnline').onclick = () => { if (!S.name) return toast('קודם בוחרים שם'); chatOpen('on'); };
-setInterval(() => { if (document.visibilityState === 'visible' && S.fb && S.fb.u && !PRES.blocked && !DBOFF && !saving()) inboxLoad().then(chatUnread); }, 15000);
+setInterval(() => { if (document.visibilityState === 'visible' && S.fb && S.fb.u && !PRES.blocked && !DBOFF && !saving()) inboxLoad().then(chatUnread); }, 4000);   // v74 (Tom: invites came too slowly): every 4 s, was 15
 
 // ---------- who is online, per game ----------
 // Every phone with the site on screen posts { g: game, n: name } to /t/shon-<minute> about every 80 s and when it changes
@@ -2846,7 +2846,7 @@ $('installBtn').onclick = () => installNow($('installHelp'));
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 73;
+const APP_V = 74;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
