@@ -1366,7 +1366,7 @@ function chatRender(stick) {
       (x.u !== S.fb.u && x.named ? (gc ? (INV.gsent.has(x.u + gc) ? '<button class="small" disabled>✔ הוזמן/ה</button>' : `<button class="small" data-ginv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לחדר הקבוצתי">📨 להזמין</button>`)
         : `<button class="small${CHAT.pick === x.u ? ' on' : ''}" data-pick="${esc(x.u)}" title="הזמנה לדו-קרב">⚔️</button>`) + `<button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️</button>` : '') + '</div>' +
       (!gc && CHAT.pick === x.u && x.u !== S.fb.u && x.named ? `<div class="cpick"><span>לאיזה משחק?</span><button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}">🎖️ שלישות</button><button class="small" data-wvinv="${esc(x.u)}" data-n="${esc(x.n)}">🟩 וורדל</button><button class="small" data-mtinv="${esc(x.u)}" data-n="${esc(x.n)}">🎯 מטווח</button><button class="small" data-aminv="${esc(x.u)}" data-n="${esc(x.n)}">⏳ עד מתי</button><button class="small" data-mzinv="${esc(x.u)}" data-n="${esc(x.n)}">🔍 מצא את המצ</button></div>` : '')).join('') +
-      (gc ? '<p class="note">📨 = הזמנה לחדר הקבוצתי שלך (' + gc + ') - מופיעה אצלם במשחק · ✉️ = הודעה פרטית</p>' : '<p class="note">⚔️ = הזמנה לדו-קרב (בוחרים משחק) · ✉️ = הודעה פרטית. ההזמנה מופיעה אצלם במשחק. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>') : '<p class="note">טוענים...</p>';
+      (gc ? '<p class="note">' + (inviteRoom() && !inviteRoom().g ? '📨 = הזמנה לדו-קרב שלך - אפשר להזמין כמה, הראשון שמאשר משחק איתך' : '📨 = הזמנה לחדר הקבוצתי שלך (' + gc + ') - מופיעה אצלם במשחק') + ' · ✉️ = הודעה פרטית</p>' : '<p class="note">⚔️ = הזמנה לדו-קרב (בוחרים משחק) · ✉️ = הודעה פרטית. ההזמנה מופיעה אצלם במשחק. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>') : '<p class="note">טוענים...</p>';
     return chatUnread();
   }
   if (v === 'dms') {
@@ -1465,6 +1465,21 @@ $('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.prev
 $('chatL').addEventListener('click', (e) => {
   const m = e.target.closest('[data-mute]'), h = e.target.closest('[data-hide]'), dm = e.target.closest('[data-dm]'), op = e.target.closest('[data-open]'), bk = e.target.closest('[data-back]');
   const iv = e.target.closest('[data-inv]'), gi = e.target.closest('[data-ginv]');
+  const dInv = ['data-inv', 'data-mtinv', 'data-aminv', 'data-wvinv', 'data-mzinv'].map((a) => e.target.closest('[' + a + ']')).find(Boolean);
+  if (dInv) {   // v78: back here on cancel; then more friends can be invited to the same duel
+    const scr = document.querySelector('section.screen:not([hidden])'), u = dInv.getAttribute([...dInv.attributes].find((x) => /^data-(mt|am|wv|mz)?inv$/.test(x.name)).name);
+    INV.ret = { scr: scr ? scr.id : 'hub', t: Date.now(), code: '' };
+    setTimeout(async () => {
+      for (let k = 0; k < 40 && !inviteRoom(); k++) await new Promise((r) => setTimeout(r, 250));
+      const r = inviteRoom();
+      if (!r || r.g) return;
+      INV.ret.code = r.code; INV.gsent.add(u + r.code);
+      for (const [b, t] of [['vwInvOn', 'vwText'], ['mtwInv', 'mtwText'], ['amwInv', 'amwText'], ['wvwInv', 'wvwText'], ['zvwInv', 'zvwText']]) {
+        const sec = $(b) && $(b).closest('section');
+        if (sec && !sec.hidden) { $(b).hidden = false; if ($(t) && !/הראשון שמאשר/.test($(t).textContent)) $(t).textContent += ' · אפשר להזמין עוד חברים - הראשון שמאשר משחק איתך'; }
+      }
+    }, 600);
+  }
   if (iv) return vsInvite(iv.dataset.inv, iv.dataset.n);
   const mi = e.target.closest('[data-mtinv]');
   if (mi) return mtInvite(mi.dataset.mtinv, mi.dataset.n);
@@ -1495,15 +1510,25 @@ setInterval(async () => {   // unread counts on the button while the games page 
 // An invite counts for 2 minutes. Every phone with the site on screen checks its inbox every 15 s (only what is new).
 const INV = { out: null, in: null, hideT: 0, gsent: new Set() };
 // A group room: any player in its lobby can invite online friends: { ty: 'inv', g: 1, code, ... } to their inbox.
-const groupCode = () => (V && V.kind === 'online' && !V.over && V.st && V.st.host && V.st.host.mode === 'group' && !V.st.start ? V.code : (typeof mtGroupCode === 'function' && mtGroupCode()) || (typeof amGroupCode === 'function' && amGroupCode()) || (typeof wvGroupCode === 'function' && wvGroupCode()) || (typeof zvGroupCode === 'function' && zvGroupCode()) || '');
+// v78 (Tom): the room this player can invite friends to now - a group room before its start (any member), or a duel
+// room they opened that nobody joined yet: several friends can be invited, the first who accepts plays. { code, gm, g }
+function inviteRoom() {
+  if (V && V.kind === 'online' && !V.over && V.st && V.st.host && !V.st.start) {
+    if (V.st.host.mode === 'group') return { code: V.code, gm: '', g: 1 };
+    if (V.st.host.u === V.me) return { code: V.code, gm: '', g: 0 };
+  }
+  const R = [['mtv', typeof MV !== 'undefined' && MV], ['amv', typeof AV !== 'undefined' && AV], ['wv', typeof WV !== 'undefined' && WV], ['mzv', typeof ZV !== 'undefined' && ZV]];
+  for (const [gm, v] of R) if (v && !v.dead && !v.over && v.st && v.st.host && !v.st.start && (v.grp || v.st.host.u === v.me)) return { code: v.code, gm, g: v.grp ? 1 : 0 };
+  return null;
+}
+const groupCode = () => { const r = inviteRoom(); return r ? r.code : ''; };
 async function groupInvite(u, n, btn) {
-  const code = groupCode();
-  if (!code) return toast('החדר הקבוצתי כבר לא פתוח');
+  const r = inviteRoom();
+  if (!r) return toast('החדר כבר לא פתוח');
   if (!S.name) return toast('קודם בוחרים שם');
   btn.disabled = true;
-  const mt = typeof mtGroupCode === 'function' && mtGroupCode() === code, am = typeof amGroupCode === 'function' && amGroupCode() === code, wv = typeof wvGroupCode === 'function' && wvGroupCode() === code, zv = typeof zvGroupCode === 'function' && zvGroupCode() === code;
-  const ok = await post('shin-' + u, mt || am || wv || zv ? { ty: 'inv', g: 1, gm: mt ? 'mtv' : am ? 'amv' : zv ? 'mzv' : 'wv', n: S.name, code } : { ty: 'inv', g: 1, n: S.name, code, q: V && V.quick ? 1 : 0, h: isH() ? 1 : 0 });
-  if (ok) INV.gsent.add(u + code);
+  const ok = await post('shin-' + u, r.gm ? { ty: 'inv', g: r.g, gm: r.gm, n: S.name, code: r.code } : { ty: 'inv', g: r.g, n: S.name, code: r.code, q: V && V.quick ? 1 : 0, h: isH() ? 1 : 0 });
+  if (ok) INV.gsent.add(u + r.code);
   toast(ok ? '📨 ההזמנה נשלחה ל' + nm16(n) : 'ההזמנה לא נשלחה - בדקו את האינטרנט');
   chatRender(false);
 }
@@ -1564,6 +1589,7 @@ function invTake(o, u, t) {
   INV.hideT = setTimeout(() => { $('invBar').hidden = true; INV.in = null; }, 60000);
 }
 $('invYes').onclick = () => {
+  INV.acc = Date.now();   // v78: accepted an invite - if the duel already started with someone else, say so kindly
   const x = INV.in; $('invBar').hidden = true; INV.in = null;
   if (!x) return;
   if (x.gm === 'mtv') { chatClose(); return mtJoinCode(x.code); }
@@ -1593,7 +1619,7 @@ function presSet(id) {
   PRES.g = id === 'ext' ? extOn || 'hub' : id === 'wordle' || id === 'wboard' || id.startsWith('wv') ? 'wordle' : id.startsWith('mtv') ? 'range' : id.startsWith('amv') ? 'until' : id.startsWith('mzv') ? 'matz' : QUIZ_SCREENS.has(id) ? 'quiz' : 'hub';
   presBeat(false);
   if (id === 'hub') { presRead(); if (!chatRoom(chatTopic()).keys.length) roomLoad(chatRoom(chatTopic())).then(() => inboxLoad()).then(chatUnread); }
-  $('chatBtn').hidden = id !== 'hub'; if (id !== 'hub' && !$('chatP').hidden && !((id === 'vsWait' || id === 'mtvWait' || id === 'amvWait' || id === 'wvWait') && groupCode())) chatClose();   // inviting to a group room: stays open
+  $('chatBtn').hidden = id !== 'hub'; if (id !== 'hub' && !$('chatP').hidden && !((id === 'vsWait' || id === 'mtvWait' || id === 'amvWait' || id === 'wvWait' || id === 'mzvWait') && groupCode())) chatClose();   // inviting to a group room: stays open
 }
 function presBeat(force) {
   if (document.visibilityState !== 'visible' || !PRES.g || PRES.blocked || DBOFF) return;
@@ -2865,7 +2891,7 @@ $('installBtn').onclick = () => installNow($('installHelp'));
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 77;
+const APP_V = 78;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -3771,6 +3797,21 @@ addEventListener('online', flush);
   [['duelBtn', '👥 משחק עם אחרים'], ['mtVsBtn', '👥 משחק עם אחרים'], ['amVsBtn', '👥 משחק עם אחרים'], ['mzVsBtn', '👥 עם אחרים'], ['wdTabVs', '👥 עם אחרים']].forEach(([id, t]) => { if ($(id)) $(id).textContent = t; });
 })();
 // the name box: only for a player with no name yet (go() calls this)
+['vwBack', 'mtwBack', 'amwBack', 'wvwBack', 'zvwBack'].forEach((id) => {   // v78 (Tom): cancelling an invite = back to the list
+  const b = $(id); if (!b) return;
+  const orig = b.onclick;
+  b.onclick = (e) => {
+    const r = INV.ret, room = inviteRoom();
+    const back = r && Date.now() - r.t < 600000 && room && room.code === r.code;
+    if (back) INV.ret = null;
+    if (orig) orig.call(b, e);
+    if (back) { go(r.scr); chatOpen('on'); }
+  };
+});
+['vsMsg', 'mvMsg', 'avMsg', 'wvMsg', 'zvMsg'].forEach((f) => {   // v78: several were invited and another friend accepted first
+  const o = window[f]; if (typeof o !== 'function') return;
+  window[f] = (t) => o(INV.acc && Date.now() - INV.acc < 20000 && /לא נמצא|מלא|כבר התחיל/.test(String(t)) ? '😕 מישהו אחר כבר אישר את ההזמנה לפניך - המשחק התחיל בלעדיך' : t);
+});
 function onlineTidy() { ['vhName', 'wvName', 'mtVsName', 'amVsName', 'zvName'].forEach((id) => { if ($(id)) $(id).hidden = !!S.name; }); }
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
