@@ -3179,7 +3179,8 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 121;
+const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + Math.floor((v % 100) / 10) + ' (' + v + ')⁩';   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
+const APP_V = 122;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
@@ -3539,8 +3540,8 @@ function newsDot() { $('newsBtn').innerHTML = '🆕 מה חדש' + (newsTop() > 
 function renderNews() {
   const seen = newsSeen(), L = NEWS_L().slice().sort((a, b) => (+b.v || 0) - (+a.v || 0) || String(b.d).localeCompare(String(a.d)));
   const date = (d) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ''); return m ? +m[3] + '.' + +m[2] + '.' + m[1].slice(2) : ''; };
-  $('newsVer').textContent = 'הגרסה שלכם: ' + APP_V;
-  $('newsList').innerHTML = L.map((x) => { const fresh = +x.v > seen; return `<div class="card newsit${fresh ? ' fresh' : ''}"><div class="nh">${esc(date(x.d))}${+x.v ? ' · גרסה ' + (+x.v) : ''}${fresh ? '<span class="newtag">חדש</span>' : ''}</div>` +
+  $('newsVer').textContent = 'הגרסה שלכם: ' + verName(APP_V);
+  $('newsList').innerHTML = L.map((x) => { const fresh = +x.v > seen; return `<div class="card newsit${fresh ? ' fresh' : ''}"><div class="nh">${esc(date(x.d))}${+x.v ? ' · גרסה ' + verName(+x.v) : ''}${fresh ? '<span class="newtag">חדש</span>' : ''}</div>` +
     `<div class="nt">${esc(x.t || '')}</div>${Array.isArray(x.i) && x.i.length ? '<ul>' + x.i.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : ''}</div>`; }).join('') || '<p class="note">אין עדיין עדכונים</p>';
   if (newsTop() > (S.newsV || 0)) { S.newsV = newsTop(); save(); }
   newsDot();
@@ -3578,7 +3579,7 @@ $('ngLater').onclick = () => { $('ngOv').hidden = true; };
 // admins read them on the admin page, Claude with tools/game_ideas.py
 let ideaLast = 0, ideaK = 'game';
 const IDEA_G = { site: 'האתר כולו', quiz: 'שלישות', wordle: 'וורדל צבאי', range: 'מטווח', until: 'עד מתי (וכמה עוד)', matz: 'מצא את המצ', arcade: 'משחקי ארקייד', think: 'משחקי חשיבה', blocks: 'דו-קרב בלוקים', bricks: 'שוברים רטרו', chat: "הצ'אט" };
-const ideaTag = (o) => (o.k === 'fix' || o.k === 'bug' ? (o.k === 'bug' ? '🐞 באג' : '🔧 שיפור') + (IDEA_G[o.g] ? ' · ' + IDEA_G[o.g] : '') + (o.k === 'bug' && o.v ? ' · גרסה ' + o.v + (o.scr ? ' · ' + o.scr : '') : '') : '🎮 משחק חדש');
+const ideaTag = (o) => (o.k === 'fix' || o.k === 'bug' ? (o.k === 'bug' ? '🐞 באג' : '🔧 שיפור') + (IDEA_G[o.g] ? ' · ' + IDEA_G[o.g] : '') + (o.k === 'bug' && o.v ? ' · גרסה ' + verName(+o.v) + (o.scr ? ' · ' + o.scr : '') : '') : '🎮 משחק חדש');
 // v81: the screen the player came from (show() keeps it) - a bug report gets it, and the game is chosen for them
 var ideaFrom = '';   // var: show() may run before this line
 const IDEA_OF = (id) => (!id ? '' : id === 'wordle' || id === 'wboard' || id.startsWith('wv') ? 'wordle' : id.startsWith('mtv') ? 'range' : id.startsWith('amv') ? 'until' : id.startsWith('mzv') ? 'matz' : id.startsWith('arcd') ? 'arcade' : id === 'ext' ? (typeof extOn !== 'undefined' && extOn) || '' : QUIZ_SCREENS.has(id) ? 'quiz' : id === 'hub' ? 'site' : '');
