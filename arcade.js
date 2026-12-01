@@ -27,13 +27,13 @@ const AR_GAMES = [];
 
 // 🐍 נחש
 AR_GAMES.push({
-  id: 'snake', ico: '🐍', name: 'נחש', w: 360, h: 540, swipeLive: true, desc: 'אוכלים תפוחים וגדלים. לא נתקעים בקיר ולא בעצמכם. מחליקים כדי לפנות - אפשר גם בלי להרים את האצבע (או לוחצים ליד הראש).',
+  id: 'snake', ico: '🐍', name: 'נחש', w: 360, h: 528, swipeLive: true, desc: 'אוכלים תפוחים וגדלים. לא נתקעים בקיר ולא בעצמכם. מחליקים כדי לפנות - אפשר גם בלי להרים את האצבע (או לוחצים ליד הראש).',
   init(api) {
-    this.api = api; this.C = 18; this.R = 27; this.cell = 20;
-    const m = 13; this.s = [{ x: 8, y: m }, { x: 7, y: m }, { x: 6, y: m }];
+    this.api = api; this.C = 15; this.R = 22; this.cell = 24;
+    const m = 11; this.s = [{ x: 6, y: m }, { x: 5, y: m }, { x: 4, y: m }];
     this.dir = { x: 1, y: 0 }; this.q = []; this.t = 0; this.step = 0.16; this.score = 0; this.food = this.place(); this.go = false;   // waits for the first swipe / tap
   },
-  place() { for (;;) { const f = { x: arRnd(this.C), y: arRnd(this.R) }; if (!this.s.some((p) => p.x === f.x && p.y === f.y)) return f; } },
+  place() { for (;;) { const f = { x: 1 + arRnd(this.C - 2), y: 1 + arRnd(this.R - 2) }; /* never on the edge row or column */ if (!this.s.some((p) => p.x === f.x && p.y === f.y)) return f; } },
   turn(v) {
     const last = this.q.length ? this.q[this.q.length - 1] : this.dir;
     if ((v.x !== -last.x || v.y !== -last.y) && (v.x !== last.x || v.y !== last.y) && this.q.length < 3) this.q.push(v);
@@ -62,11 +62,11 @@ AR_GAMES.push({
     g.fillStyle = '#1e2410'; g.fillRect(0, 0, this.w, this.h);
     g.fillStyle = 'rgba(255,255,255,.035)';
     for (let y = 0; y < this.R; y++) for (let x = 0; x < this.C; x++) if ((x + y) % 2) g.fillRect(x * c, y * c, c, c);
-    arEmoji(g, '🍎', (this.food.x + 0.5) * c, (this.food.y + 0.55) * c, 18);
-    this.s.forEach((p, i) => { g.fillStyle = i ? (i % 2 ? '#7fb24a' : '#6c9b3c') : '#a6d466'; arRR(g, p.x * c + 1, p.y * c + 1, c - 2, c - 2, 5); g.fill(); });
+    arEmoji(g, '🍎', (this.food.x + 0.5) * c, (this.food.y + 0.55) * c, 21);
+    this.s.forEach((p, i) => { g.fillStyle = i ? (i % 2 ? '#7fb24a' : '#6c9b3c') : '#a6d466'; arRR(g, p.x * c + 1, p.y * c + 1, c - 2, c - 2, 6); g.fill(); });
     const h = this.s[0]; g.fillStyle = '#1b2010';
     const ex = this.dir.x, ey = this.dir.y, cx = (h.x + 0.5) * c, cy = (h.y + 0.5) * c;
-    for (const sd of [-1, 1]) { g.beginPath(); g.arc(cx + ex * 4 + ey * sd * 4, cy + ey * 4 + ex * sd * 4, 2.2, 0, 7); g.fill(); }
+    for (const sd of [-1, 1]) { g.beginPath(); g.arc(cx + ex * 5 + ey * sd * 5, cy + ey * 5 + ex * sd * 5, 2.7, 0, 7); g.fill(); }
     if (!this.go) arText(g, '👆 מחליקים או לוחצים כדי להתחיל', this.w / 2, this.h / 2 + 60, 18, '#fff');
   },
 });
