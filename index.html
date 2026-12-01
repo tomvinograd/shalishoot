@@ -788,6 +788,7 @@ button.ideabtn, .foot button { border: 12px solid transparent; border-image: url
 <script src="q-players.js" onerror="qRetry(this)"></script>
 <script src="q-more4.js" onerror="qRetry(this)"></script>
 <script src="q-more5.js" onerror="qRetry(this)"></script>
+<script src="q-daily2.js" onerror="qRetry(this)"></script>
 <script src="q-daily1.js" onerror="qRetry(this)"></script>
 <script src="q-review.js"></script>
 <script src="wordle-words.js"></script>
@@ -829,6 +830,22 @@ const DAILY = ['us-president', 'fruit', 'pixar-movie', 'europe-country', 'harry-
   'disney-animated', 'f1-champion', 'europe-capital', 'programming-language', 'planet', 'il-eurovision', 'shakespeare-play',
   'star-wars-character', 'us-state', 'apple-product', 'il-president', 'olympic-sport', 'nolan-movie', 'tribe',
   'spielberg-movie', 'south-america-country', 'bible-king', 'world-cup-winner', 'bond-actor', 'olympic-host', 'hebrew-month'];
+const DAILY_STOCK2 = [   // v119: brand-new questions only, 6 a day from day 4, in order
+  'il-bank', 'il-supermarket', 'airline', 'boy-name', 'mexican-dish', 'il-beach',
+  'phone-brand', 'gemstone', 'reptile', 'math-term', 'toy', 'world-band',
+  'farm-animal', 'martial-art', 'dance-style', 'invention', 'lake', 'il-mall',
+  'cocktail', 'cake', 'soup', 'disease', 'tea-type', 'nba-player',
+  'salad', 'breakfast-food', 'office-item', 'idf-role', 'il-kids-show', 'houseplant',
+  'bathroom-item', 'camping-gear', 'soldier-gear', 'il-surname', 'fabric', 'website',
+  'army-slang', 'tlv-neighborhood', 'il-news', 'ice-cream-flavor', 'desert', 'il-street-name',
+  'streaming-service', 'doctor-specialty', 'mythical-creature', 'girl-name', 'indian-dish', 'cosmetics',
+  'fairy-tale', 'gregorian-month', 'premier-league-club', 'il-war-op', 'bone', 'phone-app',
+  'il-university', 'il-hospital', 'shoe-type', 'il-wild-animal', 'furniture', 'euro-football-club',
+  'hat-type', 'sandwich-filling', 'sauce', 'pastry', 'il-kids-book', 'car-model',
+  'cat-breed', 'jerusalem-neighborhood', 'sport-equipment', 'cooking-method', 'world-singer', 'hairstyle',
+  'jewelry', 'musical', 'kids-game', 'il-chain-store', 'legume-grain', 'baby-item',
+  'il-poet', 'tv-series', 'gym-exercise', 'cleaning-item', 'il-kibbutz', 'il-food-brand',
+];
 const DAILY_STOCK = [   // v76: the daily's new questions in order, 6 a day from day 3 (v77; see the last PLAN entry)
   'africa-capital', 'programming-language', 'idf-rank', 'simpsons-character', 'il-basketball-club', 'kitchen-item',
   'il-bank', 'il-food', 'il-supermarket', 'nut-seed', 'airline', 'vehicle',
@@ -949,7 +966,11 @@ const PLAN = [{ from: 1, v: 1, ids: DAILY }, { from: 2, v: 6, ids: [
   // v76 (Tom, 1 Dec 2026: 80% of the daily = new questions that free play and duels never had): from day 3 (v77) every daily =
   // 6 questions from DAILY_STOCK (6 a day, in order; free play and duels get one only after its day) + 1 from the regular
   // pool. The stock runs out after day 18 (16 Dec) - add new questions to its END before that (q-daily*.js).
-  { from: 3, v: 77, stock: true, ids: DAILY_STOCK }];   // v77 (Tom): from day 3 - today's daily had repeated yesterday's questions, replaced mid-day
+  { from: 3, v: 77, stock: true, until: 3, ids: DAILY_STOCK },   // day 3 only (it had 3 older questions among the 6 - fixed below)
+  // v119 (Tom, 1 Dec: 80% of the daily = questions that never appeared ANYWHERE - not in another daily, not in practice, not in duels):
+  // from day 4 the 6 stock questions are all brand new (q-daily1.js + q-daily2.js); the stock's old questions went back to
+  // the regular pool. 84 questions = days 4-17 (15 Dec) - add NEW questions to the END of DAILY_STOCK2 before that.
+  { from: 4, v: 119, stock: true, ids: DAILY_STOCK2 }];   // v77 (Tom): from day 3 - today's daily had repeated yesterday's questions, replaced mid-day
 
 // Haredi mode: the haredi-only questions (haredi: true) + these general ones. Its own daily plan (PLAN_H).
 const H_OK = new Set(['fruit', 'vegetable', 'spice', 'bread', 'cheese', 'color', 'unit', 'tool', 'home-appliance', 'planet', 'element', 'organ',
@@ -1254,7 +1275,7 @@ function dailyIds(d) {
   if (pl.stock) {   // v76: 6 from the stock + 1 regular question (at a place that changes every day)
     const k = d - pl.from, out = [];
     for (let i = 0; i < 6; i++) out.push(pl.ids[(k * 6 + i) % pl.ids.length]);
-    const stockSet = new Set(pl.ids), early = new Set([1, 2].flatMap((x) => dailyIds(x)).concat(PLAN[5].ids.slice(0, PER_GAME)));   // not one the dailies of days 1-3 already had (day 3's first, replaced set too)
+    const stockSet = new Set(pl.ids), early = new Set([1, 2].concat(pl.from > 3 ? [3] : []).flatMap((x) => dailyIds(x)).concat(PLAN[5].ids.slice(0, PER_GAME)));   // not one the dailies of days 1-3 already had (day 3's first, replaced set too)
     const reg = PLAN[5].ids.filter((id) => !stockSet.has(id) && !early.has(id));
     out.splice(d % 7, 0, reg[k % reg.length]);
     return out.filter((id) => QS[id] && !QS[id].off);
@@ -1270,7 +1291,7 @@ const sinceOf = (id) => { if (QS[id] && QS[id].adm) return ADMQ_V; for (const pl
 function dailyOnly() {
   const plans = isH() ? PLAN_H : PLAN, d = todayNo(), cur = plans.filter((x) => x.from <= d).pop(), out = new Set();
   for (const pl of plans) if (pl.only && (pl === cur || pl.from > d)) pl.ids.forEach((id) => out.add(id));
-  for (const pl of PLAN) if (pl.stock) { const used = Math.max(0, (d - pl.from) * 6); pl.ids.forEach((id, i) => { if (i >= used) out.add(id); }); }   // v76: not yet in a daily
+  for (const pl of PLAN) if (pl.stock && !(pl.until && d > pl.until)) { const used = Math.max(0, (d - pl.from) * 6); pl.ids.forEach((id, i) => { if (i >= used) out.add(id); }); }   // v76: not yet in a daily
   return out;
 }
 function freshPick(n, other, maxV) {
@@ -2024,11 +2045,20 @@ $('pGo').onclick = () => {
     $('pIn').classList.remove('shake'); void $('pIn').offsetWidth; $('pIn').classList.add('shake');
     $('pIn').select();
     G.lastWrong = text; $('pClaim').hidden = false;
+    wrongPost(q, text);
     return;
   }
   answer(en, false, text);
 };
 $('pSkip').onclick = () => answer(null, false);
+// v119 (Tom): every answer that was not accepted goes to /t/shqw-<question id> { a } - tools/new_answers.py lists them by how
+// many players typed each, Claude checks which are really correct and adds them to the question's list.
+const WRONG_SENT = new Set();
+function wrongPost(q, text) {
+  const a = norm(text).slice(0, 40), k = q && q.id + '|' + a;
+  if (!q || !a || a.length < 2 || WRONG_SENT.has(k) || banned(text)) return;
+  WRONG_SENT.add(k); S.pend.push({ tp: 'shqw-' + q.id, m: { a: text.trim().slice(0, 40) } }); save(); flush();
+}
 $('pClaim').onclick = () => {
   const q = QS[G.ids[G.res.length]];
   if (G.lastWrong) { S.pend.push({ tp: 'shqc-' + q.id, m: { a: G.lastWrong.slice(0, 40) } }); save(); flush(); }
@@ -2402,6 +2432,7 @@ $('vqGo').onclick = () => {
   if (!en) {
     $('vqFb').style.color = 'var(--bad)'; $('vqFb').textContent = '❌ "' + text + '" - לא נכון. נסו שוב';
     $('vqIn').classList.remove('shake'); void $('vqIn').offsetWidth; $('vqIn').classList.add('shake'); $('vqIn').select();
+    wrongPost(QS[V.ids[i]], text);
     return;
   }
   $('vqIn').disabled = true; $('vqGo').disabled = true;
@@ -3147,7 +3178,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 118;
+const APP_V = 119;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
