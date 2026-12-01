@@ -358,12 +358,36 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 .adx { position: absolute; top: -12px; left: -8px; width: 40px; height: 40px; border-radius: 50%; padding: 0; margin: 0; background: #fff; color: #000; font-size: 20px; border: 0; box-shadow: 0 2px 8px #0008; }
 .adx:disabled { opacity: .35; }
 .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #000c; color: #fff; padding: 10px 18px; border-radius: 99px; font-weight: 700; z-index: 9; }
+/* ---------- v107 (Tom): painted frames from his Gemini sheets, stretched as 9-slice (corners stay sharp) ---------- */
+.gcard { border: 16px solid transparent; border-image: url(ui/f-game.webp) 48 fill / 22px stretch; background: none; box-shadow: none; border-radius: 0; padding: 6px 8px; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .5)); }
+.gcard::before, .gcard::after { content: none; }
+.gcard:active { box-shadow: none; }
+.card:not(.gcard):not(.daily) { border: 14px solid transparent; border-image: url(ui/f-card.webp) 66 fill / 28px stretch; background: none; border-radius: 0; padding: 8px 10px; }
+button.big { border: 12px solid transparent; border-image: url(ui/f-btn.webp) 42 fill / 20px stretch; background: none; box-shadow: none; border-radius: 0; padding: 6px 10px; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, .6); filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .5)); }
+.row3 > button, .top > button.small { border: 10px solid transparent; border-image: url(ui/f-btn2.webp) 32 fill / 14px stretch; background: none; border-radius: 0; padding: 4px 6px; }
+button.argame, .list { border: 12px solid transparent; border-image: url(ui/f-card.webp) 66 fill / 26px stretch; background: none; border-radius: 0; }
+button.argame { padding: 4px 4px 2px; }
+.list { padding: 0 8px; }
+.arbox .arov { border: 26px solid transparent; border-image: url(ui/f-popup.webp) 92 fill / 40px stretch; background: none; border-radius: 0; }
+.gsec { justify-content: center; border: solid transparent; border-width: 0 34px; border-image: url(ui/f-ribbon.webp) 0 62 fill / 0 34px stretch; height: 46px; color: #24260f; text-shadow: 0 1px 0 rgba(255, 255, 255, .3); margin: 22px 6px 8px; }
+.gsec::before, .gsec::after { content: none; }
+/* popups: the ornate frame + a picture on top */
+.ngbox, .invbar { border: 28px solid transparent; border-image: url(ui/f-popup.webp) 92 fill / 44px stretch; background: none; border-radius: 0; box-shadow: none; filter: drop-shadow(0 0 26px rgba(0, 0, 0, .8)); }
+.ngbox { position: relative; padding: 46px 6px 4px; margin-top: 50px; }
+.ngbox::before { content: ''; position: absolute; top: -92px; left: 50%; width: 130px; height: 104px; transform: translateX(-50%); background: url(ui/p-crest.webp) center / contain no-repeat; }
+#ngOv .ngbox::before { background-image: url(ui/p-crate.webp); }
+#instOv .ngbox::before { background-image: url(ui/p-phone.webp); }
+.invbar { padding: 4px 6px; }
+.barimg { display: block; height: 58px; margin: -6px auto 4px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .6)); }
+.updi { height: 40px; flex: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }
+.endimg { display: block; height: 96px; margin: 2px auto -4px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .7)); }
+.emptyimg { display: block; height: 70px; margin: 6px auto 2px; opacity: .95; }
 </style>
 </head>
 <body>
 <div id="bgArt" aria-hidden="true"></div>
 
-<div class="upd" id="upd" hidden><span class="w">🆕 יש גרסה חדשה של המשחק!<small id="updNote"></small></span><button id="updGo">עדכון</button><button class="x" id="updX" title="סגירה" aria-label="סגירה">✕</button></div>
+<div class="upd" id="upd" hidden><img class="updi" src="ui/p-bugle.webp" alt=""><span class="w">יש גרסה חדשה של המשחק!<small id="updNote"></small></span><button id="updGo">עדכון</button><button class="x" id="updX" title="סגירה" aria-label="סגירה">✕</button></div>
 
 <div class="dbclosed" id="dbClosed" hidden>🔒 <b>חלקי האונליין נחים עד ה-1 בחודש</b><br>כדי שהאתר יישאר חינמי: צ'אט, דו-קרבות, טבלאות ושיעורי הנדירות חוזרים ב-1 לחודש. שלישות לבד, וורדל ושאר המשחקים עובדים כרגיל.</div>
 <section id="hub" class="screen" style="padding-top:calc(18px + env(safe-area-inset-top))">
@@ -417,8 +441,8 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
   <div id="newsList"></div>
 </section>
 
-<div class="invbar" id="sysBar" hidden><div class="t" id="sysT"></div><div class="row"><button class="big" id="sysOk">👍 סגירה</button><button id="sysMore">📢 כל ההודעות</button></div></div>
-<div class="invbar" id="invBar" hidden><div class="t" id="invT"></div><div class="row"><button class="big" id="invYes">⚔️ יאללה!</button><button id="invNo">לא עכשיו</button></div></div>
+<div class="invbar" id="sysBar" hidden><img class="barimg" src="ui/p-broken.webp" alt=""><div class="t" id="sysT"></div><div class="row"><button class="big" id="sysOk">👍 סגירה</button><button id="sysMore">📢 כל ההודעות</button></div></div>
+<div class="invbar" id="invBar" hidden><img class="barimg" src="ui/p-envelope.webp" alt=""><div class="t" id="invT"></div><div class="row"><button class="big" id="invYes">⚔️ יאללה!</button><button id="invNo">לא עכשיו</button></div></div>
 <button class="chatbtn" id="chatBtn" title="צ'אט" hidden><img class="chati" src="ui/i-radio.webp" alt=""><b id="chatN" hidden></b></button>
 <div class="chatp" id="chatP" hidden>
   <div class="chath"><b id="chatT">💬 הצ'אט של שלישות</b><button class="small" id="chatX">✕</button></div>
@@ -1277,12 +1301,15 @@ function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.dai
 
 // ---------- screens ----------
 // v101: screen -> painted background [file, how dark the middle is] (more pages as Tom's pictures arrive)
-const BG_ART = { hub: ['bg-hub.webp', .45], home: ['bg-trivia.webp', .62], board: ['bg-trivia.webp', .72], archive: ['bg-trivia.webp', .72], how: ['bg-trivia.webp', .72],
-  wordle: ['bg-wordle.webp', .72], wboard: ['bg-wordle.webp', .72],
-  mtv: ['bg-range.webp', .5], mtvBoard: ['bg-range.webp', .68], mtvArch: ['bg-range.webp', .68], mtvVs: ['bg-range.webp', .6],
-  amv: ['bg-until.webp', .55], amvBoard: ['bg-until.webp', .7], amvArch: ['bg-until.webp', .7], amvVs: ['bg-until.webp', .62],
-  mzv: ['bg-matz.webp', .58], mzvBoard: ['bg-matz.webp', .7], mzvArch: ['bg-matz.webp', .7], mzvVs: ['bg-matz.webp', .62],
-  arcd: ['bg-arcade.webp', .5], arcdBoard: ['bg-arcade.webp', .66], arcdCo: ['bg-arcade.webp', .58], arcdWait: ['bg-arcade.webp', .6] };
+const BG_ART = { welcome: ['bg-welcome.webp', .5], vsHome: ['bg-online.webp', .58], wvHome: ['bg-online.webp', .58], mtvVs: ['bg-online.webp', .58], amvVs: ['bg-online.webp', .58], mzvVs: ['bg-online.webp', .58], arcdCo: ['bg-online.webp', .58], arcdWait: ['bg-online.webp', .58],
+  board: ['bg-board.webp', .6], wboard: ['bg-board.webp', .6], mtvBoard: ['bg-board.webp', .6], amvBoard: ['bg-board.webp', .6], mzvBoard: ['bg-board.webp', .6], arcdBoard: ['bg-board.webp', .6],
+  hub: ['bg-hub.webp', .45], home: ['bg-trivia.webp', .62], archive: ['bg-trivia.webp', .72], how: ['bg-trivia.webp', .72],
+  wordle: ['bg-wordle.webp', .72],
+  end: ['bg-results.webp', .55], vsEnd: ['bg-results.webp', .55], mtvEnd: ['bg-results.webp', .55], amvEnd: ['bg-results.webp', .55], mzvEnd: ['bg-results.webp', .55],
+  mtv: ['bg-range.webp', .5], mtvArch: ['bg-range.webp', .68],
+  amv: ['bg-until.webp', .55], amvArch: ['bg-until.webp', .7],
+  mzv: ['bg-matz.webp', .58], mzvArch: ['bg-matz.webp', .7],
+  arcd: ['bg-arcade.webp', .5], };
 // v105: the rest of a game's pages (results, online...) take that game's painting; every other page the camouflage net.
 // Nothing during play (PLAY_SCREENS) or over the full-screen pages.
 const BG_PRE = [['mtv', 'bg-range.webp'], ['amv', 'bg-until.webp'], ['mzv', 'bg-matz.webp'], ['arcd', 'bg-arcade.webp'], ['wv', 'bg-wordle.webp'], ['vs', 'bg-trivia.webp'], ['end', 'bg-trivia.webp']];
@@ -1429,7 +1456,7 @@ function sysPop() {   // the newest message not shown yet - when no game is in p
   if (!x || x.t <= (S.sysPop || 0) || !$('sysBar').hidden || !$('invBar').hidden || (scr && PLAY_SCREENS.has(scr.id))) return;
   S.sysPop = x.t; save();
   const more = sysNew() - 1;
-  $('sysT').innerHTML = esc(sysText(x)) + '<small>📢 הודעת מערכת' + (more > 0 ? ' · ועוד ' + more + ' חדשות בצ\'אט' : '') + '</small>';
+  $('sysT').innerHTML = esc(sysText(x).replace(/^🏆 /, '')) + '<small>📢 הודעת מערכת' + (more > 0 ? ' · ועוד ' + more + ' חדשות בצ\'אט' : '') + '</small>';
   $('sysBar').hidden = false;
 }
 $('sysOk').onclick = () => { $('sysBar').hidden = true; };
@@ -3102,7 +3129,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 106;
+const APP_V = 107;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
@@ -4105,6 +4132,17 @@ function onlineTidy() { ['vhName', 'wvName', 'mtVsName', 'amVsName', 'zvName'].f
     while (w.nextNode()) list.push(w.currentNode);
     for (const tn of list) swap(tn, head ? EM : IC, head ? 'uie' : 'uic');
   }
+  // v107: a medal on every result page, a note on an empty table
+  for (const id of ['end', 'vsEnd', 'mtvEnd', 'amvEnd', 'mzvEnd']) {
+    const sec = $(id); if (!sec) continue;
+    const img = document.createElement('img'); img.className = 'endimg'; img.src = 'ui/p-medal.webp'; img.alt = '';
+    const top = sec.querySelector(':scope > .top'); if (top) top.after(img); else sec.prepend(img);
+  }
+  function empty(el) {
+    for (const r of el.querySelectorAll('.lbrow, .note')) if (!r.dataset.ei && /^\s*עוד אין תוצאות/.test(r.textContent)) {
+      r.dataset.ei = 1; const img = document.createElement('img'); img.className = 'emptyimg'; img.src = 'ui/p-note.webp'; img.alt = ''; r.before(img);
+    }
+  }
   const scan = (root) => { if (root.matches && root.matches(SEL)) fix(root); if (root.querySelectorAll) root.querySelectorAll(SEL).forEach(fix); };
   scan(document.body);
   new MutationObserver((ms) => {
@@ -4112,7 +4150,7 @@ function onlineTidy() { ['vhName', 'wvName', 'mtVsName', 'amVsName', 'zvName'].f
       const t = m.type === 'characterData' ? m.target.parentElement : m.target;
       const host = t && t.closest && t.closest(SEL);
       if (host) fix(host);
-      for (const n of m.addedNodes) if (n.nodeType === 1) scan(n);
+      for (const n of m.addedNodes) if (n.nodeType === 1) { scan(n); if (n.parentElement) empty(n.parentElement); }
     }
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
 })();

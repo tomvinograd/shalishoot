@@ -579,7 +579,7 @@ function arEnd(score, text) {
   $('arBest').textContent = st.best[key] || 0;
   const again = co ? '<button class="big" data-scre>🤝 עוד משחק ביחד</button><button data-arm="">▶ לבד</button>'
     : g.modes ? g.modes.map(([m, t]) => `<button class="${m === AR.mode ? 'big' : ''}" data-arm="${m}">🔁 ${t}</button>`).join('') : '<button class="big" data-arm="">🔁 עוד משחק</button>';
-  arOverlay(`<h2>${text ? esc(text) : 'נגמר!'}</h2>` + (ranked ? `<div class="big2">${score}</div><p>${rec && score > 0 ? '🏆 שיא חדש' + (co ? ' לזוג!' : '!') : (co ? 'השיא שלך ביחד: ' : 'השיא שלך: ') + (st.best[key] || 0)}</p>` : '') +
+  arOverlay((rec && score > 0 ? '<img src="ui/p-victory.webp" alt="" style="height:90px">' : '') + `<h2>${text ? esc(text) : 'נגמר!'}</h2>` + (ranked ? `<div class="big2">${score}</div><p>${rec && score > 0 ? '🏆 שיא חדש' + (co ? ' לזוג!' : '!') : (co ? 'השיא שלך ביחד: ' : 'השיא שלך: ') + (st.best[key] || 0)}</p>` : '') +
     again + (ranked ? `<button data-arboard${co ? '="co"' : ''}>🏆 טבלת שיאים</button>` : '') + '<button data-arback>→ לכל משחקי הארקייד</button>');
   if (typeof afterGameAd === 'function') afterGameAd();
 }
