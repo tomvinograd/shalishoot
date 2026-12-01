@@ -272,7 +272,7 @@ body.haredi .daily { border-color: #5b8bd9; }
 .toprow { white-space: nowrap; }
 .setcard .note { text-align: right; margin: 0; }   /* v97: name · what's new · share - one row; a long name gets "…" */
 .toprow .myname { vertical-align: middle; padding-left: 8px; padding-right: 8px; }
-#myName { max-width: 31%; overflow: hidden; text-overflow: ellipsis; }
+#myName { max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
 .hometag { margin: 0 0 10px; font-size: 14px; }
 details.rules { margin: 0 0 8px; color: var(--dim); font-size: 14px; text-align: right; }
 details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); text-align: center; }
@@ -382,6 +382,7 @@ button.argame { padding: 4px 4px 2px; }
 .updi { height: 40px; flex: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }
 .endimg { display: block; height: 96px; margin: 2px auto -4px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .7)); }
 .chatp { background: linear-gradient(rgba(16, 20, 9, .6), rgba(16, 20, 9, .72)), url(bg-chat.webp) center / cover, var(--bg); }   /* v108: Tom's radio tent */
+.toprow button.small { border: 7px solid transparent; border-image: url(ui/f-btn2.webp) 32 fill / 11px stretch; background: none; border-radius: 0; padding: 4px 2px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }   /* v110: thin frame - 4 buttons fit 375 */
 button.ideabtn, .foot button { border: 12px solid transparent; border-image: url(ui/f-btn2.webp) 32 fill / 16px stretch; background: none; border-radius: 0; padding: 8px 6px; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .5)); }
 .emptyimg { display: block; height: 70px; margin: 6px auto 2px; opacity: .95; }
 </style>
@@ -3131,7 +3132,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 109;
+const APP_V = 110;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
