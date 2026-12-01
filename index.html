@@ -1365,7 +1365,7 @@ function chatRender(stick) {
     L.innerHTML = ppl.length ? ppl.map((x) => `<div class="cpl"><i></i><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}<small>${esc(x.w ? '⚔️ מחפש/ת יריב בשלישות' : GAME_NAME[x.g] || '')}</small></span>` +
       (x.u !== S.fb.u && x.named ? (gc ? (INV.gsent.has(x.u + gc) ? '<button class="small" disabled>✔ הוזמן/ה</button>' : `<button class="small" data-ginv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לחדר הקבוצתי">📨 להזמין</button>`)
         : `<button class="small${CHAT.pick === x.u ? ' on' : ''}" data-pick="${esc(x.u)}" title="הזמנה לדו-קרב">⚔️</button>`) + `<button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️</button>` : '') + '</div>' +
-      (!gc && CHAT.pick === x.u && x.u !== S.fb.u && x.named ? `<div class="cpick"><span>לאיזה משחק?</span><button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}">🎖️ שלישות</button><button class="small" data-wvinv="${esc(x.u)}" data-n="${esc(x.n)}">🟩 וורדל</button><button class="small" data-mtinv="${esc(x.u)}" data-n="${esc(x.n)}">🎯 מטווח</button><button class="small" data-aminv="${esc(x.u)}" data-n="${esc(x.n)}">⏳ עד מתי</button><button class="small" data-mzinv="${esc(x.u)}" data-n="${esc(x.n)}">🔍 מצא את המצ</button></div>` : '')).join('') +
+      (!gc && CHAT.pick === x.u && x.u !== S.fb.u && x.named ? `<div class="cpick"><span>לאיזה משחק?</span><button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}">🎖️ שלישות</button><button class="small" data-wvinv="${esc(x.u)}" data-n="${esc(x.n)}">🟩 וורדל</button><button class="small" data-mtinv="${esc(x.u)}" data-n="${esc(x.n)}">🎯 מטווח</button><button class="small" data-aminv="${esc(x.u)}" data-n="${esc(x.n)}">⏳ עד מתי</button><button class="small" data-mzinv="${esc(x.u)}" data-n="${esc(x.n)}">🔍 מצא את המצ</button><button class="small" data-bdinv="${esc(x.u)}" data-n="${esc(x.n)}">🧱 בלוקים</button></div>` : '')).join('') +
       (gc ? '<p class="note">' + (inviteRoom() && !inviteRoom().g ? '📨 = הזמנה לדו-קרב שלך - אפשר להזמין כמה, הראשון שמאשר משחק איתך' : '📨 = הזמנה לחדר הקבוצתי שלך (' + gc + ') - מופיעה אצלם במשחק') + ' · ✉️ = הודעה פרטית</p>' : '<p class="note">⚔️ = הזמנה לדו-קרב (בוחרים משחק) · ✉️ = הודעה פרטית. ההזמנה מופיעה אצלם במשחק. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>') : '<p class="note">טוענים...</p>';
     return chatUnread();
   }
@@ -1485,6 +1485,8 @@ $('chatL').addEventListener('click', (e) => {
   if (mi) return mtInvite(mi.dataset.mtinv, mi.dataset.n);
   const ai = e.target.closest('[data-aminv]');
   if (ai) { CHAT.pick = ''; return amInvite(ai.dataset.aminv, ai.dataset.n); }
+  const bi = e.target.closest('[data-bdinv]');
+  if (bi) { CHAT.pick = ''; return bdInvite(bi.dataset.bdinv, bi.dataset.n); }
   const zi = e.target.closest('[data-mzinv]');
   if (zi) { CHAT.pick = ''; return mzInvite(zi.dataset.mzinv, zi.dataset.n); }
   const wi = e.target.closest('[data-wvinv]');
@@ -1553,6 +1555,7 @@ function invTake(o, u, t) {
   if (Date.now() - t > 120000 || !/^[A-Z0-9]{5}$/.test(String(o.code))) return;
   const n = nm16(o.n) || 'שחקן';
   if (o.ty === 'invno') {
+    if (extOn === 'blocks') toast('😕 ' + n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו'));   // v84: my Block Duel invite
     if (typeof WV !== 'undefined' && WV && WV.code === o.code && !WV.st.start) {
       $('wvwText').textContent = n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו') + '. אפשר לחכות, או לשלוח את הקוד למישהו אחר.';
       toast('😕 ' + n + (o.busy ? ' באמצע משחק' : ' לא יכול/ה עכשיו'));
@@ -1575,10 +1578,11 @@ function invTake(o, u, t) {
     }
     return;
   }
-  if ((V && !V.over && V.kind !== 'bot' && V.st && V.st.start) || (typeof mtBusy === 'function' && mtBusy()) || (typeof amBusy === 'function' && amBusy()) || (typeof wvBusy === 'function' && wvBusy()) || (typeof zvBusy === 'function' && zvBusy())) { post('shin-' + u, { ty: 'invno', code: o.code, n: S.name || '', busy: 1 }); return; }   // in a duel now
-  INV.in = { u, n, code: o.code, h: !!o.h, q: !!o.q, g: !!o.g, gm: ['mtv', 'amv', 'wv', 'mzv'].includes(o.gm) ? o.gm : '' };
+  if ((V && !V.over && V.kind !== 'bot' && V.st && V.st.start) || (typeof mtBusy === 'function' && mtBusy()) || (typeof amBusy === 'function' && amBusy()) || (typeof wvBusy === 'function' && wvBusy()) || (typeof zvBusy === 'function' && zvBusy()) || bdBusy()) { post('shin-' + u, { ty: 'invno', code: o.code, n: S.name || '', busy: 1 }); return; }   // in a duel now
+  INV.in = { u, n, code: o.code, h: !!o.h, q: !!o.q, g: !!o.g, gm: ['mtv', 'amv', 'wv', 'mzv', 'bd'].includes(o.gm) ? o.gm : '' };
   if (o.gm === 'wv') $('invT').innerHTML = o.g ? '🟩 ' + esc(n) + ' מזמין/ה אותך לחדר וורדל!<small>חדר עם חברים - עד 8 שחקנים, אותה מילה לכולם</small>'
     : '🟩 ' + esc(n) + ' מזמין/ה אותך לדו-קרב וורדל!<small>עכשיו, אחד על אחד - מי שמפצח את המילה ראשון מנצח</small>';
+  else if (o.gm === 'bd') $('invT').innerHTML = '🧱 ' + esc(n) + ' מזמין/ה אותך לדו-קרב בלוקים!<small>עכשיו, אחד על אחד - טטריס לשניים בזמן אמת</small>';
   else if (o.gm === 'mzv') $('invT').innerHTML = o.g ? '🔍 ' + esc(n) + ' מזמין/ה אותך לחדר מצא את המצ!<small>חדר עם חברים - עד 8 שחקנים, טקסטים ותמונות</small>'
     : '🔍 ' + esc(n) + ' מזמין/ה אותך לדו-קרב מצא את המצ!<small>עכשיו, אחד על אחד - 4 סיבובים של טקסטים ותמונות</small>';
   else if (o.gm === 'amv') $('invT').innerHTML = o.g ? '⏳ ' + esc(n) + ' מזמין/ה אותך לחדר עד מתי (וכמה עוד)!<small>חדר עם חברים - עד 8 שחקנים, מתחילים כשכולם בפנים</small>'
@@ -1598,6 +1602,7 @@ $('invYes').onclick = () => {
   if (x.gm === 'mtv') { chatClose(); return mtJoinCode(x.code); }
   if (x.gm === 'amv') { chatClose(); return amJoinCode(x.code); }
   if (x.gm === 'mzv') { chatClose(); return mzJoinCode(x.code); }
+  if (x.gm === 'bd') { chatClose(); return openExtWith('blocks', 'bd=join&code=' + x.code + '&n=' + encodeURIComponent(S.name || '') + '&foe=' + encodeURIComponent(x.n)); }
   if (x.gm === 'wv') { chatClose(); return wvJoinCode(x.code); }
   const want = x.h ? 'h' : 'r';
   if ((S.mode || 'r') !== want) {
@@ -1695,6 +1700,27 @@ const EXT = {
   bricks: { n: '🏓 שוברים רטרו', url: 'https://tomvinograd.github.io/retro-brick-breaker/' },
 };
 let extOn = '';
+function openExtWith(id, query) {   // v84: open a linked game with an instruction (Block Duel invites) - a fresh frame
+  const old = document.getElementById('xf-' + id);
+  if (old) old.remove();
+  const g = EXT[id];
+  if (!g) return;
+  const f = document.createElement('iframe'); f.id = 'xf-' + id; f.src = g.url + (g.url.includes('?') ? '&' : '?') + query; f.allow = 'fullscreen; autoplay; clipboard-write; web-share';
+  $('xFrames').append(f);
+  openExt(id);
+}
+// v84 (Tom): invite to Block Duel from the online list - my Block Duel opens the room and waits, the invite appears in their game
+async function bdInvite(u, n) {
+  if (!S.name) return toast('קודם בוחרים שם');
+  if (typeof chatClose === 'function') chatClose();
+  const code = rid(5);
+  openExtWith('blocks', 'bd=host&code=' + code + '&n=' + encodeURIComponent(S.name) + '&foe=' + encodeURIComponent(nm16(n)));
+  const ok = await post('shin-' + u, { ty: 'inv', gm: 'bd', n: S.name, code });
+  if (!ok) toast('ההזמנה לא נשלחה - בדקו את האינטרנט');
+}
+function bdBusy() {   // in the middle of a Block Duel online game (same site: its frame can be read)
+  try { const w = document.getElementById('xf-blocks').contentWindow; return !!(extOn === 'blocks' && w.eval("typeof ON !== 'undefined' && !!ON && !!ON.started && !ON.over")); } catch (e) { return false; }   // ON is a top-level let: not on window
+}
 function openExt(id) {
   const g = EXT[id];
   if (!g) return;
@@ -2894,7 +2920,7 @@ $('installBtn').onclick = () => installNow($('installHelp'));
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 83;
+const APP_V = 84;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
