@@ -41,7 +41,24 @@ button.link { background: none; border: 0; color: var(--dim); text-decoration: u
 .pill b { color: var(--khaki); }
 .card { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 16px; margin: 10px 0; text-align: center; }
 .card .sub { color: var(--dim); font-size: 14px; margin-top: 4px; }
-.daily { border-color: var(--gold); }
+.daily { border-color: var(--gold); position: relative; margin-top: 24px; border-radius: 20px 6px 20px 20px;   /* v100: a folder */
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 2px, transparent 2px 5px), linear-gradient(180deg, #3a4222, #2a3219); }
+.daily::before { content: ''; position: absolute; top: -15px; right: -2px; width: 44%; height: 17px; background: #3a4222; border: 2px solid; border-color: inherit; border-bottom: 0; border-radius: 12px 12px 0 0; }
+.daily.fresh::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(110deg, transparent 38%, rgba(232,195,90,.17) 50%, transparent 62%); background-size: 260% 100%; animation: dshine 3.4s ease-in-out infinite; }
+@keyframes dshine { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+.stamp { position: absolute; top: 44px; left: 12px; transform: rotate(-13deg); border: 3px double #e0705a; color: #e0705a; border-radius: 8px; padding: 1px 8px; font-weight: 900; font-size: 15px; opacity: .9; pointer-events: none; }
+.daily .meter { margin: 8px 0 6px; } .daily .meter .pl { width: 30px; height: 30px; font-size: 15px; }
+.hometag { text-wrap: balance; }
+.hmore { text-align: right; padding: 12px 14px; }
+.hsec { font-weight: 800; color: var(--gold); font-size: 14px; margin: 2px 0 8px; }
+.wk { display: flex; gap: 4px; margin-bottom: 14px; }
+.wk .wd { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.wk .wd b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #1b2010; border: 2px solid #4a5530; color: #6f7650; font-size: 15px; }
+.wk .wd.on b { background: #4b5a22; border-color: var(--gold); color: var(--khaki); }
+.wk .wd.today b { box-shadow: 0 0 0 3px rgba(232,195,90,.28); }
+.wk .wd small { font-size: 12px; color: var(--dim); }
+.hmore .lbrow { margin: 0; } .hmore .link { display: block; margin: 6px auto 0; }
 .daily .num { font-size: 15px; color: var(--gold); font-weight: 800; }
 .daily .score { font-size: 34px; font-weight: 900; color: var(--khaki); margin: 4px 0; }
 .foot { display: flex; gap: 8px; margin-top: 12px; }
@@ -445,8 +462,12 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
   <button class="homewait" id="homeWait" hidden></button>
   <div class="row3"><button id="boardBtn">🏆 טבלה</button><button id="freeBtn">♾️ חופשי</button><button id="archBtn">📚 ארכיון</button></div>
   <div class="note" id="freeBest" style="text-align:center"></div>
+  <div class="card hmore" id="homeMore">
+    <div class="hsec" id="homeWeekT">🔥 7 הימים האחרונים</div><div class="wk" id="homeWeek"></div>
+    <div class="hsec">🏆 המובילים היום</div><div id="homeTop"></div>
+  </div>
+  <div style="text-align:center"><button class="link" data-go="how">🎖️ איך משחקים</button></div>
   <div class="foot">
-    <button data-go="how">🎖️ איך משחקים</button>
     <button data-go="suggest" id="sugBtn" hidden>➕ הוספת שאלות (מנהלים)</button>
   </div>
 </section>
@@ -1828,15 +1849,47 @@ function renderHome() {
   applyMode();
   const d = todayNo(), done = S.daily[d], st = streak();
   $('dailyCard').innerHTML = done
-    ? `<div class="num">המשחק היומי #${d} ✔</div><div class="score">${done.score} נק׳</div><div class="sub">הגעתם עד ${PLACES[placeOf(done.score)].icon} ${PLACES[placeOf(done.score)].n}${st > 1 ? ' · 🔥 רצף ' + st + ' ימים' : ''}</div>
+    ? `<span class="stamp">✔ הושלם</span><div class="num">המשחק היומי #${d}</div><div class="score">${done.score} נק׳</div><div class="meter" id="homeMeter"></div><div class="sub">הגעתם עד ${PLACES[placeOf(done.score)].icon} ${PLACES[placeOf(done.score)].n}${st > 1 ? ' · 🔥 רצף ' + st + ' ימים' : ''}</div>
        <button id="dShare">📤 שיתוף</button><div class="sub">משחק חדש בעוד ${untilTomorrow()} שעות</div>`
     : S.cur && S.cur.mode === 'daily' && S.cur.day === d
       ? `<div class="num">המשחק היומי #${d}</div><div class="sub">התחלתם - ${S.cur.res.length} מתוך ${PER_GAME} שאלות</div><button class="big" id="dPlay">▶ המשך</button>`
       : `<div class="num">המשחק היומי${isH() ? ' 🕍' : ''} #${d}</div><div class="sub">אותן 7 שאלות ${isH() ? 'לכל מי שבמוד חרדים' : 'לכולם'} היום${st ? ' · 🔥 רצף ' + st : ''}</div><button class="big" id="dPlay">▶ למשחק היומי</button>`;
   if ($('dPlay')) $('dPlay').onclick = () => (S.cur && S.cur.mode === 'daily' && S.cur.day === d ? resume() : startGame('daily'));
   if ($('dShare')) $('dShare').onclick = () => share(done, 'daily', d);
+  $('dailyCard').classList.toggle('fresh', !done);
+  if (done) meter($('homeMeter'), done.score);
+  weekStrip($('homeWeekT'), $('homeWeek'), S.daily, d, st); topToday($('homeTop'), LB('d' + d), 'home', () => { lbTab = 'day'; go('board'); }, 700);
   $('freeBest').textContent = S.freeBest ? 'השיא שלך: ' + S.freeBest + ' נק׳' : '';
   $('archBtn').hidden = d <= 1;
+}
+// v100 (Tom): the bottom of a daily game's home page - the last 7 days, and today's top 3 (the board's 2-minute cache)
+function streakOf(days, d) { let n = 0; if (!days[d]) d--; while (days[d]) { n++; d--; } return n; }
+function weekStrip(elT, el, days, d, st) {
+  const DL = 'אבגדהוש';
+  elT.textContent = st > 1 ? '🔥 רצף ' + st + ' ימים - אל תשברו אותו!' : '🔥 7 הימים האחרונים';
+  el.innerHTML = [6, 5, 4, 3, 2, 1, 0].map((k) => {
+    const n = d - k; if (n < 1) return '';
+    const r = days[n], wd = new Date(Date.now() - k * 864e5).getDay();
+    return `<span class="wd${r ? ' on' : ''}${k ? '' : ' today'}"><b>${r ? '✔' : k ? '–' : '?'}</b><small>${k ? DL[wd] + '׳' : 'היום'}</small></span>`;
+  }).join('');
+}
+async function topToday(el, topic, scr, onAll, maxS) {
+  const msgs = await lbRead(topic);
+  if ($(scr).hidden) return;
+  if (!msgs) { el.innerHTML = '<div class="note">אין חיבור לאינטרנט</div>'; return; }
+  const P = new Map();
+  for (const o of msgs) if (!P.has(o.u) && Number.isFinite(+o.s)) P.set(o.u, { u: o.u, n: String(o.n || '').slice(0, 16), v: Math.max(0, Math.min(maxS || 1e6, Math.round(+o.s))) });
+  const rows = [...P.values()].sort((a, b) => b.v - a.v), me = rows.findIndex((x) => x.u === S.fb.u);
+  el.innerHTML = rows.length ? rows.slice(0, 3).map((x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i]}</span><span class="t">${esc(boardName(x))}${x.u === S.fb.u ? ' (אתם)' : ''}</span><span class="v">${x.v}</span></div>`).join('') +
+    (me >= 3 ? `<div class="note" style="text-align:center">המקום שלך: ${me + 1} מתוך ${rows.length}</div>` : '') + '<button class="link" data-topall="1">לטבלה המלאה ◀</button>'
+    : '<div class="note">עוד אין תוצאות היום - היו הראשונים!</div>';
+  const b = el.querySelector('[data-topall]'); if (b) b.onclick = onAll;
+}
+function dailyDeco(card, done) {   // the folder card: a stamp when today's game is done, a shine while it waits
+  if (!card) return;
+  card.classList.toggle('fresh', !done);
+  const n = card.querySelector('.num'); if (n) n.textContent = n.textContent.replace(/\s*✔\s*$/, '');
+  if (done && !card.querySelector('.stamp')) card.insertAdjacentHTML('afterbegin', '<span class="stamp">✔ הושלם</span>');
 }
 $('archBtn').onclick = () => go('archive');
 $('freeBtn').onclick = () => startGame('free');
@@ -3012,7 +3065,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 99;
+const APP_V = 100;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
@@ -3962,6 +4015,34 @@ addEventListener('online', flush);
   window[f] = (t) => o(INV.acc && Date.now() - INV.acc < 20000 && /לא נמצא|מלא|כבר התחיל/.test(String(t)) ? '😕 מישהו אחר כבר אישר את ההזמנה לפניך - המשחק התחיל בלעדיך' : t);
 });
 function onlineTidy() { ['vhName', 'wvName', 'mtVsName', 'amVsName', 'zvName'].forEach((id) => { if ($(id)) $(id).hidden = !!S.name; }); }
+</script>
+<script>
+// v100 (Tom): מטווח, עד מתי and מצא את המצ get the same home-page bottom as שלישות (last 7 days + today's top 3)
+// and the folder card's stamp/shine. Their own renderers are wrapped, so the game files stay as they are.
+(() => {
+  const P = [
+    { sec: 'mtv', card: 'mtDailyCard', fn: 'mtRenderHome', x: () => ({ days: mtSt().days, d: mtDay(), tp: 'shmt-d' }), all: () => { MT.tab = 'day'; go('mtvBoard'); } },
+    { sec: 'amv', card: 'amDailyCard', fn: 'amRenderHome', x: () => ({ days: amSt().days, d: amDay(), tp: 'sham-d' }), all: () => { AM.tab = 'day'; go('amvBoard'); } },
+    { sec: 'mzv', card: 'mzDailyCard', fn: 'mzRenderHome', x: () => { const z = mzSt(), pic = z.tab === 'p'; return { days: (pic ? z.pdays : z.days) || {}, d: mzDay(), tp: pic ? 'shmzp-d' : 'shmz-d', card: pic ? 'mzpCard' : 'mzDailyCard' }; }, all: () => $('mzBoardBtn').click() },
+  ];
+  for (const g of P) {
+    const sec = $(g.sec), orig = window[g.fn];
+    if (!sec || typeof orig !== 'function') continue;
+    const box = document.createElement('div'); box.className = 'card hmore';
+    box.innerHTML = '<div class="hsec"></div><div class="wk"></div><div class="hsec">🏆 המובילים היום</div><div></div>';
+    const det = sec.querySelector(':scope > details'); if (det) det.before(box); else sec.append(box);
+    window[g.fn] = function () {
+      const r = orig.apply(this, arguments);
+      try {
+        const x = g.x();
+        dailyDeco($(x.card || g.card), !!x.days[x.d]);
+        weekStrip(box.children[0], box.children[1], x.days, x.d, streakOf(x.days, x.d));
+        topToday(box.children[3], x.tp + x.d, g.sec, g.all);
+      } catch (e) { /* the page works without it */ }
+      return r;
+    };
+  }
+})();
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
