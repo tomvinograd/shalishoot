@@ -1,0 +1,540 @@
+// ---------- 🕹️ משחקי ארקייד (Tom, 1 Dec 2026): 7 classic arcade games, one panel on the games page ----------
+// Snake, Pong (vs the computer or 2 players on one phone), waves shooter, tap-to-fly, merge ranks, cross the road,
+// minefield. Each one: a canvas, the same touch handling (tap / swipe / drag / long press), score, personal best,
+// a leaderboard per game (today / all time). Scores: /t/sharc-<game> {s, n, d: day}. Screens arcd, arcdPlay, arcdBoard
+// (not 'arc...' - 'archive' starts with that). Uses index.html's S, save, $, esc, toast, go, show, post, flush, lbRead,
+// MEDAL, namesLoad, boardName, todayNo, afterGameAd.
+
+const AR = { g: null, run: false, raf: 0, last: 0, score: 0, mode: '', tab: 'day', board: '' };
+const arRnd = (n) => Math.floor(Math.random() * n);
+function arSt() { if (!S.arc || typeof S.arc !== 'object') S.arc = {}; if (!S.arc.best || typeof S.arc.best !== 'object') S.arc.best = {}; return S.arc; }
+let arAC = null;
+function arTone(f, d = 0.08, type = 'square', vol = 0.05) {   // a tiny beep
+  try {
+    arAC = arAC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = arAC.createOscillator(), g = arAC.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(0.0001, arAC.currentTime + d);
+    o.connect(g); g.connect(arAC.destination); o.start(); o.stop(arAC.currentTime + d);
+  } catch (e) { /* no sound */ }
+}
+function arRR(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function arEmoji(g, e, x, y, size) { g.font = size + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, x, y); }
+function arText(g, t, x, y, size, color, weight = 800) { g.font = weight + ' ' + size + 'px Rubik, Arial, sans-serif'; g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); }
+
+// ---------- the games ----------
+const AR_GAMES = [];
+
+// 🐍 נחש
+AR_GAMES.push({
+  id: 'snake', ico: '🐍', name: 'נחש', w: 360, h: 540, desc: 'אוכלים כוכבים וגדלים. לא נתקעים בקיר ולא בעצמכם. מחליקים (או לוחצים ליד הראש) כדי לפנות.',
+  init(api) {
+    this.api = api; this.C = 18; this.R = 27; this.cell = 20;
+    const m = 13; this.s = [{ x: 8, y: m }, { x: 7, y: m }, { x: 6, y: m }];
+    this.dir = { x: 1, y: 0 }; this.q = []; this.t = 0; this.step = 0.16; this.score = 0; this.food = this.place(); this.go = false;   // waits for the first swipe / tap
+  },
+  place() { for (;;) { const f = { x: arRnd(this.C), y: arRnd(this.R) }; if (!this.s.some((p) => p.x === f.x && p.y === f.y)) return f; } },
+  turn(v) {
+    const last = this.q.length ? this.q[this.q.length - 1] : this.dir;
+    if ((v.x !== -last.x || v.y !== -last.y) && (v.x !== last.x || v.y !== last.y) && this.q.length < 3) this.q.push(v);
+  },
+  onSwipe(d) { this.go = true; this.turn({ l: { x: -1, y: 0 }, r: { x: 1, y: 0 }, u: { x: 0, y: -1 }, d: { x: 0, y: 1 } }[d]); },
+  onTap(x, y) {
+    if (!this.go) { this.go = true; return; }
+    const h = this.s[0], hx = (h.x + 0.5) * this.cell, hy = (h.y + 0.5) * this.cell, cur = this.q.length ? this.q[this.q.length - 1] : this.dir;
+    if (cur.x) this.turn({ x: 0, y: y < hy ? -1 : 1 }); else this.turn({ x: x < hx ? -1 : 1, y: 0 });
+  },
+  update(dt) {
+    if (!this.go) return;
+    this.t += dt;
+    while (this.t >= this.step) {
+      this.t -= this.step;
+      if (this.q.length) this.dir = this.q.shift();
+      const h = { x: this.s[0].x + this.dir.x, y: this.s[0].y + this.dir.y };
+      if (h.x < 0 || h.y < 0 || h.x >= this.C || h.y >= this.R || this.s.some((p, i) => i < this.s.length - 1 && p.x === h.x && p.y === h.y)) { arTone(110, 0.4, 'sawtooth'); return this.api.end(this.score); }
+      this.s.unshift(h);
+      if (h.x === this.food.x && h.y === this.food.y) { this.score += 10; this.api.setScore(this.score); this.step = Math.max(0.065, this.step - 0.003); this.food = this.place(); arTone(880, 0.06); }
+      else this.s.pop();
+    }
+  },
+  draw(g) {
+    const c = this.cell;
+    g.fillStyle = '#1e2410'; g.fillRect(0, 0, this.w, this.h);
+    g.fillStyle = 'rgba(255,255,255,.035)';
+    for (let y = 0; y < this.R; y++) for (let x = 0; x < this.C; x++) if ((x + y) % 2) g.fillRect(x * c, y * c, c, c);
+    arEmoji(g, '⭐', (this.food.x + 0.5) * c, (this.food.y + 0.55) * c, 17);
+    this.s.forEach((p, i) => { g.fillStyle = i ? (i % 2 ? '#7fb24a' : '#6c9b3c') : '#a6d466'; arRR(g, p.x * c + 1, p.y * c + 1, c - 2, c - 2, 5); g.fill(); });
+    const h = this.s[0]; g.fillStyle = '#1b2010';
+    const ex = this.dir.x, ey = this.dir.y, cx = (h.x + 0.5) * c, cy = (h.y + 0.5) * c;
+    for (const sd of [-1, 1]) { g.beginPath(); g.arc(cx + ex * 4 + ey * sd * 4, cy + ey * 4 + ex * sd * 4, 2.2, 0, 7); g.fill(); }
+    if (!this.go) arText(g, '👆 מחליקים או לוחצים כדי להתחיל', this.w / 2, this.h / 2 + 60, 18, '#fff');
+  },
+});
+
+// 🏓 פונג
+AR_GAMES.push({
+  id: 'pong', ico: '🏓', name: 'פונג', w: 360, h: 600, modes: [['cpu', '🤖 נגד המחשב'], ['two', '👥 שניים בטלפון אחד']],
+  desc: 'גוררים את המחבט שלכם ומחזירים את הכדור. נגד המחשב: 3 פסילות ונגמר, כל נקודה שלכם = נקודה בטבלה. שניים: כל אחד מחזיק צד, הראשון ל-7.',
+  init(api, mode) {
+    this.api = api; this.mode = mode; this.pw = 74; this.bot = { x: 180 }; this.top = { x: 180 }; this.lives = 3; this.score = 0; this.pa = 0; this.pb = 0;
+    this.serve(1);
+  },
+  serve(towards) { this.b = { x: 180, y: 300, vx: (Math.random() < 0.5 ? -1 : 1) * 110, vy: 240 * towards }; this.wait = 0.8; },
+  onDown(x, y) { this.onMove(x, y); },
+  onMove(x, y) { const p = this.mode === 'two' && y < this.h / 2 ? this.top : this.bot; p.x = Math.max(this.pw / 2, Math.min(this.w - this.pw / 2, x)); },
+  update(dt) {
+    if (this.wait > 0) { this.wait -= dt; return; }
+    const b = this.b;
+    if (this.mode === 'cpu') {   // the computer follows the ball, faster as you score
+      const spd = Math.min(430, 170 + this.score * 16), aim = b.vy < 0 ? b.x : 180;
+      this.top.x += Math.max(-spd * dt, Math.min(spd * dt, aim - this.top.x));
+    }
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.x < 8) { b.x = 8; b.vx = Math.abs(b.vx); arTone(300, 0.03); }
+    if (b.x > this.w - 8) { b.x = this.w - 8; b.vx = -Math.abs(b.vx); arTone(300, 0.03); }
+    const hit = (p, py, dirUp) => {
+      if (Math.abs(b.x - p.x) <= this.pw / 2 + 7 && Math.abs(b.y - py) < 12 && (dirUp ? b.vy > 0 : b.vy < 0)) {
+        const off = (b.x - p.x) / (this.pw / 2), sp = Math.min(720, Math.hypot(b.vx, b.vy) * 1.06);
+        const ang = off * 1.05;
+        b.vx = Math.sin(ang) * sp; b.vy = (dirUp ? -1 : 1) * Math.cos(ang) * sp; arTone(520, 0.04);
+      }
+    };
+    hit(this.bot, this.h - 34, true); hit(this.top, 34, false);
+    if (b.y > this.h + 10) {   // past my paddle
+      if (this.mode === 'cpu') { this.lives--; arTone(140, 0.3, 'sawtooth'); if (this.lives <= 0) return this.api.end(this.score); this.serve(-1); }
+      else { this.pb++; if (this.pb >= 7) return this.api.end(null, '🏆 השחקן למעלה ניצח! ' + this.pb + ':' + this.pa); this.serve(1); }
+    } else if (b.y < -10) {
+      if (this.mode === 'cpu') { this.score++; this.api.setScore(this.score); arTone(880, 0.08); this.serve(1); }
+      else { this.pa++; if (this.pa >= 7) return this.api.end(null, '🏆 השחקן למטה ניצח! ' + this.pa + ':' + this.pb); this.serve(-1); }
+    }
+  },
+  draw(g) {
+    g.fillStyle = '#16200f'; g.fillRect(0, 0, this.w, this.h);
+    g.strokeStyle = 'rgba(231,217,168,.25)'; g.setLineDash([8, 10]); g.lineWidth = 2; g.beginPath(); g.moveTo(0, this.h / 2); g.lineTo(this.w, this.h / 2); g.stroke(); g.setLineDash([]);
+    if (this.mode === 'cpu') { arText(g, '❤️'.repeat(this.lives), 50, this.h / 2 + 22, 14, '#fff'); arText(g, '🤖', this.w - 24, this.h / 2 - 22, 18, '#fff'); }
+    else { arText(g, String(this.pb), this.w / 2, this.h / 2 - 40, 44, 'rgba(231,217,168,.35)'); arText(g, String(this.pa), this.w / 2, this.h / 2 + 40, 44, 'rgba(231,217,168,.35)'); }
+    g.fillStyle = '#e8c35a'; arRR(g, this.bot.x - this.pw / 2, this.h - 40, this.pw, 12, 6); g.fill();
+    g.fillStyle = this.mode === 'cpu' ? '#e0705a' : '#6fb7e8'; arRR(g, this.top.x - this.pw / 2, 28, this.pw, 12, 6); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(this.b.x, this.b.y, 7, 0, 7); g.fill();
+  },
+});
+
+// 🚀 גלים
+AR_GAMES.push({
+  id: 'waves', ico: '🚀', name: 'גלים', w: 360, h: 600, desc: 'גוררים את המטוס לצדדים - הוא יורה לבד. מפילים את כל הגל לפני שהוא יורד אליכם. 3 פגיעות ונגמר.',
+  init(api) { this.api = api; this.x = 180; this.lives = 3; this.score = 0; this.wave = 0; this.shots = []; this.bombs = []; this.fire = 0; this.inv = 0; this.boom = []; this.next(); },
+  next() {
+    this.wave++; const rows = Math.min(5, 2 + Math.floor(this.wave / 2)), cols = 6;
+    this.en = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) this.en.push({ x: 50 + c * 48, y: 70 + r * 38, k: r });
+    this.dx = 1; this.bombT = 1.5; this.api.flash('גל ' + this.wave);
+  },
+  onDown(x) { this.x = Math.max(18, Math.min(this.w - 18, x)); },
+  onMove(x) { this.onDown(x); },
+  update(dt) {
+    const sp = 26 + this.wave * 9;
+    let edge = false;
+    for (const e of this.en) { e.x += this.dx * sp * dt; if (e.x < 18 || e.x > this.w - 18) edge = true; }
+    if (edge) { this.dx *= -1; for (const e of this.en) e.y += 16; }
+    if (this.en.some((e) => e.y > this.h - 80)) { arTone(110, 0.5, 'sawtooth'); return this.api.end(this.score); }
+    this.fire -= dt; if (this.fire <= 0) { this.fire = 0.34; this.shots.push({ x: this.x, y: this.h - 60 }); arTone(1200, 0.02, 'square', 0.02); }
+    for (const s of this.shots) s.y -= 440 * dt;
+    this.shots = this.shots.filter((s) => s.y > -10);
+    this.bombT -= dt;
+    if (this.bombT <= 0 && this.en.length) { const e = this.en[arRnd(this.en.length)]; this.bombs.push({ x: e.x, y: e.y + 10 }); this.bombT = Math.max(0.45, 1.4 - this.wave * 0.09); }
+    for (const b of this.bombs) b.y += (170 + this.wave * 12) * dt;
+    this.bombs = this.bombs.filter((b) => b.y < this.h + 10);
+    for (const s of this.shots) for (const e of this.en) if (!s.hit && !e.dead && Math.abs(s.x - e.x) < 17 && Math.abs(s.y - e.y) < 14) {
+      s.hit = e.dead = true; this.score += 10 * this.wave; this.api.setScore(this.score); this.boom.push({ x: e.x, y: e.y, t: 0.3 }); arTone(220, 0.06, 'triangle');
+    }
+    this.shots = this.shots.filter((s) => !s.hit); this.en = this.en.filter((e) => !e.dead);
+    this.inv -= dt;
+    if (this.inv <= 0) for (const b of this.bombs) if (Math.abs(b.x - this.x) < 18 && Math.abs(b.y - (this.h - 50)) < 16) {
+      b.y = this.h + 99; this.lives--; this.inv = 1.5; arTone(90, 0.4, 'sawtooth');
+      if (this.lives <= 0) return this.api.end(this.score);
+    }
+    for (const b of this.boom) b.t -= dt; this.boom = this.boom.filter((b) => b.t > 0);
+    if (!this.en.length) this.next();
+  },
+  draw(g) {
+    g.fillStyle = '#0d1208'; g.fillRect(0, 0, this.w, this.h);
+    g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 40; i++) g.fillRect((i * 97) % this.w, (i * 53 + performance.now() / 40) % this.h, 1.5, 1.5);
+    const C = ['#e0705a', '#e8a33a', '#e8c35a', '#8fcf6a', '#6fb7e8'];
+    for (const e of this.en) { g.fillStyle = C[e.k % 5]; arRR(g, e.x - 15, e.y - 10, 30, 20, 6); g.fill(); g.fillStyle = '#0d1208'; g.fillRect(e.x - 8, e.y - 3, 4, 4); g.fillRect(e.x + 4, e.y - 3, 4, 4); }
+    g.fillStyle = '#ffe680'; for (const s of this.shots) g.fillRect(s.x - 1.5, s.y - 8, 3, 10);
+    g.fillStyle = '#ff6b5a'; for (const b of this.bombs) { g.beginPath(); g.arc(b.x, b.y, 4, 0, 7); g.fill(); }
+    for (const b of this.boom) arEmoji(g, '💥', b.x, b.y, 26);
+    if (this.inv <= 0 || Math.floor(this.inv * 10) % 2) {   // the plane (blinks after a hit)
+      const x = this.x, y = this.h - 50;
+      g.fillStyle = '#c9d6a3'; g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x + 16, y + 12); g.lineTo(x, y + 6); g.lineTo(x - 16, y + 12); g.closePath(); g.fill();
+    }
+    arText(g, '❤️'.repeat(Math.max(0, this.lives)), 46, this.h - 14, 13, '#fff');
+  },
+});
+
+// 🚁 טיסה
+AR_GAMES.push({
+  id: 'fly', ico: '🚁', name: 'טיסה', w: 360, h: 600, desc: 'לוחצים כדי לעלות, עוזבים כדי לרדת. עוברים בין האנטנות בלי להיתקע. כל מעבר = נקודה.',
+  init(api) { this.api = api; this.y = 280; this.vy = 0; this.score = 0; this.pipes = []; this.dist = 0; this.started = false; },
+  onDown() { this.started = true; this.vy = -390; arTone(660, 0.04, 'triangle'); },
+  update(dt) {
+    if (!this.started) { this.y = 280 + Math.sin(performance.now() / 300) * 8; return; }
+    this.vy += 1300 * dt; this.y += this.vy * dt;
+    const sp = Math.min(250, 145 + this.score * 3), gap = Math.max(128, 185 - this.score * 2);
+    this.dist += sp * dt;
+    if (!this.pipes.length || this.pipes[this.pipes.length - 1].x < this.w - 210) this.pipes.push({ x: this.w + 30, top: 70 + Math.random() * (this.h - 200 - gap), gap, done: false });
+    for (const p of this.pipes) {
+      p.x -= sp * dt;
+      if (!p.done && p.x + 30 < 90) { p.done = true; this.score++; this.api.setScore(this.score); arTone(880, 0.05); }
+      if (90 + 16 > p.x - 30 && 90 - 16 < p.x + 30 && (this.y - 12 < p.top || this.y + 12 > p.top + p.gap)) { arTone(110, 0.4, 'sawtooth'); return this.api.end(this.score); }
+    }
+    this.pipes = this.pipes.filter((p) => p.x > -50);
+    if (this.y > this.h - 30 || this.y < 0) { arTone(110, 0.4, 'sawtooth'); return this.api.end(this.score); }
+  },
+  draw(g) {
+    const sky = g.createLinearGradient(0, 0, 0, this.h); sky.addColorStop(0, '#3a5a7a'); sky.addColorStop(1, '#9fb7a0'); g.fillStyle = sky; g.fillRect(0, 0, this.w, this.h);
+    for (const p of this.pipes) {
+      g.fillStyle = '#5b6b35'; g.fillRect(p.x - 30, 0, 60, p.top); g.fillRect(p.x - 30, p.top + p.gap, 60, this.h);
+      g.fillStyle = '#3e4a24'; g.fillRect(p.x - 34, p.top - 14, 68, 14); g.fillRect(p.x - 34, p.top + p.gap, 68, 14);
+    }
+    g.fillStyle = '#6b5a3a'; g.fillRect(0, this.h - 30, this.w, 30);
+    g.save(); g.translate(90, this.y); g.rotate(Math.max(-0.4, Math.min(0.6, this.vy / 800))); g.scale(-1, 1); arEmoji(g, '🚁', 0, 0, 34); g.restore();
+    if (!this.started) arText(g, '👆 לוחצים כדי לעוף', this.w / 2, this.h / 2 + 80, 20, '#fff');
+  },
+});
+
+// 🎖️ דרגות (merge)
+const AR_RANKS = ['טוראי', 'רב״ט', 'סמל', 'סמ״ר', 'רס״ל', 'רס״ר', 'סג״ם', 'סגן', 'סרן', 'רס״ן', 'סא״ל', 'אל״ם', 'תא״ל', 'אלוף', 'רא״ל', 'רא״ל⭐'];
+const AR_RCOL = ['#c9b97a', '#b9c46a', '#8fcf6a', '#6fbf8a', '#5fb0b0', '#6f9fe8', '#8f86e8', '#b07ae0', '#d06ec0', '#e06a8a', '#e8803a', '#e8a33a', '#e8c35a', '#ffd84a', '#fff07a', '#ffffff'];
+AR_GAMES.push({
+  id: 'merge', ico: '🎖️', name: 'דרגות', w: 360, h: 380, desc: 'מחליקים - כל האריחים זזים. שתי דרגות זהות מתאחדות לדרגה הבאה: טוראי + טוראי = רב״ט... עד כמה גבוה תגיעו?',
+  init(api) { this.api = api; this.b = Array.from({ length: 4 }, () => Array(4).fill(0)); this.score = 0; this.add(); this.add(); this.pop = {}; },
+  add() {
+    const e = []; this.b.forEach((r, y) => r.forEach((v, x) => { if (!v) e.push([x, y]); }));
+    if (!e.length) return; const [x, y] = e[arRnd(e.length)]; this.b[y][x] = Math.random() < 0.9 ? 1 : 2; this.pop = { [x + ',' + y]: 0.15 };
+  },
+  slide(line) {   // one row toward index 0; returns [new row, points]
+    const v = line.filter(Boolean), out = []; let pts = 0;
+    for (let i = 0; i < v.length; i++) { if (v[i] === v[i + 1]) { out.push(v[i] + 1); pts += 2 ** (v[i] + 1); i++; } else out.push(v[i]); }
+    while (out.length < 4) out.push(0); return [out, pts];
+  },
+  onSwipe(d) {
+    const B = this.b, get = (i, j) => (d === 'l' ? B[i][j] : d === 'r' ? B[i][3 - j] : d === 'u' ? B[j][i] : B[3 - j][i]);
+    const set = (i, j, v) => { if (d === 'l') B[i][j] = v; else if (d === 'r') B[i][3 - j] = v; else if (d === 'u') B[j][i] = v; else B[3 - j][i] = v; };
+    let moved = false, pts = 0;
+    for (let i = 0; i < 4; i++) {
+      const line = [0, 1, 2, 3].map((j) => get(i, j)), [nl, p] = this.slide(line);
+      if (nl.some((v, j) => v !== line[j])) moved = true;
+      nl.forEach((v, j) => set(i, j, v)); pts += p;
+    }
+    if (!moved) return;
+    this.score += pts; this.api.setScore(this.score); arTone(pts ? 700 : 400, 0.04, 'triangle');
+    this.add();
+    const can = B.some((r, y) => r.some((v, x) => !v || (x < 3 && v === r[x + 1]) || (y < 3 && v === B[y + 1][x])));
+    if (!can) { const top = Math.max(...B.flat()); this.api.end(this.score, 'הגעתם ל' + AR_RANKS[top - 1] + '!'); }
+  },
+  update(dt) { for (const k in this.pop) { this.pop[k] -= dt; if (this.pop[k] <= 0) delete this.pop[k]; } },
+  draw(g) {
+    g.fillStyle = '#1e2410'; g.fillRect(0, 0, this.w, this.h);
+    const s = 82, gap = 6, ox = (this.w - (4 * s + 3 * gap)) / 2, oy = 14;
+    g.fillStyle = '#2a3219'; arRR(g, ox - 6, oy - 6, 4 * s + 3 * gap + 12, 4 * s + 3 * gap + 12, 12); g.fill();
+    this.b.forEach((r, y) => r.forEach((v, x) => {
+      const px = ox + x * (s + gap), py = oy + y * (s + gap), k = this.pop[x + ',' + y] ? 0.85 : 1;
+      g.fillStyle = v ? AR_RCOL[Math.min(v, 16) - 1] : 'rgba(255,255,255,.06)';
+      arRR(g, px + s * (1 - k) / 2, py + s * (1 - k) / 2, s * k, s * k, 10); g.fill();
+      if (v) { const t = AR_RANKS[Math.min(v, 16) - 1]; arText(g, t, px + s / 2, py + s / 2 - 4, t.length > 4 ? 17 : 21, '#1b2010', 900); arText(g, String(2 ** v), px + s / 2, py + s - 13, 11, 'rgba(27,32,16,.6)', 700); }
+    }));
+  },
+});
+
+// 🪖 חצייה (cross the road)
+AR_GAMES.push({
+  id: 'cross', ico: '🚶', name: 'חצייה', w: 360, h: 560, desc: 'חוצים כבישים ונהרות. לוחצים = צעד קדימה, מחליקים = לצדדים או אחורה. בנהר עולים על בולי העץ. כל שורה חדשה = נקודה.',
+  init(api) { this.api = api; this.cell = 40; this.rows = {}; this.px = 180; this.row = 0; this.best = 0; this.score = 0; this.cam = 0; this.hop = 0; this.dead = false; },
+  lane(r) {   // the lane of world row r (made once)
+    if (this.rows[r]) return this.rows[r];
+    let t = 'grass';
+    if (r > 2) { const prev = this.lane(r - 1).t, x = Math.random(); t = prev === 'grass' ? (x < 0.6 ? 'road' : 'river') : x < 0.25 ? 'grass' : prev; if (t === prev && this.lane(r - 1).run >= 3) t = 'grass'; }
+    const L = { t, run: r > 0 && this.rows[r - 1] && this.rows[r - 1].t === t ? this.rows[r - 1].run + 1 : 1, dir: Math.random() < 0.5 ? -1 : 1, sp: (t === 'road' ? 45 : 32) + Math.min(110, r * 2.2) + Math.random() * 35, obj: [] };
+    if (t !== 'grass') {
+      const len = t === 'road' ? 1 + arRnd(2) : 2 + arRnd(2), space = t === 'road' ? 150 + Math.random() * 90 : 115 + Math.random() * 60;
+      for (let x = Math.random() * space - 60; x < this.w + 100; x += space + len * 40) L.obj.push({ x, len });
+      L.col = ['#e0705a', '#6fb7e8', '#e8c35a', '#b07ae0'][arRnd(4)];
+    }
+    return (this.rows[r] = L);
+  },
+  move(dx, dr) {
+    if (this.dead || this.hop > 0) return;
+    const nx = this.px + dx * this.cell;
+    if (nx < 20 || nx > this.w - 20) return;
+    if (this.row + dr < 0) return;
+    this.px = nx; this.row += dr; this.hop = 0.09; arTone(500, 0.03, 'triangle');
+    if (this.row > this.best) { this.best = this.row; this.score = this.best; this.api.setScore(this.score); }
+  },
+  onTap() { this.move(0, 1); },
+  onSwipe(d) { if (d === 'u') this.move(0, 1); else if (d === 'd') this.move(0, -1); else this.move(d === 'r' ? 1 : -1, 0); },
+  update(dt) {
+    if (this.dead) return;
+    this.hop = Math.max(0, this.hop - dt);
+    for (let r = this.row - 4; r < this.row + 16; r++) {
+      const L = this.lane(r);
+      for (const o of L.obj) { o.x += L.dir * L.sp * dt; const span = this.w + 220; if (o.x > this.w + 110) o.x -= span + o.len * 40; if (o.x < -110 - o.len * 40) o.x += span + o.len * 40; }
+    }
+    const L = this.lane(this.row), half = 13;
+    if (L.t === 'road' && L.obj.some((o) => this.px + half > o.x && this.px - half < o.x + o.len * 40)) return this.die('🚗 נדרסתם!');
+    if (L.t === 'river' && this.hop <= 0) {
+      const log = L.obj.find((o) => this.px > o.x - 6 && this.px < o.x + o.len * 40 + 6);
+      if (!log) return this.die('🌊 נפלתם למים!');
+      this.px += L.dir * L.sp * dt;
+      if (this.px < 0 || this.px > this.w) return this.die('🌊 נסחפתם!');
+    }
+    const want = Math.max(0, this.row - 3); this.cam += (want - this.cam) * Math.min(1, dt * 6);
+  },
+  die(t) { this.dead = true; arTone(110, 0.4, 'sawtooth'); this.api.end(this.score, t); },
+  draw(g) {
+    const c = this.cell, H = this.h, yOf = (r) => H - (r - this.cam + 1) * c;
+    for (let r = Math.floor(this.cam) - 1; r < this.cam + H / c + 1; r++) {
+      const L = this.lane(r), y = yOf(r);
+      g.fillStyle = L.t === 'grass' ? (r % 2 ? '#4f6b2a' : '#557330') : L.t === 'road' ? '#3b3b3b' : '#2f6f9f';
+      g.fillRect(0, y, this.w, c);
+      if (L.t === 'road') { g.fillStyle = 'rgba(255,255,255,.35)'; for (let x = 0; x < this.w; x += 40) g.fillRect(x, y + c / 2 - 1, 20, 2); }
+      for (const o of L.obj) {
+        if (L.t === 'road') { g.fillStyle = L.col; arRR(g, o.x + 2, y + 6, o.len * 40 - 4, c - 12, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(o.x + (L.dir > 0 ? o.len * 40 - 12 : 6), y + 10, 6, c - 20); }
+        else { g.fillStyle = '#7a5530'; arRR(g, o.x, y + 7, o.len * 40, c - 14, 9); g.fill(); g.fillStyle = '#5e4024'; for (let k = 1; k < o.len; k++) g.fillRect(o.x + k * 40 - 1, y + 9, 2, c - 18); }
+      }
+    }
+    const jump = this.hop > 0 ? Math.sin((this.hop / 0.09) * Math.PI) * 6 : 0;
+    arEmoji(g, '🚶', this.px, yOf(this.row) + c / 2 - jump, 28);
+  },
+});
+
+// 💣 שדה מוקשים
+AR_GAMES.push({
+  id: 'mines', ico: '💣', name: 'שדה מוקשים', w: 360, h: 540, desc: 'פותחים משבצות בלי לעלות על מוקש. מספר = כמה מוקשים מסביב. לחיצה ארוכה (או מצב 🚩) = דגל. מהר יותר = יותר נקודות.',
+  init(api) { this.api = api; this.C = 9; this.R = 12; this.cell = 40; this.N = 18; this.cells = null; this.flagMode = false; this.t = 0; this.over = false; this.opened = 0; },
+  at(x, y) { return x >= 0 && y >= 0 && x < this.C && y < this.R ? this.cells[y][x] : null; },
+  make(sx, sy) {   // the mines, never on the first tap or around it
+    this.cells = Array.from({ length: this.R }, (_, y) => Array.from({ length: this.C }, (_, x) => ({ x, y, m: false, o: false, f: false, n: 0 })));
+    let k = 0;
+    while (k < this.N) { const x = arRnd(this.C), y = arRnd(this.R); if (Math.abs(x - sx) <= 1 && Math.abs(y - sy) <= 1) continue; const c = this.cells[y][x]; if (!c.m) { c.m = true; k++; } }
+    for (const row of this.cells) for (const c of row) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = this.at(c.x + dx, c.y + dy); if (n && n.m) c.n++; }
+  },
+  cellAt(x, y) { const cx = Math.floor(x / this.cell), cy = Math.floor(y / this.cell); return cy < this.R && cx >= 0 && cx < this.C && cy >= 0 ? [cx, cy] : null; },
+  open(x, y) {
+    if (!this.cells) this.make(x, y);
+    const c = this.at(x, y);
+    if (!c || c.o || c.f) return;
+    if (c.m) { this.over = true; this.boom = c; arTone(90, 0.6, 'sawtooth'); return this.api.end(0, '💥 עליתם על מוקש!'); }
+    const st = [c];
+    while (st.length) { const q = st.pop(); if (q.o || q.f) continue; q.o = true; this.opened++; if (!q.n) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = this.at(q.x + dx, q.y + dy); if (n && !n.o && !n.m) st.push(n); } }
+    arTone(600, 0.03, 'triangle');
+    if (this.opened === this.C * this.R - this.N) {
+      this.over = true; const sec = Math.round(this.t), pts = Math.max(50, 1000 - sec * 4);
+      this.api.setScore(pts); arTone(1000, 0.2); this.api.end(pts, '🎉 ניקיתם את השדה תוך ' + sec + ' שניות!');
+    }
+  },
+  flag(x, y) { const c = this.cells && this.at(x, y); if (c && !c.o) { c.f = !c.f; arTone(300, 0.04); } },
+  onTap(x, y) {
+    if (y > this.R * this.cell) { this.flagMode = !this.flagMode; return; }
+    const p = this.cellAt(x, y); if (!p || this.over) return;
+    if (this.flagMode && this.cells) this.flag(p[0], p[1]); else this.open(p[0], p[1]);
+  },
+  onLong(x, y) { const p = this.cellAt(x, y); if (p && !this.over) this.flag(p[0], p[1]); },
+  update(dt) { if (this.cells && !this.over) { const before = Math.floor(this.t); this.t += dt; if (Math.floor(this.t) !== before) this.api.setScore(Math.max(50, 1000 - Math.floor(this.t) * 4)); } },
+  draw(g) {
+    const c = this.cell;
+    g.fillStyle = '#1e2410'; g.fillRect(0, 0, this.w, this.h);
+    const NC = ['', '#6fb7e8', '#8fcf6a', '#e0705a', '#b07ae0', '#e8a33a', '#5fb0b0', '#fff', '#aaa'];
+    for (let y = 0; y < this.R; y++) for (let x = 0; x < this.C; x++) {
+      const q = this.cells ? this.cells[y][x] : null, px = x * c, py = y * c;
+      g.fillStyle = q && q.o ? '#2a3219' : (x + y) % 2 ? '#5b6b35' : '#66773c';
+      g.fillRect(px + 1, py + 1, c - 2, c - 2);
+      if (!q) continue;
+      if (q.o && q.n) arText(g, String(q.n), px + c / 2, py + c / 2 + 1, 20, NC[q.n], 900);
+      if (!q.o && q.f) arEmoji(g, '🚩', px + c / 2, py + c / 2 + 1, 20);
+      if (this.over && q.m) arEmoji(g, q === this.boom ? '💥' : '💣', px + c / 2, py + c / 2 + 1, 20);
+    }
+    const by = this.R * c;
+    g.fillStyle = this.flagMode ? '#e8c35a' : '#343d20'; arRR(g, 70, by + 10, this.w - 140, 40, 12); g.fill();
+    arText(g, this.flagMode ? '🚩 מצב דגל: פועל (לחיצה = דגל)' : '🚩 מצב דגל: כבוי', this.w / 2, by + 30, 15, this.flagMode ? '#1b2010' : '#f1ead0');
+    arText(g, '⏱ ' + Math.floor(this.t), 34, by + 30, 15, '#f1ead0');
+  },
+});
+
+// ---------- screens ----------
+document.head.insertAdjacentHTML('beforeend', `<style>
+.argrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.argame { position: relative; margin: 0; padding: 14px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 16px; }
+.argame .e { font-size: 38px; line-height: 1.1; }
+.argame b { font-size: 18px; }
+.argame small { color: var(--dim); font-size: 12px; font-weight: 600; }
+.argame .tr { position: absolute; top: 6px; left: 6px; font-size: 15px; padding: 2px 6px; border-radius: 8px; background: rgba(0,0,0,.25); }
+#arcdPlay:not([hidden]) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; box-sizing: border-box; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+#arcdPlay .top { flex: none; }
+.arbox { position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+#arCv { border-radius: 14px; border: 2px solid var(--line); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; background: #1e2410; }
+.arov { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 16px; background: rgba(10,12,6,.86); border-radius: 14px; }
+.arov h2 { margin: 0; font-size: 26px; }
+.arov .big2 { font-size: 40px; font-weight: 900; color: var(--gold); }
+.arov p { margin: 2px 0; color: var(--dim); max-width: 330px; line-height: 1.5; }
+.arov button { width: min(100%, 300px); margin: 4px 0; }
+.arflash { position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: 30px; font-weight: 900; color: var(--gold); text-shadow: 0 2px 6px #000; pointer-events: none; }
+</style>`);
+document.body.insertAdjacentHTML('beforeend', `
+<section id="arcd" class="screen" hidden>
+  <div class="top"><button class="small" data-go="hub">→ כל המשחקים</button></div>
+  <h1 class="homeh1" style="font-size:34px">🕹️ משחקי ארקייד</h1>
+  <p class="tag hometag">משחקים קלאסיים קצרים - שוברים שיאים ומטפסים בטבלה</p>
+  <div class="argrid" id="arList"></div>
+</section>
+<section id="arcdPlay" class="screen" hidden>
+  <div class="top"><button class="small xexit" id="arExit">→ חזרה</button><span class="pill" id="arName"></span><span class="pill">נקודות: <b id="arScore">0</b></span><span class="pill">שיא: <b id="arBest">0</b></span></div>
+  <div class="arbox" id="arBox"><canvas id="arCv"></canvas><div class="arflash" id="arFlash" hidden></div><div class="arov" id="arOv"></div></div>
+</section>
+<section id="arcdBoard" class="screen" hidden>
+  <div class="top"><button class="small" data-go="arcd">→ לארקייד</button><span class="pill" id="arbMe"></span></div>
+  <h2 id="arbT"></h2>
+  <div class="tabs2"><button id="arbTab-day" class="on">היום</button><button id="arbTab-all">כל הזמנים</button></div>
+  <p class="note" id="arbNote"></p>
+  <div class="list" id="arbList"></div>
+</section>`);
+document.querySelectorAll('#arcd [data-go], #arcdBoard [data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
+const arGame = (id) => AR_GAMES.find((x) => x.id === id);
+function arRenderList() {
+  const B = arSt().best;
+  $('arList').innerHTML = AR_GAMES.map((x) => `<button class="argame" data-ar="${x.id}"><span class="tr" data-arb="${x.id}" title="טבלה">🏆</span><span class="e">${x.ico}</span><b>${x.name}</b><small>${B[x.id] ? 'השיא שלך: ' + B[x.id] : 'עוד לא שיחקתם'}</small></button>`).join('');
+}
+$('arList').addEventListener('click', (e) => {
+  const tb = e.target.closest('[data-arb]'); if (tb) { AR.board = tb.dataset.arb; go('arcdBoard'); return; }
+  const b = e.target.closest('[data-ar]'); if (b) arOpen(b.dataset.ar);
+});
+function arRender(id) { if (id === 'arcd') { arStop(); arRenderList(); } if (id === 'arcdBoard') arRenderBoard(); }
+
+// ---------- one game on the screen ----------
+function arFit() {
+  const g = AR.g, box = $('arBox'), cv = $('arCv');
+  if (!g || !box.clientWidth) return;
+  const k = Math.min((box.clientWidth - 4) / g.w, (box.clientHeight - 4) / g.h), dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.width = g.w * k + 'px'; cv.style.height = g.h * k + 'px';
+  cv.width = Math.round(g.w * k * dpr); cv.height = Math.round(g.h * k * dpr);
+  AR.k = k; AR.dpr = dpr;
+}
+addEventListener('resize', () => { if (!$('arcdPlay').hidden) { arFit(); arDraw(); } });
+function arOverlay(html) { $('arOv').innerHTML = html; $('arOv').hidden = !html; }
+function arOpen(id) {
+  const g = arGame(id); if (!g) return;
+  arStop(); AR.g = g; AR.score = 0; AR.mode = '';
+  $('arName').textContent = g.ico + ' ' + g.name; $('arScore').textContent = '0'; $('arBest').textContent = arSt().best[id] || 0;
+  show('arcdPlay'); arFit();
+  g.init(arApi(), (g.modes && g.modes[0][0]) || ''); arDraw();
+  const btns = g.modes ? g.modes.map(([m, t]) => `<button class="big" data-arm="${m}">${t}</button>`).join('') : '<button class="big" data-arm="">▶ התחלה</button>';
+  arOverlay(`<div style="font-size:54px">${g.ico}</div><h2>${g.name}</h2><p>${g.desc}</p>${btns}<button data-arboard>🏆 טבלת שיאים</button>`);
+}
+$('arOv').addEventListener('click', (e) => {
+  const m = e.target.closest('[data-arm]'); if (m) return arStart(m.dataset.arm);
+  if (e.target.closest('[data-arboard]')) { AR.board = AR.g.id; arStop(); go('arcdBoard'); return; }
+  if (e.target.closest('[data-arback]')) { go('arcd'); return; }
+});
+function arApi() {
+  return {
+    setScore: (s) => { AR.score = s; $('arScore').textContent = s; },
+    end: (s, text) => arEnd(s, text),
+    flash: (t) => { const f = $('arFlash'); f.textContent = t; f.hidden = false; clearTimeout(f.t); f.t = setTimeout(() => { f.hidden = true; }, 1100); },
+  };
+}
+function arStart(mode) {
+  const g = AR.g; AR.mode = mode; AR.score = 0; $('arScore').textContent = '0';
+  g.init(arApi(), mode); arOverlay('');
+  AR.run = true; AR.last = performance.now();
+  cancelAnimationFrame(AR.raf); AR.raf = requestAnimationFrame(arLoop);
+}
+function arStop() { AR.run = false; cancelAnimationFrame(AR.raf); }
+function arLoop(now) {
+  if (!AR.run) return;
+  if ($('arcdPlay').hidden) { arStop(); return; }
+  const dt = Math.min(0.05, (now - AR.last) / 1000); AR.last = now;
+  if (document.visibilityState === 'visible') AR.g.update(dt);
+  arDraw();
+  if (AR.run) AR.raf = requestAnimationFrame(arLoop);
+}
+function arDraw() {
+  const g = AR.g, cv = $('arCv'); if (!g || !cv.width) return;
+  const x = cv.getContext('2d'); x.setTransform(AR.k * AR.dpr, 0, 0, AR.k * AR.dpr, 0, 0); g.draw(x);
+}
+function arEnd(score, text) {
+  if (!AR.run) return;
+  arStop(); arDraw();
+  const g = AR.g, st = arSt(), ranked = score != null && AR.mode !== 'two';
+  let rec = false;
+  if (ranked && score > 0) {
+    rec = score > (st.best[g.id] || 0);
+    if (rec) st.best[g.id] = score;
+    save();
+    S.pend.push({ tp: 'sharc-' + g.id, m: { s: score, n: S.name || '', d: todayNo() } }); flush();
+  }
+  $('arBest').textContent = st.best[g.id] || 0;
+  const again = g.modes ? g.modes.map(([m, t]) => `<button class="${m === AR.mode ? 'big' : ''}" data-arm="${m}">🔁 ${t}</button>`).join('') : '<button class="big" data-arm="">🔁 עוד משחק</button>';
+  arOverlay(`<h2>${text ? esc(text) : 'נגמר!'}</h2>` + (ranked ? `<div class="big2">${score}</div><p>${rec && score > 0 ? '🏆 שיא חדש!' : 'השיא שלך: ' + (st.best[g.id] || 0)}</p>` : '') +
+    again + (ranked ? '<button data-arboard>🏆 טבלת שיאים</button>' : '') + '<button data-arback>→ לכל משחקי הארקייד</button>');
+  if (typeof afterGameAd === 'function') afterGameAd();
+}
+$('arExit').onclick = () => { arStop(); go('arcd'); };
+// touch / mouse: tap, swipe, drag, long press (one handler for every game)
+(() => {
+  const cv = $('arCv'), P = new Map();
+  const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / AR.k, y: (e.clientY - r.top) / AR.k }; };
+  cv.addEventListener('pointerdown', (e) => {
+    if (!AR.run) return;
+    e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ok */ }
+    const p = pos(e), g = AR.g; P.set(e.pointerId, { x0: p.x, y0: p.y, t: Date.now(), long: false });
+    if (g.onDown) g.onDown(p.x, p.y, e.pointerId);
+    const me = P.get(e.pointerId);
+    me.lt = setTimeout(() => { if (P.get(e.pointerId) === me && g.onLong && AR.run) { me.long = true; g.onLong(me.x0, me.y0); try { if (navigator.vibrate) navigator.vibrate(25); } catch (x) { /* ok */ } } }, 450);
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const me = P.get(e.pointerId); if (!me || !AR.run) return;
+    const p = pos(e); if (Math.hypot(p.x - me.x0, p.y - me.y0) > 12) clearTimeout(me.lt);
+    if (AR.g.onMove) AR.g.onMove(p.x, p.y, e.pointerId);
+  });
+  const up = (e) => {
+    const me = P.get(e.pointerId); if (!me) return;
+    P.delete(e.pointerId); clearTimeout(me.lt);
+    if (!AR.run || e.type !== 'pointerup' || me.long) return;
+    const p = pos(e), dx = p.x - me.x0, dy = p.y - me.y0, g = AR.g;
+    if (g.onUp) g.onUp(p.x, p.y);
+    if (Math.hypot(dx, dy) > 24 && g.onSwipe) g.onSwipe(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'));
+    else if (Math.hypot(dx, dy) <= 24 && g.onTap) g.onTap(me.x0, me.y0);
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('keydown', (e) => {
+    if ($('arcdPlay').hidden || !AR.run) return;
+    const d = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' }[e.key], g = AR.g;
+    if (d && g.onSwipe) { e.preventDefault(); g.onSwipe(d); }
+    else if (d && g.onMove && (d === 'l' || d === 'r')) { e.preventDefault(); const p = g.id === 'pong' ? g.bot : g; const nx = (p.x || 180) + (d === 'r' ? 30 : -30); g.onMove(nx, g.h - 10); }
+    else if (e.key === ' ' && (g.onTap || g.onDown)) { e.preventDefault(); (g.onTap || g.onDown).call(g, g.w / 2, g.h / 2); }
+  });
+})();
+
+// ---------- leaderboards ----------
+async function arRenderBoard() {
+  const g = arGame(AR.board) || AR_GAMES[0];
+  ['day', 'all'].forEach((t) => $('arbTab-' + t).classList.toggle('on', AR.tab === t));
+  $('arbT').textContent = '🏆 ' + g.ico + ' ' + g.name;
+  $('arbList').innerHTML = '<div class="lbrow"><span class="t">טוענים...</span></div>';
+  const tab = AR.tab, d = todayNo();
+  await namesLoad();
+  const msgs = await lbRead('sharc-' + g.id);
+  if (tab !== AR.tab || g !== (arGame(AR.board) || AR_GAMES[0])) return;
+  if (!msgs) { $('arbList').innerHTML = '<div class="lbrow"><span class="t">אין חיבור לאינטרנט</span></div>'; return; }
+  const P = new Map();
+  for (const o of msgs) {
+    if (!(+o.s > 0 && +o.s < 1e7) || (tab === 'day' && +o.d !== d)) continue;
+    const x = P.get(o.u); if (!x || +o.s > x.v) P.set(o.u, { u: o.u, v: +o.s, n: String(o.n || '').slice(0, 16) });
+  }
+  const rows = [...P.values()].map((x) => ({ ...x, n: x.n || 'שחקן' })).sort((a, b) => b.v - a.v), meI = rows.findIndex((x) => x.u === S.fb.u);
+  $('arbMe').textContent = meI >= 0 ? 'המקום שלך: ' + (meI + 1) + ' מתוך ' + rows.length : rows.length + ' שחקנים';
+  $('arbNote').textContent = tab === 'day' ? 'השיא של כל שחקן היום' : 'השיא של כל שחקן מכל הזמנים';
+  const row = (x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(boardName(x))}${x.u === S.fb.u ? ' (אתם)' : ''}</span><span class="v">${x.v}</span></div>`;
+  $('arbList').innerHTML = rows.slice(0, 50).map(row).join('') + (meI >= 50 ? row(rows[meI], meI) : '') || '<div class="lbrow"><span class="t">עוד אין תוצאות - היו הראשונים!</span></div>';
+}
+['day', 'all'].forEach((t) => { $('arbTab-' + t).onclick = () => { AR.tab = t; arRenderBoard(); }; });
