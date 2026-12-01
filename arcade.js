@@ -124,7 +124,7 @@ AR_GAMES.push({
 // second {ty:'p', x, y, l, ks:[killed ids], kw: their wave} (+ the host: w, ox, oy, dx, bs:[[x, y] new bombs], end).
 AR_GAMES.push({
   id: 'waves', ico: '🚀', name: 'קרב יריות', w: 360, h: 600, modes: [['', '▶ לבד'], ['coop', '🤝 ביחד אונליין']],
-  desc: 'גוררים את המטוס לכל הכיוונים - הוא יורה לבד. מפילים את כל הגל לפני שהוא יורד אליכם, ולא נתקלים בהם. 3 פגיעות ונגמר. אפשר גם ביחד עם חבר אונליין.',
+  desc: 'מחליקים את האצבע בכל מקום על המסך - המטוס זז איתה לכל הכיוונים ויורה לבד. מפילים את כל הגל לפני שהוא יורד אליכם, ולא נתקלים בהם. 3 פגיעות ונגמר. אפשר גם ביחד עם חבר אונליין.',
   init(api, mode) {
     this.api = api; this.x = 180; this.y = this.h - 50; this.lives = 3; this.score = 0; this.wave = 0; this.shots = []; this.bombs = []; this.fire = 0; this.inv = 0; this.boom = []; this.ended = false;
     this.co = null;
@@ -143,11 +143,14 @@ AR_GAMES.push({
   place() { for (const e of this.en) { e.x = e.bx + this.F.ox; e.y = e.by + this.F.oy; } },
   boss() { return !this.co || this.co.host; },   // this phone decides the waves, the bombs and the end
   sp() { return 26 + this.wave * 9; },
-  onDown(x, y) {   // the plane sits 50 px above the finger (so the finger doesn't hide it), in the lower part of the screen
-    this.x = Math.max(18, Math.min(this.w - 18, x));
-    if (y != null) this.y = Math.max(this.h * 0.42, Math.min(this.h - 28, y - 50));
+  onDown(x, y, id) { this.drag = { x, y, id }; },   // touching only grabs: the plane moves with the finger's movement, from where it is (no jump)
+  onMove(x, y, id) {
+    const d = this.drag; if (!d || (d.id != null && id != null && d.id !== id)) return;
+    this.mv(x - d.x, y - d.y); d.x = x; d.y = y;
   },
-  onMove(x, y) { this.onDown(x, y); },
+  onUp() { this.drag = null; },
+  mv(dx, dy) { this.x = Math.max(18, Math.min(this.w - 18, this.x + dx)); this.y = Math.max(this.h * 0.42, Math.min(this.h - 28, this.y + dy)); },
+  nudge(d) { this.mv(d === 'l' ? -30 : d === 'r' ? 30 : 0, d === 'u' ? -30 : d === 'd' ? 30 : 0); },   // the arrow keys (a computer)
   kill(e, mine) {
     e.dead = true; this.score += 10 * this.wave; this.api.setScore(this.score); this.boom.push({ x: e.x, y: e.y, t: 0.3 }); arTone(220, 0.06, 'triangle');
     if (mine && this.co) this.co.ks.push(e.id);
@@ -591,9 +594,9 @@ $('arExit').onclick = () => { arStop(); go('arcd'); };
   const up = (e) => {
     const me = P.get(e.pointerId); if (!me) return;
     P.delete(e.pointerId); clearTimeout(me.lt);
+    if (AR.g && AR.g.onUp) AR.g.onUp(e.pointerId);   // every lift (also a cancel or a long press)
     if (!AR.run || e.type !== 'pointerup' || me.long || me.sw) return;
     const p = pos(e), dx = p.x - me.x0, dy = p.y - me.y0, g = AR.g;
-    if (g.onUp) g.onUp(p.x, p.y);
     if (Math.hypot(dx, dy) > 24 && g.onSwipe) g.onSwipe(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'));
     else if (Math.hypot(dx, dy) <= 24 && g.onTap) g.onTap(me.x0, me.y0);
   };
@@ -603,6 +606,7 @@ $('arExit').onclick = () => { arStop(); go('arcd'); };
     if ($('arcdPlay').hidden || !AR.run) return;
     const d = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' }[e.key], g = AR.g;
     if (d && g.onSwipe) { e.preventDefault(); g.onSwipe(d); }
+    else if (d && g.nudge) { e.preventDefault(); g.nudge(d); }
     else if (d && g.onMove && (d === 'l' || d === 'r')) { e.preventDefault(); const p = g.id === 'pong' ? g.bot : g; const nx = (p.x || 180) + (d === 'r' ? 30 : -30); g.onMove(nx, g.h - 10); }
     else if (e.key === ' ' && (g.onTap || g.onDown)) { e.preventDefault(); (g.onTap || g.onDown).call(g, g.w / 2, g.h / 2); }
   });
