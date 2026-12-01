@@ -11,13 +11,14 @@ from PIL import Image
 
 ART = Path(r"D:/Tom'sStuff/OrGames/shalishoot-art"); CUT = ART / 'cut'; SITE = Path(r"D:/Tom'sStuff/OrGames/shalishoot")
 MATZI = [f's1-{k:02d}' for k in range(1, 9)]
-PEOPLE = {   # theme: pieces
-    'soldier': ['s1-10', 's1-11', 's1-13', 's1-14', 's1-15', 's1-16'],
-    'city': ['s1-09', 's1-12', 's1-17', 's1-18', 's1-19', 's1-20', 's2-11', 's2-12', 's2-29', 's2-30', 's2-16'],
-    'beach': ['s2-01', 's2-02', 's2-03', 's2-04', 's2-05', 's2-06'],
-    'kids': ['s2-07', 's2-08', 's2-09', 's2-10'],
-    'party': ['s2-13', 's2-14', 's2-15', 's2-17', 's2-18', 's2-19'],
-    'purim': ['s2-20', 's2-21', 's2-22', 's2-23', 's2-24', 's2-25', 's2-26', 's2-27', 's2-28'],
+PEOPLE = {   # theme: pieces (s5/s6 = sheets 5 and 6, 1 Dec)
+    'soldier': ['s1-10', 's1-11', 's1-13', 's1-14', 's1-15', 's1-16'] + [f's5-{k:02d}' for k in range(1, 13)],
+    'city': ['s1-09', 's1-12', 's1-17', 's1-18', 's1-19', 's1-20', 's2-11', 's2-12', 's2-29', 's2-30', 's2-16',
+             's5-13', 's5-14', 's5-15', 's5-16', 's5-17', 's5-18', 's5-20', 's5-21', 's5-22', 's5-23', 's5-25', 's5-27', 's5-28', 's5-29', 's5-30'],
+    'beach': ['s2-01', 's2-02', 's2-03', 's2-04', 's2-05', 's2-06'] + [f's6-{k:02d}' for k in range(1, 9)],
+    'kids': ['s2-07', 's2-08', 's2-09', 's2-10', 's5-19'] + [f's6-{k:02d}' for k in range(9, 17)],
+    'party': ['s2-13', 's2-14', 's2-15', 's2-17', 's2-18', 's2-19', 's5-24', 's5-26'] + [f's6-{k:02d}' for k in range(17, 24)],
+    'purim': ['s2-20', 's2-21', 's2-22', 's2-23', 's2-24', 's2-25', 's2-26', 's2-27', 's2-28'] + [f's6-{k:02d}' for k in range(24, 31)],
 }
 PROPS = {   # name: (piece, height in person heights)
     'tree': ('s3-01', 2.4), 'palm': ('s3-02', 2.8), 'bush': ('s3-03', 0.9), 'umbrella': ('s3-04', 1.5), 'bench': ('s3-05', 0.75),
@@ -45,7 +46,7 @@ for n, (x, y, w, h) in pos.items():
     atlas.paste(ims[n], (x, y))
 atlas.save(SITE / 'matzi-atlas.webp', 'WEBP', quality=88, method=6)
 # a person's height: compared with the usual standing height on its own sheet (a lying soldier is lower)
-std = {s: median(ims[n].height for n in ims if n.startswith(s) and n not in ('s1-06', 's1-14')) for s in ('s1', 's2')}
+std = {s: median(ims[n].height for n in ims if n.startswith(s) and n not in ('s1-06', 's1-14')) for s in ('s1', 's2', 's5', 's6')}
 rel = lambda n: round(ims[n].height / std[n[:2]], 3)
 data = {
     'w': W, 'h': H,
