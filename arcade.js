@@ -27,7 +27,7 @@ const AR_GAMES = [];
 
 // 🐍 נחש
 AR_GAMES.push({
-  id: 'snake', ico: '🐍', name: 'נחש', w: 360, h: 540, desc: 'אוכלים תפוחים וגדלים. לא נתקעים בקיר ולא בעצמכם. מחליקים (או לוחצים ליד הראש) כדי לפנות.',
+  id: 'snake', ico: '🐍', name: 'נחש', w: 360, h: 540, swipeLive: true, desc: 'אוכלים תפוחים וגדלים. לא נתקעים בקיר ולא בעצמכם. מחליקים כדי לפנות - אפשר גם בלי להרים את האצבע (או לוחצים ליד הראש).',
   init(api) {
     this.api = api; this.C = 18; this.R = 27; this.cell = 20;
     const m = 13; this.s = [{ x: 8, y: m }, { x: 7, y: m }, { x: 6, y: m }];
@@ -248,7 +248,7 @@ AR_GAMES.push({
 
 // 🪖 חצייה (cross the road)
 AR_GAMES.push({
-  id: 'cross', ico: '🚶', name: 'חצייה', w: 360, h: 560, desc: 'חוצים כבישים ונהרות. לוחצים = צעד קדימה, מחליקים = לצדדים או אחורה. בנהר עולים על בולי העץ. כל שורה חדשה = נקודה.',
+  id: 'cross', ico: '🚶', name: 'חצייה', w: 360, h: 560, swipeLive: true, desc: 'חוצים כבישים ונהרות. לוחצים = צעד קדימה, מחליקים = לצדדים או אחורה. בנהר עולים על בולי העץ. כל שורה חדשה = נקודה.',
   init(api) { this.api = api; this.cell = 40; this.rows = {}; this.px = 180; this.row = 0; this.best = 0; this.score = 0; this.cam = 0; this.hop = 0; this.dead = false; },
   lane(r) {   // the lane of world row r (made once)
     if (this.rows[r]) return this.rows[r];
@@ -494,11 +494,15 @@ $('arExit').onclick = () => { arStop(); go('arcd'); };
     const me = P.get(e.pointerId); if (!me || !AR.run) return;
     const p = pos(e); if (Math.hypot(p.x - me.x0, p.y - me.y0) > 12) clearTimeout(me.lt);
     if (AR.g.onMove) AR.g.onMove(p.x, p.y, e.pointerId);
+    if (AR.g.swipeLive && AR.g.onSwipe) {   // steer while dragging, finger down (snake, cross): every 22 px = one swipe
+      const ax = me.ax ?? me.x0, ay = me.ay ?? me.y0, dx = p.x - ax, dy = p.y - ay;
+      if (Math.hypot(dx, dy) > 22) { me.sw = true; me.ax = p.x; me.ay = p.y; AR.g.onSwipe(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u')); }
+    }
   });
   const up = (e) => {
     const me = P.get(e.pointerId); if (!me) return;
     P.delete(e.pointerId); clearTimeout(me.lt);
-    if (!AR.run || e.type !== 'pointerup' || me.long) return;
+    if (!AR.run || e.type !== 'pointerup' || me.long || me.sw) return;
     const p = pos(e), dx = p.x - me.x0, dy = p.y - me.y0, g = AR.g;
     if (g.onUp) g.onUp(p.x, p.y);
     if (Math.hypot(dx, dy) > 24 && g.onSwipe) g.onSwipe(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'));
