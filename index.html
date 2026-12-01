@@ -1273,7 +1273,17 @@ const BG_ART = { hub: ['bg-hub.webp', .45], home: ['bg-trivia.webp', .62], board
   amv: ['bg-until.webp', .55], amvBoard: ['bg-until.webp', .7], amvArch: ['bg-until.webp', .7], amvVs: ['bg-until.webp', .62],
   mzv: ['bg-matz.webp', .58], mzvBoard: ['bg-matz.webp', .7], mzvArch: ['bg-matz.webp', .7], mzvVs: ['bg-matz.webp', .62],
   arcd: ['bg-arcade.webp', .5], arcdBoard: ['bg-arcade.webp', .66], arcdCo: ['bg-arcade.webp', .58], arcdWait: ['bg-arcade.webp', .6] };
-function bgArt(id) { const el = $('bgArt'), b = BG_ART[id]; if (!el) return; if (b) { el.style.backgroundImage = 'url(' + b[0] + ')'; el.style.setProperty('--bgdim', b[1]); } el.classList.toggle('on', !!b); document.body.classList.toggle('bgon', !!b); }
+// v105: the rest of a game's pages (results, online...) take that game's painting; every other page the camouflage net.
+// Nothing during play (PLAY_SCREENS) or over the full-screen pages.
+const BG_PRE = [['mtv', 'bg-range.webp'], ['amv', 'bg-until.webp'], ['mzv', 'bg-matz.webp'], ['arcd', 'bg-arcade.webp'], ['wv', 'bg-wordle.webp'], ['vs', 'bg-trivia.webp'], ['end', 'bg-trivia.webp']];
+function playScr(id) { try { return PLAY_SCREENS.has(id); } catch (e) { return false; } }   // show() may run before PLAY_SCREENS exists
+function bgFor(id) {
+  if (BG_ART[id]) return BG_ART[id];
+  if (id === 'full' || id === 'ext' || playScr(id)) return null;
+  const pre = BG_PRE.find(([x]) => id.startsWith(x));
+  return pre ? [pre[1], .7] : ['bg-general.webp', .5];
+}
+function bgArt(id) { const el = $('bgArt'), b = bgFor(id); if (!el) return; if (b) { el.style.backgroundImage = 'url(' + b[0] + ')'; el.style.setProperty('--bgdim', b[1]); } el.classList.toggle('on', !!b); document.body.classList.toggle('bgon', !!b); }
 function show(id) { bgArt(id); document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); if (typeof presSet === 'function') presSet(id); if (typeof updOnScreen === 'function') updOnScreen(id); if (id !== 'ideas' && id !== 'news' && id !== 'hub') ideaFrom = id; }   // v81: the last game screen, for a bug report
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
 function go(id) { if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm' || id === 'mzvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id.startsWith('mzv') && typeof mzRender === 'function') mzRender(id); if (id.startsWith('arcd') && typeof arRender === 'function') arRender(id); if (id.startsWith('wv') && typeof wvRender === 'function') wvRender(id); if (id === 'hub') renderHub(); if (id === 'settings') applyMode(); if (id === 'news') renderNews(); if (id === 'ideas') renderIdeas(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); if (typeof onlineTidy === 'function') onlineTidy(); show(id); }
@@ -3082,7 +3092,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 104;
+const APP_V = 105;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
