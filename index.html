@@ -23,9 +23,10 @@ body {
 /* v101: a painted background per page (Gemini art by Tom), behind everything, darkened so text stays readable */
 #bgArt { position: fixed; inset: 0; z-index: -1; background: #1b2010 center / cover no-repeat; opacity: 0; transition: opacity .35s; pointer-events: none; }
 #bgArt.on { opacity: 1; }
+body.bgon h1 { text-shadow: 0 3px 0 #0e1208, 0 0 16px #000, 0 0 34px #000; } body.bgon .tag { color: var(--khaki); text-shadow: 0 1px 3px #000, 0 0 10px #000; }
 .hubhero { padding: 34px 0 40px; text-align: center; } .hubhero h1 { margin: 0; text-shadow: 0 3px 0 #0e1208, 0 0 28px rgba(0, 0, 0, .9); }
 .hubhero .tag { margin: 4px auto 0; color: var(--khaki); text-shadow: 0 1px 3px #000, 0 0 12px #000; text-wrap: balance; max-width: 300px; }
-#bgArt::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 20, 9, .12) 0%, rgba(16, 20, 9, .45) 40%, rgba(16, 20, 9, .5) 70%, rgba(16, 20, 9, .2) 100%); }
+#bgArt::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 20, 9, calc(var(--bgdim, .45) - .18)) 0%, rgba(16, 20, 9, var(--bgdim, .45)) 40%, rgba(16, 20, 9, var(--bgdim, .45)) 70%, rgba(16, 20, 9, calc(var(--bgdim, .45) - .25)) 100%); }
 .screen { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); animation: in .25s ease; }
 @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 [hidden] { display: none !important; }
@@ -1265,8 +1266,10 @@ const dayDate = (d) => { const t = new Date(LAUNCH + (d - 1) * 86400000); return
 function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.daily[d]) { n++; d--; } return n; }
 
 // ---------- screens ----------
-const BG_ART = { hub: 'bg-hub.webp' };   // v101: screen -> painted background (more pages as Tom's pictures arrive)
-function bgArt(id) { const el = $('bgArt'), f = BG_ART[id]; if (!el) return; if (f) el.style.backgroundImage = 'url(' + f + ')'; el.classList.toggle('on', !!f); }
+// v101: screen -> painted background [file, how dark the middle is] (more pages as Tom's pictures arrive)
+const BG_ART = { hub: ['bg-hub.webp', .45], home: ['bg-trivia.webp', .62], board: ['bg-trivia.webp', .72], archive: ['bg-trivia.webp', .72], how: ['bg-trivia.webp', .72],
+  wordle: ['bg-wordle.webp', .72], wboard: ['bg-wordle.webp', .72] };
+function bgArt(id) { const el = $('bgArt'), b = BG_ART[id]; if (!el) return; if (b) { el.style.backgroundImage = 'url(' + b[0] + ')'; el.style.setProperty('--bgdim', b[1]); } el.classList.toggle('on', !!b); document.body.classList.toggle('bgon', !!b); }
 function show(id) { bgArt(id); document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); if (typeof presSet === 'function') presSet(id); if (typeof updOnScreen === 'function') updOnScreen(id); if (id !== 'ideas' && id !== 'news' && id !== 'hub') ideaFrom = id; }   // v81: the last game screen, for a bug report
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
 function go(id) { if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm' || id === 'mzvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id.startsWith('mzv') && typeof mzRender === 'function') mzRender(id); if (id.startsWith('arcd') && typeof arRender === 'function') arRender(id); if (id.startsWith('wv') && typeof wvRender === 'function') wvRender(id); if (id === 'hub') renderHub(); if (id === 'settings') applyMode(); if (id === 'news') renderNews(); if (id === 'ideas') renderIdeas(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); if (typeof onlineTidy === 'function') onlineTidy(); show(id); }
@@ -3075,7 +3078,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 101;
+const APP_V = 102;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
