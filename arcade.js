@@ -121,22 +121,25 @@ AR_GAMES.push({
 
 // 🚀 גלים
 AR_GAMES.push({
-  id: 'waves', ico: '🚀', name: 'גלים', w: 360, h: 600, desc: 'גוררים את המטוס לצדדים - הוא יורה לבד. מפילים את כל הגל לפני שהוא יורד אליכם. 3 פגיעות ונגמר.',
-  init(api) { this.api = api; this.x = 180; this.lives = 3; this.score = 0; this.wave = 0; this.shots = []; this.bombs = []; this.fire = 0; this.inv = 0; this.boom = []; this.next(); },
+  id: 'waves', ico: '🚀', name: 'גלים', w: 360, h: 600, desc: 'גוררים את המטוס לכל הכיוונים - הוא יורה לבד. מפילים את כל הגל לפני שהוא יורד אליכם, ולא נתקלים בהם. 3 פגיעות ונגמר.',
+  init(api) { this.api = api; this.x = 180; this.y = this.h - 50; this.lives = 3; this.score = 0; this.wave = 0; this.shots = []; this.bombs = []; this.fire = 0; this.inv = 0; this.boom = []; this.next(); },
   next() {
     this.wave++; const rows = Math.min(5, 2 + Math.floor(this.wave / 2)), cols = 6;
     this.en = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) this.en.push({ x: 50 + c * 48, y: 70 + r * 38, k: r });
     this.dx = 1; this.bombT = 1.5; this.api.flash('גל ' + this.wave);
   },
-  onDown(x) { this.x = Math.max(18, Math.min(this.w - 18, x)); },
-  onMove(x) { this.onDown(x); },
+  onDown(x, y) {   // the plane sits 50 px above the finger (so the finger doesn't hide it), in the lower part of the screen
+    this.x = Math.max(18, Math.min(this.w - 18, x));
+    if (y != null) this.y = Math.max(this.h * 0.42, Math.min(this.h - 28, y - 50));
+  },
+  onMove(x, y) { this.onDown(x, y); },
   update(dt) {
     const sp = 26 + this.wave * 9;
     let edge = false;
     for (const e of this.en) { e.x += this.dx * sp * dt; if (e.x < 18 || e.x > this.w - 18) edge = true; }
     if (edge) { this.dx *= -1; for (const e of this.en) e.y += 16; }
     if (this.en.some((e) => e.y > this.h - 80)) { arTone(110, 0.5, 'sawtooth'); return this.api.end(this.score); }
-    this.fire -= dt; if (this.fire <= 0) { this.fire = 0.34; this.shots.push({ x: this.x, y: this.h - 60 }); arTone(1200, 0.02, 'square', 0.02); }
+    this.fire -= dt; if (this.fire <= 0) { this.fire = 0.34; this.shots.push({ x: this.x, y: this.y - 10 }); arTone(1200, 0.02, 'square', 0.02); }
     for (const s of this.shots) s.y -= 440 * dt;
     this.shots = this.shots.filter((s) => s.y > -10);
     this.bombT -= dt;
@@ -148,10 +151,15 @@ AR_GAMES.push({
     }
     this.shots = this.shots.filter((s) => !s.hit); this.en = this.en.filter((e) => !e.dead);
     this.inv -= dt;
-    if (this.inv <= 0) for (const b of this.bombs) if (Math.abs(b.x - this.x) < 18 && Math.abs(b.y - (this.h - 50)) < 16) {
+    if (this.inv <= 0) for (const b of this.bombs) if (Math.abs(b.x - this.x) < 18 && Math.abs(b.y - this.y) < 16) {
       b.y = this.h + 99; this.lives--; this.inv = 1.5; arTone(90, 0.4, 'sawtooth');
       if (this.lives <= 0) return this.api.end(this.score);
     }
+    if (this.inv <= 0) for (const e of this.en) if (!e.dead && Math.abs(e.x - this.x) < 28 && Math.abs(e.y - this.y) < 24) {   // flew into one
+      e.dead = true; this.boom.push({ x: e.x, y: e.y, t: 0.3 }); this.lives--; this.inv = 1.5; arTone(90, 0.4, 'sawtooth');
+      if (this.lives <= 0) return this.api.end(this.score);
+    }
+    this.en = this.en.filter((e) => !e.dead);
     for (const b of this.boom) b.t -= dt; this.boom = this.boom.filter((b) => b.t > 0);
     if (!this.en.length) this.next();
   },
@@ -164,7 +172,7 @@ AR_GAMES.push({
     g.fillStyle = '#ff6b5a'; for (const b of this.bombs) { g.beginPath(); g.arc(b.x, b.y, 4, 0, 7); g.fill(); }
     for (const b of this.boom) arEmoji(g, '💥', b.x, b.y, 26);
     if (this.inv <= 0 || Math.floor(this.inv * 10) % 2) {   // the plane (blinks after a hit)
-      const x = this.x, y = this.h - 50;
+      const x = this.x, y = this.y;
       g.fillStyle = '#c9d6a3'; g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x + 16, y + 12); g.lineTo(x, y + 6); g.lineTo(x - 16, y + 12); g.closePath(); g.fill();
     }
     arText(g, '❤️'.repeat(Math.max(0, this.lives)), 46, this.h - 14, 13, '#fff');
