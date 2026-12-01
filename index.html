@@ -741,7 +741,7 @@ const DAILY = ['us-president', 'fruit', 'pixar-movie', 'europe-country', 'harry-
   'disney-animated', 'f1-champion', 'europe-capital', 'programming-language', 'planet', 'il-eurovision', 'shakespeare-play',
   'star-wars-character', 'us-state', 'apple-product', 'il-president', 'olympic-sport', 'nolan-movie', 'tribe',
   'spielberg-movie', 'south-america-country', 'bible-king', 'world-cup-winner', 'bond-actor', 'olympic-host', 'hebrew-month'];
-const DAILY_STOCK = [   // v76: the daily's new questions in order, 6 a day from day 4 (see the last PLAN entry)
+const DAILY_STOCK = [   // v76: the daily's new questions in order, 6 a day from day 3 (v77; see the last PLAN entry)
   'africa-capital', 'programming-language', 'idf-rank', 'simpsons-character', 'il-basketball-club', 'kitchen-item',
   'il-bank', 'il-food', 'il-supermarket', 'nut-seed', 'airline', 'vehicle',
   'phone-brand', 'fashion-brand', 'gemstone', 'apple-product', 'reptile', 'zodiac',
@@ -858,10 +858,10 @@ const PLAN = [{ from: 1, v: 1, ids: DAILY }, { from: 2, v: 6, ids: [
   'pixar-movie', 'europe-country', 'cartoon-series', 'idf-unit', 'servicenow-term', 'harry-potter-character', 'car-brand',
   'il-pm', 'devops-term', 'world-holiday', 'black-celebrity'] },
   // version 20: DAILY-ONLY (only: true) - day 4 was planned with these, replaced before it began by the stock below.
-  // v76 (Tom, 1 Dec 2026: 80% of the daily = new questions that free play and duels never had): from day 4 every daily =
+  // v76 (Tom, 1 Dec 2026: 80% of the daily = new questions that free play and duels never had): from day 3 (v77) every daily =
   // 6 questions from DAILY_STOCK (6 a day, in order; free play and duels get one only after its day) + 1 from the regular
-  // pool. The stock runs out after day 19 - add new questions to its END before that (q-daily*.js).
-  { from: 4, v: 76, stock: true, ids: DAILY_STOCK }];
+  // pool. The stock runs out after day 18 (16 Dec) - add new questions to its END before that (q-daily*.js).
+  { from: 3, v: 77, stock: true, ids: DAILY_STOCK }];   // v77 (Tom): from day 3 - today's daily had repeated yesterday's questions, replaced mid-day
 
 // Haredi mode: the haredi-only questions (haredi: true) + these general ones. Its own daily plan (PLAN_H).
 const H_OK = new Set(['fruit', 'vegetable', 'spice', 'bread', 'cheese', 'color', 'unit', 'tool', 'home-appliance', 'planet', 'element', 'organ',
@@ -888,7 +888,7 @@ function spreadH(gen, hOnly) {   // the haredi questions spread evenly among the
 const PLAN_H = [{ from: 1, v: 15, ids: spreadH(PLAN[3].ids.filter((id) => H_OK.has(id)), H_ONLY.slice(0, 13)) },
   { from: 2, v: 18, ids: spreadH(PLAN[4].ids.filter((id) => H_OK.has(id)), H_ONLY) },
   { from: 3, v: 19, ids: spreadH(PLAN[5].ids.filter((id) => H_OK.has(id)), H_ONLY) },
-  { from: 4, v: 20, only: true, ids: spreadH([
+  { from: 3, v: 20, only: true, ids: spreadH([   // v77 (Tom): from day 3 - today's Haredi daily had repeated yesterday's questions
   'shape', 'asia-country', 'bible-book', 'insect', 'kitchen-item', 'fruit', 'candy',
   'color', 'world-landmark', 'soft-drink', 'pet', 'tech-company', 'instrument', 'cheese',
   'spice', 'tanach-character', 'vegetable', 'programming-language', 'emotion', 'safari-animal', 'bread',
@@ -1166,7 +1166,7 @@ function dailyIds(d) {
   if (pl.stock) {   // v76: 6 from the stock + 1 regular question (at a place that changes every day)
     const k = d - pl.from, out = [];
     for (let i = 0; i < 6; i++) out.push(pl.ids[(k * 6 + i) % pl.ids.length]);
-    const stockSet = new Set(pl.ids), early = new Set([1, 2, 3].flatMap((x) => dailyIds(x)));   // not one the dailies of days 1-3 already had
+    const stockSet = new Set(pl.ids), early = new Set([1, 2].flatMap((x) => dailyIds(x)).concat(PLAN[5].ids.slice(0, PER_GAME)));   // not one the dailies of days 1-3 already had (day 3's first, replaced set too)
     const reg = PLAN[5].ids.filter((id) => !stockSet.has(id) && !early.has(id));
     out.splice(d % 7, 0, reg[k % reg.length]);
     return out.filter((id) => QS[id] && !QS[id].off);
@@ -2865,7 +2865,7 @@ $('installBtn').onclick = () => installNow($('installHelp'));
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 76;
+const APP_V = 77;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
