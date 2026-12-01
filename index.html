@@ -26,7 +26,7 @@ body {
 /* v106: Tom's painted emblems and icons (ui/*.webp, cut from his Gemini sheet) */
 img.uic { width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -.28em; margin-inline-end: .2em; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .55)); }
 img.uie { height: 1.05em; width: auto; vertical-align: -.16em; margin-inline-end: .14em; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .65)); }
-.hbadge { display: block; width: 92px; margin: 0 auto -4px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .75)); }
+.hbadge { display: block; width: 74px; margin: 0 auto -4px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .75)); }
 .gcard .gi img { width: 64px; height: 64px; display: block; }
 .chatbtn .chati { width: 30px; height: 40px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); }
 body .wk .wd b { width: 38px; height: 38px; background: url(ui/day-miss.webp) center / contain no-repeat; border: 0; color: transparent; border-radius: 50%; }
@@ -34,7 +34,7 @@ body .wk .wd.on b { background: url(ui/day-done.webp) center / contain no-repeat
 body .wk .wd.today:not(.on) b { color: var(--khaki); }
 body .wk .wd.today b { box-shadow: 0 0 0 3px rgba(232, 195, 90, .35); }
 body.bgon h1 { text-shadow: 0 3px 0 #0e1208, 0 0 16px #000, 0 0 34px #000; } body.bgon .tag { color: var(--khaki); text-shadow: 0 1px 3px #000, 0 0 10px #000; }
-.hubhero { padding: 16px 0 34px; text-align: center; } .hubhero h1 { margin: 0; text-shadow: 0 3px 0 #0e1208, 0 0 28px rgba(0, 0, 0, .9); }
+.hubhero { padding: 4px 0 10px; text-align: center; } .hubhero h1 { margin: 0; text-shadow: 0 3px 0 #0e1208, 0 0 28px rgba(0, 0, 0, .9); }
 .hubhero .tag { margin: 4px auto 0; color: var(--khaki); text-shadow: 0 1px 3px #000, 0 0 12px #000; text-wrap: balance; max-width: 300px; }
 #bgArt::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 20, 9, calc(var(--bgdim, .45) - .18)) 0%, rgba(16, 20, 9, var(--bgdim, .45)) 40%, rgba(16, 20, 9, var(--bgdim, .45)) 70%, rgba(16, 20, 9, calc(var(--bgdim, .45) - .25)) 100%); }
 .screen { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); animation: in .25s ease; }
@@ -396,7 +396,7 @@ button.ideabtn, .foot button { border: 12px solid transparent; border-image: url
 <section id="hub" class="screen" style="padding-top:calc(18px + env(safe-area-inset-top))">
   <div class="siteon"><span class="gon zero" data-on="all" hidden><i></i><span></span></span></div>
   <div class="toprow" style="text-align:center;margin:-2px 0 8px"><button class="small myname" id="myName"></button> <button class="small myname" id="newsBtn">🆕 מה חדש</button> <button class="small myname" id="shareSite" title="שליחת האתר לחבר">📤 שיתוף</button> <button class="small myname" id="setBtn" data-go="settings" title="הגדרות" aria-label="הגדרות">⚙️</button></div>
-  <div class="hubhero"><img class="hbadge" src="ui/badge.webp" alt=""><h1>שלישות</h1><p class="tag">משחקים קצרים לכל יום<br>לבד, עם חברים או בדו-קרב</p></div>
+  <div class="hubhero"><img class="hbadge" src="ui/badge.webp" alt=""></div>
   <div class="card gcard" id="gQuiz"><div class="gi"><img src="ui/e-trivia.webp" alt=""></div><div class="gt"><b>שלישות</b><span class="gon homewaitc" id="gQuizWait" hidden><i></i><span></span></span><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span><span class="gon zero" data-on="quiz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gWordle"><div class="gi"><img src="ui/e-wordle.webp" alt=""></div><div class="gt"><b id="gWordleT">וורדל צבאי</b><span class="sub" id="gWordleSub"></span><span class="gon zero" data-on="wordle" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gMtv"><div class="gi"><img src="ui/e-range.webp" alt=""></div><div class="gt"><b>מטווח</b><span class="sub" id="gMtvSub">כמה שניות יש ביממה? כוונו טווח - צר ופגע = הרבה נקודות. משימה יומית ודו-קרב</span><span class="gon zero" data-on="range" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
@@ -3132,7 +3132,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 111;
+const APP_V = 112;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
