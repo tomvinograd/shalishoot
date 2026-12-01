@@ -1512,14 +1512,17 @@ const INV = { out: null, in: null, hideT: 0, gsent: new Set() };
 // A group room: any player in its lobby can invite online friends: { ty: 'inv', g: 1, code, ... } to their inbox.
 // v78 (Tom): the room this player can invite friends to now - a group room before its start (any member), or a duel
 // room they opened that nobody joined yet: several friends can be invited, the first who accepts plays. { code, gm, g }
-function inviteRoom() {
-  if (V && V.kind === 'online' && !V.over && V.st && V.st.host && !V.st.start) {
+function inviteRoom() {   // v82: the room of the waiting screen that is on the screen - never an older room still open in the background
+  const scr = (document.querySelector('section.screen:not([hidden])') || {}).id;
+  if (scr === 'vsWait') {
+    if (!(V && V.kind === 'online' && !V.over && V.st && V.st.host && !V.st.start)) return null;
     if (V.st.host.mode === 'group') return { code: V.code, gm: '', g: 1 };
-    if (V.st.host.u === V.me) return { code: V.code, gm: '', g: 0 };
+    return V.st.host.u === V.me ? { code: V.code, gm: '', g: 0 } : null;
   }
-  const R = [['mtv', typeof MV !== 'undefined' && MV], ['amv', typeof AV !== 'undefined' && AV], ['wv', typeof WV !== 'undefined' && WV], ['mzv', typeof ZV !== 'undefined' && ZV]];
-  for (const [gm, v] of R) if (v && !v.dead && !v.over && v.st && v.st.host && !v.st.start && (v.grp || v.st.host.u === v.me)) return { code: v.code, gm, g: v.grp ? 1 : 0 };
-  return null;
+  const R = { mtvWait: ['mtv', typeof MV !== 'undefined' && MV], amvWait: ['amv', typeof AV !== 'undefined' && AV], wvWait: ['wv', typeof WV !== 'undefined' && WV], mzvWait: ['mzv', typeof ZV !== 'undefined' && ZV] }[scr];
+  if (!R) return null;
+  const [gm, v] = R;
+  return v && !v.dead && !v.over && v.st && v.st.host && !v.st.start && (v.grp || v.st.host.u === v.me) ? { code: v.code, gm, g: v.grp ? 1 : 0 } : null;
 }
 const groupCode = () => { const r = inviteRoom(); return r ? r.code : ''; };
 async function groupInvite(u, n, btn) {
@@ -2891,7 +2894,7 @@ $('installBtn').onclick = () => installNow($('installHelp'));
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 81;
+const APP_V = 82;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
