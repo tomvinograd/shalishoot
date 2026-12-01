@@ -381,6 +381,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
   <div id="newsList"></div>
 </section>
 
+<div class="invbar" id="sysBar" hidden><div class="t" id="sysT"></div><div class="row"><button class="big" id="sysOk">👍 סגירה</button><button id="sysMore">📢 כל ההודעות</button></div></div>
 <div class="invbar" id="invBar" hidden><div class="t" id="invT"></div><div class="row"><button class="big" id="invYes">⚔️ יאללה!</button><button id="invNo">לא עכשיו</button></div></div>
 <button class="chatbtn" id="chatBtn" title="צ'אט" hidden>💬<b id="chatN" hidden></b></button>
 <div class="chatp" id="chatP" hidden>
@@ -1289,7 +1290,8 @@ $('gArc').onclick = () => go('arcd');
 // Not secret: the database is open to every player of the site, so personal chats are private from the game's screens
 // only. A player can mute someone on their own phone (S.mute): their messages and personal chats disappear.
 if (!Array.isArray(S.mute)) S.mute = [];
-if (!S.dms || typeof S.dms !== 'object') S.dms = {};   // other player's id -> { n: name, last: newest message time, seen: read up to }
+if (!S.dms || typeof S.dms !== 'object') S.dms = {};
+if (!Array.isArray(S.sys)) S.sys = [];   // v99: system messages { k: key, t, n: who, g: game, s: new score, o: the old record }   // other player's id -> { n: name, last: newest message time, seen: read up to }
 const chatTopic = () => (isH() ? 'shchath' : 'shchat');
 // The database refuses topic names over ~60 characters, so a pair's chat is named by a short fingerprint of both ids
 // (the same on both phones): two 32-bit FNV hashes of "<id1>|<id2>" (sorted), base 36 = 'shdm-' + up to 14 characters.
@@ -1341,12 +1343,54 @@ async function inboxLoad() {   // who wrote to me personally
       const u = j[k].u, t = +j[k].t || 0;
       if (!o || !u || u === S.fb.u) continue;
       if (o.ty === 'inv' || o.ty === 'invno') { if ((I.loaded || (o.ty === 'inv' && Date.now() + CLK.off - t < 60000)) && !S.mute.includes(u)) invTake(o, u, t); continue; }   // first read: invites under a minute old still show
+      if (o.ty === 'rec') { sysAdd(k, o, t); continue; }
       if (o.ty !== 'dm') continue;
       const d = S.dms[u] || (S.dms[u] = { n: '', last: 0, seen: 0 });
       d.n = String(o.n || d.n || 'שחקן').slice(0, 16); d.last = Math.max(d.last, t);
     }
-    I.loaded = true; save();
+    I.loaded = true; save(); sysPop();
   } catch (e) { /* next time */ }
+}
+
+// ---------- v99 (Tom): 📢 system messages - "your record was broken" ----------
+// The record = the #1 score on a best-score table (each arcade game, the co-op pairs, Block Duel solo). After a personal
+// best, the phone reads that table once (only then can the #1 fall); when the new score passes another player's #1, it
+// writes { ty: 'rec', n: who, g: game, s: new score, o: the old record } to that player's inbox (/t/shin-<u>). The
+// player sees a bar (not over a game in play) and the message stays in the chat: ✉️ פרטי → 📢 הודעות מערכת (newest 30).
+const sysText = (x) => '🏆 ' + x.n + ' שבר/ה את השיא שלך ב' + x.g + '! ' + x.s + ' נק׳ (השיא שלך היה ' + x.o + ')';
+function sysAdd(k, o, t) {
+  if (S.sys.some((x) => x.k === k)) return;
+  const sc = Math.round(+o.s), old = Math.round(+o.o), n = String(o.n || '').slice(0, 40).trim();
+  if (!(sc > 0 && sc < 1e7 && old >= 0 && old < sc)) return;
+  S.sys.push({ k, t, n: !n || banned(n) ? 'שחקן' : n, g: String(o.g || 'משחק').slice(0, 30), s: sc, o: old });
+  S.sys.sort((a, b) => a.t - b.t); if (S.sys.length > 30) S.sys.splice(0, S.sys.length - 30);
+}
+const sysNew = () => S.sys.filter((x) => x.t > (S.sysSeen || 0)).length;
+function sysPop() {   // the newest message not shown yet - when no game is in play and no invite is showing
+  const x = S.sys[S.sys.length - 1], scr = document.querySelector('section.screen:not([hidden])');
+  if (!x || x.t <= (S.sysPop || 0) || !$('sysBar').hidden || !$('invBar').hidden || (scr && PLAY_SCREENS.has(scr.id))) return;
+  S.sysPop = x.t; save();
+  const more = sysNew() - 1;
+  $('sysT').innerHTML = esc(sysText(x)) + '<small>📢 הודעת מערכת' + (more > 0 ? ' · ועוד ' + more + ' חדשות בצ\'אט' : '') + '</small>';
+  $('sysBar').hidden = false;
+}
+$('sysOk').onclick = () => { $('sysBar').hidden = true; };
+$('sysMore').onclick = () => { $('sysBar').hidden = true; chatOpen('sys'); };
+function recSend(u, g, sc, old, n) { return post('shin-' + u, { ty: 'rec', n: String(n || S.name || 'שחקן').slice(0, 40), g: String(g).slice(0, 30), s: sc, o: old }); }
+function shalU() { return (S.fb && S.fb.u) || ''; }   // for Block Duel in its frame (its scores keep the Shalishoot id: su)
+async function recCheck(topic, sc, prev, g, n, co) {   // after a personal best: did it break another player's record?
+  if (!S.fb.u || !(sc > 0)) return false;
+  const msgs = await lbReadNet(topic); if (!msgs) return false;
+  let top = null;
+  for (const o of msgs) {
+    const v = +o.s; if (!(v > 0 && v < 1e7)) continue;
+    if (co ? String(o.p || '').split('|').includes(S.fb.u) : o.u === S.fb.u) continue;
+    if (!top || v > top.v) top = { v, u: o.u, p: o.p };
+  }
+  if (!top || top.v <= prev || sc <= top.v) return false;   // the record was mine already, or still stands
+  const to = co ? String(top.p || top.u).split('|') : [top.u];
+  for (const u of to) if (u && u !== S.fb.u) await recSend(u, g, sc, top.v, n);
+  return true;
 }
 function roomList(R) {
   const hidden = new Set(), out = [];
@@ -1354,7 +1398,7 @@ function roomList(R) {
   for (const k of R.keys) { const o = R.msgs.get(k); if (o.ty === 'msg' && typeof o.x === 'string' && o.x.trim() && !hidden.has(k) && !S.mute.includes(o.u) && !banned(o.x)) out.push(o); }   // banned words: hidden for everyone
   return out.slice(-80);
 }
-const dmUnread = () => Object.entries(S.dms).filter(([u, d]) => d.last > (d.seen || 0) && !S.mute.includes(u)).length;
+const dmUnread = () => Object.entries(S.dms).filter(([u, d]) => d.last > (d.seen || 0) && !S.mute.includes(u)).length + sysNew();
 function generalUnread() {
   const seen = (S.chatSeen || {})[chatTopic()] || 0;
   return roomList(chatRoom(chatTopic())).filter((o) => o.t > seen && o.u !== S.fb.u).length;
@@ -1365,9 +1409,10 @@ function chatUnread() {
   const d = dmUnread(); $('chatTabDmN').textContent = d ? ' (' + d + ')' : '';
 }
 const tm = (t) => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const dayTm = (t) => { const d = new Date(t); return d.getDate() + '.' + (d.getMonth() + 1) + ' ' + tm(t); };
 function chatRender(stick) {
   const L = $('chatL'), atEnd = stick || L.scrollHeight - L.scrollTop - L.clientHeight < 60, v = CHAT.view;
-  ['g', 'dms', 'on'].forEach((x) => $('chatTab-' + x).classList.toggle('on', v === x || (x === 'dms' && v.startsWith('dm:'))));
+  ['g', 'dms', 'on'].forEach((x) => $('chatTab-' + x).classList.toggle('on', v === x || (x === 'dms' && (v.startsWith('dm:') || v === 'sys'))));
   $('chatT').textContent = isH() ? "💬 הצ'אט של מוד חרדים" : "💬 הצ'אט של שלישות";
   const writing = v === 'g' || v.startsWith('dm:');
   $('chatF').hidden = !writing;
@@ -1385,9 +1430,17 @@ function chatRender(stick) {
   }
   if (v === 'dms') {
     const list = Object.entries(S.dms).filter(([u]) => !S.mute.includes(u)).sort((a, b) => b[1].last - a[1].last);
-    L.innerHTML = list.length ? list.map(([u, d]) => `<div class="cpl" data-open="${esc(u)}"><span class="t">${esc(nm16(d.n) || 'שחקן')}<small>${d.last ? tm(d.last) : ''}</small></span>` +
+    const last = S.sys[S.sys.length - 1];
+    L.innerHTML = (last ? `<div class="cpl" data-sys="1" style="cursor:pointer"><span class="t">📢 הודעות מערכת<small>${dayTm(last.t)}</small></span>` + (sysNew() ? '<b class="cnew">חדש</b>' : '') + '<span class="go">◀</span></div>' : '') +
+      (list.length ? list.map(([u, d]) => `<div class="cpl" data-open="${esc(u)}"><span class="t">${esc(nm16(d.n) || 'שחקן')}<small>${d.last ? tm(d.last) : ''}</small></span>` +
       (d.last > (d.seen || 0) ? '<b class="cnew">חדש</b>' : '') + '<span class="go">◀</span></div>').join('')
-      : '<p class="note">אין עדיין שיחות פרטיות. פותחים שיחה מהרשימה "🟢 מחוברים", או ב-✉️ ליד הודעה בצ\'אט הכללי.</p>';
+      : '<p class="note">אין עדיין שיחות פרטיות. פותחים שיחה מהרשימה "🟢 מחוברים", או ב-✉️ ליד הודעה בצ\'אט הכללי.</p>');
+    return chatUnread();
+  }
+  if (v === 'sys') {   // v99: the system messages, newest first
+    L.innerHTML = '<div class="cdmh"><button class="small" data-back="1">→ שיחות</button><b>📢 הודעות מערכת</b></div>' +
+      (S.sys.slice().reverse().map((x) => `<div class="cm"><div class="cn">📢 מערכת<small>${dayTm(x.t)}</small></div>${esc(sysText(x))}</div>`).join('') || '<p class="note">אין הודעות</p>');
+    if (S.sys.length) { S.sysSeen = Math.max(S.sysSeen || 0, S.sys[S.sys.length - 1].t); S.sysPop = Math.max(S.sysPop || 0, S.sysSeen); save(); }
     return chatUnread();
   }
   const dmU = v.startsWith('dm:') ? v.slice(3) : '', R = chatRoom(dmU ? dmTopic(dmU) : chatTopic()), admin = isAdmin() && !dmU;
@@ -1511,6 +1564,7 @@ $('chatL').addEventListener('click', (e) => {
   if (pk) { CHAT.pick = CHAT.pick === pk.dataset.pick ? '' : pk.dataset.pick; return chatRender(false); }
   if (gi) return groupInvite(gi.dataset.ginv, gi.dataset.n, gi);
   if (dm) return chatDm(dm.dataset.dm, dm.dataset.n);
+  if (e.target.closest('[data-sys]')) return chatShow('sys');
   if (op) return chatShow('dm:' + op.dataset.open);
   if (bk) return chatShow('dms');
   if (m && confirm('להשתיק את השחקן הזה? ההודעות שלו (גם הפרטיות) לא יוצגו אצלכם.')) { S.mute.push(m.dataset.mute); save(); chatRender(false); }
@@ -2958,7 +3012,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 98;
+const APP_V = 99;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first

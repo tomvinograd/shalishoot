@@ -565,14 +565,16 @@ function arEnd(score, text) {
   if (!AR.run) return;
   arStop(); arDraw();
   const g = AR.g, st = arSt(), co = AR.mode === 'coop', key = g.id + (co ? 'co' : ''), ranked = score != null && AR.mode !== 'two';
-  let rec = false;
+  let rec = false, prev = 0;
   if (ranked && score > 0) {
-    rec = score > (st.best[key] || 0);
+    prev = st.best[key] || 0; rec = score > prev;
     if (rec) st.best[key] = score;
     save();
     const m = { s: score, n: S.name || '', d: todayNo() };
     if (co && AC && AC.mate) { m.n = nm16(scMe()) + ' + ' + AC.mate.n; m.p = [S.fb.u, AC.mate.u].sort().join('|'); }
     S.pend.push({ tp: 'sharc-' + key, m }); flush();
+    // v99: a personal best may break another player's record -> a system message to them (co-op: one phone of the pair sends)
+    if (rec && (!co || (m.p && m.p.split('|')[0] === S.fb.u))) recCheck('sharc-' + key, score, prev, g.ico + ' ' + g.name + (co ? ' (ביחד)' : ''), m.n, co);
   }
   $('arBest').textContent = st.best[key] || 0;
   const again = co ? '<button class="big" data-scre>🤝 עוד משחק ביחד</button><button data-arm="">▶ לבד</button>'
