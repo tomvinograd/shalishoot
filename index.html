@@ -1346,7 +1346,7 @@ function chatRender(stick) {
     L.innerHTML = ppl.length ? ppl.map((x) => `<div class="cpl"><i></i><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}<small>${esc(x.w ? '⚔️ מחפש/ת יריב בשלישות' : GAME_NAME[x.g] || '')}</small></span>` +
       (x.u !== S.fb.u && x.named ? (gc ? (INV.gsent.has(x.u + gc) ? '<button class="small" disabled>✔ הוזמן/ה</button>' : `<button class="small" data-ginv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לחדר הקבוצתי">📨 להזמין</button>`)
         : `<button class="small${CHAT.pick === x.u ? ' on' : ''}" data-pick="${esc(x.u)}" title="הזמנה לדו-קרב">⚔️</button>`) + `<button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️</button>` : '') + '</div>' +
-      (!gc && CHAT.pick === x.u && x.u !== S.fb.u && x.named ? `<div class="cpick"><span>לאיזה משחק?</span><button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}">🎖️ שלישות</button><button class="small" data-wvinv="${esc(x.u)}" data-n="${esc(x.n)}">🟩 וורדל</button><button class="small" data-mtinv="${esc(x.u)}" data-n="${esc(x.n)}">🎯 מטווח</button><button class="small" data-aminv="${esc(x.u)}" data-n="${esc(x.n)}">⏳ עד מתי</button></div>` : '')).join('') +
+      (!gc && CHAT.pick === x.u && x.u !== S.fb.u && x.named ? `<div class="cpick"><span>לאיזה משחק?</span><button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}">🎖️ שלישות</button><button class="small" data-wvinv="${esc(x.u)}" data-n="${esc(x.n)}">🟩 וורדל</button><button class="small" data-mtinv="${esc(x.u)}" data-n="${esc(x.n)}">🎯 מטווח</button><button class="small" data-aminv="${esc(x.u)}" data-n="${esc(x.n)}">⏳ עד מתי</button><button class="small" data-mzinv="${esc(x.u)}" data-n="${esc(x.n)}">🔍 מצא את המצ</button></div>` : '')).join('') +
       (gc ? '<p class="note">📨 = הזמנה לחדר הקבוצתי שלך (' + gc + ') - מופיעה אצלם במשחק · ✉️ = הודעה פרטית</p>' : '<p class="note">⚔️ = הזמנה לדו-קרב (בוחרים משחק) · ✉️ = הודעה פרטית. ההזמנה מופיעה אצלם במשחק. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>') : '<p class="note">טוענים...</p>';
     return chatUnread();
   }
@@ -1451,6 +1451,8 @@ $('chatL').addEventListener('click', (e) => {
   if (mi) return mtInvite(mi.dataset.mtinv, mi.dataset.n);
   const ai = e.target.closest('[data-aminv]');
   if (ai) { CHAT.pick = ''; return amInvite(ai.dataset.aminv, ai.dataset.n); }
+  const zi = e.target.closest('[data-mzinv]');
+  if (zi) { CHAT.pick = ''; return mzInvite(zi.dataset.mzinv, zi.dataset.n); }
   const wi = e.target.closest('[data-wvinv]');
   if (wi) { CHAT.pick = ''; return wvInvite(wi.dataset.wvinv, wi.dataset.n); }
   const pk = e.target.closest('[data-pick]');
@@ -1474,14 +1476,14 @@ setInterval(async () => {   // unread counts on the button while the games page 
 // An invite counts for 2 minutes. Every phone with the site on screen checks its inbox every 15 s (only what is new).
 const INV = { out: null, in: null, hideT: 0, gsent: new Set() };
 // A group room: any player in its lobby can invite online friends: { ty: 'inv', g: 1, code, ... } to their inbox.
-const groupCode = () => (V && V.kind === 'online' && !V.over && V.st && V.st.host && V.st.host.mode === 'group' && !V.st.start ? V.code : (typeof mtGroupCode === 'function' && mtGroupCode()) || (typeof amGroupCode === 'function' && amGroupCode()) || (typeof wvGroupCode === 'function' && wvGroupCode()) || '');
+const groupCode = () => (V && V.kind === 'online' && !V.over && V.st && V.st.host && V.st.host.mode === 'group' && !V.st.start ? V.code : (typeof mtGroupCode === 'function' && mtGroupCode()) || (typeof amGroupCode === 'function' && amGroupCode()) || (typeof wvGroupCode === 'function' && wvGroupCode()) || (typeof zvGroupCode === 'function' && zvGroupCode()) || '');
 async function groupInvite(u, n, btn) {
   const code = groupCode();
   if (!code) return toast('החדר הקבוצתי כבר לא פתוח');
   if (!S.name) return toast('קודם בוחרים שם');
   btn.disabled = true;
-  const mt = typeof mtGroupCode === 'function' && mtGroupCode() === code, am = typeof amGroupCode === 'function' && amGroupCode() === code, wv = typeof wvGroupCode === 'function' && wvGroupCode() === code;
-  const ok = await post('shin-' + u, mt || am || wv ? { ty: 'inv', g: 1, gm: mt ? 'mtv' : am ? 'amv' : 'wv', n: S.name, code } : { ty: 'inv', g: 1, n: S.name, code, q: V && V.quick ? 1 : 0, h: isH() ? 1 : 0 });
+  const mt = typeof mtGroupCode === 'function' && mtGroupCode() === code, am = typeof amGroupCode === 'function' && amGroupCode() === code, wv = typeof wvGroupCode === 'function' && wvGroupCode() === code, zv = typeof zvGroupCode === 'function' && zvGroupCode() === code;
+  const ok = await post('shin-' + u, mt || am || wv || zv ? { ty: 'inv', g: 1, gm: mt ? 'mtv' : am ? 'amv' : zv ? 'mzv' : 'wv', n: S.name, code } : { ty: 'inv', g: 1, n: S.name, code, q: V && V.quick ? 1 : 0, h: isH() ? 1 : 0 });
   if (ok) INV.gsent.add(u + code);
   toast(ok ? '📨 ההזמנה נשלחה ל' + nm16(n) : 'ההזמנה לא נשלחה - בדקו את האינטרנט');
   chatRender(false);
@@ -1512,6 +1514,10 @@ function invTake(o, u, t) {
       $('amwText').textContent = n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו') + '. אפשר לחכות, או לשלוח את הקוד למישהו אחר.';
       toast('😕 ' + n + (o.busy ? ' באמצע משחק' : ' לא יכול/ה עכשיו'));
     }
+    if (typeof ZV !== 'undefined' && ZV && ZV.code === o.code && !ZV.st.start) {
+      $('zvwText').textContent = n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו') + '. אפשר לחכות, או לשלוח את הקוד למישהו אחר.';
+      toast('😕 ' + n + (o.busy ? ' באמצע משחק' : ' לא יכול/ה עכשיו'));
+    }
     if (typeof MV !== 'undefined' && MV && MV.code === o.code && !MV.st.start) {
       $('mtwText').textContent = n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו') + '. אפשר לחכות, או לשלוח את הקוד למישהו אחר.';
       toast('😕 ' + n + (o.busy ? ' באמצע משחק' : ' לא יכול/ה עכשיו'));
@@ -1522,10 +1528,12 @@ function invTake(o, u, t) {
     }
     return;
   }
-  if ((V && !V.over && V.kind !== 'bot' && V.st && V.st.start) || (typeof mtBusy === 'function' && mtBusy()) || (typeof amBusy === 'function' && amBusy()) || (typeof wvBusy === 'function' && wvBusy())) { post('shin-' + u, { ty: 'invno', code: o.code, n: S.name || '', busy: 1 }); return; }   // in a duel now
-  INV.in = { u, n, code: o.code, h: !!o.h, q: !!o.q, g: !!o.g, gm: ['mtv', 'amv', 'wv'].includes(o.gm) ? o.gm : '' };
+  if ((V && !V.over && V.kind !== 'bot' && V.st && V.st.start) || (typeof mtBusy === 'function' && mtBusy()) || (typeof amBusy === 'function' && amBusy()) || (typeof wvBusy === 'function' && wvBusy()) || (typeof zvBusy === 'function' && zvBusy())) { post('shin-' + u, { ty: 'invno', code: o.code, n: S.name || '', busy: 1 }); return; }   // in a duel now
+  INV.in = { u, n, code: o.code, h: !!o.h, q: !!o.q, g: !!o.g, gm: ['mtv', 'amv', 'wv', 'mzv'].includes(o.gm) ? o.gm : '' };
   if (o.gm === 'wv') $('invT').innerHTML = o.g ? '🟩 ' + esc(n) + ' מזמין/ה אותך לחדר וורדל!<small>חדר עם חברים - עד 8 שחקנים, אותה מילה לכולם</small>'
     : '🟩 ' + esc(n) + ' מזמין/ה אותך לדו-קרב וורדל!<small>עכשיו, אחד על אחד - מי שמפצח את המילה ראשון מנצח</small>';
+  else if (o.gm === 'mzv') $('invT').innerHTML = o.g ? '🔍 ' + esc(n) + ' מזמין/ה אותך לחדר מצא את המצ!<small>חדר עם חברים - עד 8 שחקנים, טקסטים ותמונות</small>'
+    : '🔍 ' + esc(n) + ' מזמין/ה אותך לדו-קרב מצא את המצ!<small>עכשיו, אחד על אחד - 4 סיבובים של טקסטים ותמונות</small>';
   else if (o.gm === 'amv') $('invT').innerHTML = o.g ? '⏳ ' + esc(n) + ' מזמין/ה אותך לחדר עד מתי (וכמה עוד)!<small>חדר עם חברים - עד 8 שחקנים, מתחילים כשכולם בפנים</small>'
     : '⏳ ' + esc(n) + ' מזמין/ה אותך לדו-קרב עד מתי (וכמה עוד)!<small>עכשיו, אחד על אחד - מחזיקים ועוזבים קרוב לתשובה</small>';
   else if (o.gm === 'mtv') $('invT').innerHTML = o.g ? '🎯 ' + esc(n) + ' מזמין/ה אותך לחדר מטווח!<small>חדר עם חברים - עד 8 שחקנים, מתחילים כשכולם בפנים</small>'
@@ -1541,6 +1549,7 @@ $('invYes').onclick = () => {
   if (!x) return;
   if (x.gm === 'mtv') { chatClose(); return mtJoinCode(x.code); }
   if (x.gm === 'amv') { chatClose(); return amJoinCode(x.code); }
+  if (x.gm === 'mzv') { chatClose(); return mzJoinCode(x.code); }
   if (x.gm === 'wv') { chatClose(); return wvJoinCode(x.code); }
   const want = x.h ? 'h' : 'r';
   if ((S.mode || 'r') !== want) {
@@ -2837,7 +2846,7 @@ $('installBtn').onclick = () => installNow($('installHelp'));
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 72;
+const APP_V = 73;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -3305,7 +3314,7 @@ async function kickSig(topic, who) {
 async function kickOk(topic, m) {
   try { return typeof m.sig === 'string' && typeof m.who === 'string' && await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await admqVerifyKey(), b64bytes(m.sig), new TextEncoder().encode('kick|' + topic + '|' + m.who)); } catch (e) { return false; }
 }
-const KICK_SCREENS = ['vsWait', 'vsPlay', 'vsRev', 'mtvWait', 'mtvPlay', 'mtvRev', 'amvWait', 'amvPlay', 'amvRev', 'wvWait', 'wordle'];
+const KICK_SCREENS = ['vsWait', 'vsPlay', 'vsRev', 'mtvWait', 'mtvPlay', 'mtvRev', 'amvWait', 'amvPlay', 'amvRev', 'wvWait', 'wordle', 'mzvWait', 'mzvPlay', 'mzvPic'];
 function kickRoom() {   // the room on the screen: { topic, send, list: [{ u, n }] of the other players }
   const onScr = KICK_SCREENS.find((id) => !$(id).hidden);
   if (!onScr) return null;
@@ -3320,6 +3329,10 @@ function kickRoom() {   // the room on the screen: { topic, send, list: [{ u, n 
   if (onScr.startsWith('amv') && typeof AV !== 'undefined' && AV && !AV.over && AV.st.host) {
     const st = AV.st, list = st.start ? st.start.players.map((p) => ({ u: p.u, n: p.n })) : [{ u: st.host.u, n: nm16(st.host.n) }].concat(st.joins.map((m) => ({ u: m.u, n: nm16(m.n) })));
     return { topic: AV.topic, send: avSend, list: list.filter((x) => x.u !== AV.me) };
+  }
+  if (onScr.startsWith('mzv') && typeof ZV !== 'undefined' && ZV && !ZV.over && ZV.st.host) {
+    const st = ZV.st, list = st.start ? st.start.players.map((p) => ({ u: p.u, n: p.n })) : [{ u: st.host.u, n: nm16(st.host.n) }].concat(st.joins.map((m) => ({ u: m.u, n: nm16(m.n) })));
+    return { topic: ZV.topic, send: zvSend, list: list.filter((x) => x.u !== ZV.me) };
   }
   if ((onScr === 'wvWait' || onScr === 'wordle') && typeof WV !== 'undefined' && WV && !WV.over && WV.st.host) {
     const st = WV.st, list = st.start ? st.start.players.map((p) => ({ u: p.u, n: p.n })) : [{ u: st.host.u, n: nm16(st.host.n) }].concat(st.joins.map((m) => ({ u: m.u, n: nm16(m.n) })));
@@ -3673,7 +3686,8 @@ const startApp0 = () => {
   if (wvh) { history.replaceState(null, '', location.pathname + location.search); go('wvHome'); wvJoinCode(wvh[1]); }
   const av = location.hash.match(/#amv(?:=([A-Z0-9]{5}))?/);
   if (av) { history.replaceState(null, '', location.pathname + location.search); go('amv'); if (av[1]) amJoinCode(av[1]); }
-  if (/#mzv\b/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('mzv'); }
+  const zh = location.hash.match(/#mzv(?:=([A-Z0-9]{5}))?\b/);
+  if (zh) { history.replaceState(null, '', location.pathname + location.search); go('mzv'); if (zh[1]) mzJoinCode(zh[1]); }
   const xg = location.hash.match(/#(think|blocks|bricks)\b/);
   if (xg) { history.replaceState(null, '', location.pathname + location.search); openExt(xg[1]); }
   const hv = location.hash.match(/vs(h?)=([A-Z0-9]{5})/);

@@ -336,7 +336,7 @@ function mzpMsg(t, good) {
 async function mzpPlay(seed, lv, o) {
   mzpStopClock();
   const L = MZP_LV[lv], live = o.live || {};
-  MZPA = { seed, lv, o, sc: null, left: live.left > 0 ? +live.left : L.sec * 1000, w: +live.w || 0, done: false, last: 0, saved: 0 };
+  MZPA = { seed, lv, o, sc: null, left: o.until ? o.until - Date.now() : live.left > 0 ? +live.left : L.sec * 1000, pen: 0, w: +live.w || 0, done: false, last: 0, saved: 0 };
   const a = MZPA;
   $('mzpNo').textContent = o.no; $('mzpRes').hidden = true; $('mzpIntro').hidden = true; $('mzpMsg').hidden = true;
   $('mzpLoad').hidden = false; $('mzpLoad').textContent = 'טוענים את התמונה...'; $('mzpCv').style.visibility = 'hidden';
@@ -349,6 +349,7 @@ async function mzpPlay(seed, lv, o) {
   MZV.s = 1; MZV.x = 0; MZV.y = 0; mzpFitView();
   $('mzpLoad').hidden = true; $('mzpCv').style.visibility = '';
   const start = () => { $('mzpIntro').hidden = true; a.last = performance.now(); a.t = setInterval(mzpTick, 200); };
+  if (o.duel) { if (!mzpSt().ptut) { mzpSt().ptut = 1; save(); } start(); mzpMsg('👮 מצאו את מצי - הכומתה הכחולה!', true); return; }   // a duel: the clock already runs
   if (!mzpSt().ptut) { mzpMeDraw($('mzpBig'), false); $('mzpIntro').hidden = false; $('mzpGoBtn').onclick = () => { mzpSt().ptut = 1; save(); start(); }; }
   else start();
 }
@@ -363,7 +364,8 @@ function mzpTick() {
   if (!a || a.done) return;
   if ($('mzvPic').hidden) { mzpStopClock(); return; }   // left another way: the saved state continues later
   const now = performance.now();
-  if (document.visibilityState === 'visible') a.left -= now - a.last;
+  if (a.o.until) a.left = a.o.until - Date.now() - a.pen;   // a duel: everyone's clock is the server's
+  else if (document.visibilityState === 'visible') a.left -= now - a.last;
   a.last = now; mzpClock();
   if (now - a.saved > 1000) { a.saved = now; mzpLive(); }
   if (a.left <= 0) mzpFinish(false);
@@ -379,7 +381,7 @@ function mzpTap(cx, cy) {
   const r = $('mzpCv').getBoundingClientRect(), lx = (cx - r.left) / r.width * MZP_LW, ly = (cy - r.top) / r.height * MZP_LH;
   const h = mzpHit(a.sc, lx, ly);
   if (h === 'm') { mzpFinish(true); return; }
-  a.w++; a.left -= MZP_PEN * 1000;
+  a.w++; a.left -= MZP_PEN * 1000; a.pen += MZP_PEN * 1000;
   mzpMark(lx, ly, 0); mzpClock(); mzpLive();
   try { if (navigator.vibrate) navigator.vibrate([40, 30, 40]); } catch (e) { /* none */ }
   mzpMsg(h === 'd' ? '❌ זה לא מצי - הכומתה לא כחולה! (−5 שנ׳)' : '❌ לא כאן (−5 שנ׳)');
@@ -417,6 +419,7 @@ async function mzpStatsOf(topic, r) {
 // ✕: practice - leave at once; the daily in the middle of a picture - it counts as not found, continue later
 function mzpExit() {
   const a = MZPA, g = MZPG;
+  if (a && a.o.duel) { if (!confirm('לצאת מהדו-קרב? השאר ימשיכו בלעדיך.')) return; a.quit = true; a.done = true; mzpStopClock(); if (typeof zvStop === 'function') zvStop(); return go('mzvVs'); }
   if (a && !a.done && a.sc && g && g.kind === 'day') {
     if (!confirm('לצאת? התמונה הזאת תיחשב כלא נמצאה (0 נקודות). אפשר להמשיך אחר כך מהתמונה הבאה.')) return;
     a.quit = true; mzpFinish(false);
@@ -481,7 +484,7 @@ function mzpEnd() {
   $('mzEGrid').textContent = done.res.map(mzpEmo).join('');
   $('mzENote').textContent = `מצאתם את מצי ב-${done.res.filter((r) => r.f).length} מתוך 3 תמונות`;
   $('mzEList').innerHTML = done.res.map((r) => `<div class="it"><span class="t">${MZ_LV[r.lv]}<small>${r.f ? 'נמצא תוך ' + r.t + ' שניות' : 'לא נמצא'}${r.w ? ' · ' + (r.w === 1 ? 'טעות אחת' : r.w + ' טעויות') : ''}</small></span><span class="p">${mzpEmo(r)} +${r.p}</span></div>`).join('');
-  $('mzEShare').onclick = () => mzpShare(done, g.day);
+  $('mzEShare').hidden = false; $('mzEShare').onclick = () => mzpShare(done, g.day);
   $('mzEAgain').textContent = '♾️ אימון תמונות'; $('mzEAgain').onclick = () => mzpStart('pr');
   $('mzEBoard').onclick = () => { MZ.tab = 'pic'; go('mzvBoard'); };
   show('mzvEnd');
@@ -493,3 +496,400 @@ async function mzpShare(done, day) {
   try { await navigator.clipboard.writeText(text); toast('התוצאה הועתקה'); } catch (e) { prompt('העתיקו:', text); }
 }
 if (!$('mzv').hidden) mzpCardRender();
+
+// ---------- ⚔️ online duel of מצא את המצ (v73, Tom 1 Dec: "add the online vs") ----------
+// Built like עד מתי's duel. A match = 4 rounds: a medium text, a medium picture, a hard text, a hard picture. Room
+// /t/shzv-<code>: host {ty:'host', n, grp}; players {ty:'join', n}; host {ty:'start', rounds: [{k:'t', id, l, x} |
+// {k:'p', lv, seed}], players: [{u, n}]} (1-on-1: on the first join; a room with friends: when the host presses start,
+// 2-8 players). Each player plays the round on their own screen against the same deadline (server time) and sends
+// {ty:'res', i, f, n, w, p}. Round i starts ZV_REV after round i-1 ended (or 3.5 s after the start); it ends when
+// everyone sent, or at its time + 4 s (a silent player gets 0). {ty:'next', code} = a rematch room. Quick match: the
+// list /t/shzvlobby. Results /t/shmz-vs {r, n}; my record S.mz.vs; opponents S.h2h.mzv; invite gm 'mzv'; link #mzv=CODE.
+const ZV_REV = 7000, ZV_GRACE = 4000, ZV_MAXP = 400;
+let ZV = null;
+const zvNow = () => Date.now() + (CLK.off || 0);
+const zvName = () => (S.name || '').trim() || 'שחקן ' + (S.fb.u || 'xyz').slice(-3).toUpperCase();
+const zvSec = (r) => (r.k === 't' ? MZ_SEC : MZP_LV[r.lv].sec);
+function zvSt() { const x = mzSt(); if (!x.vs || typeof x.vs !== 'object') x.vs = { w: 0, l: 0, d: 0 }; return x; }
+function zvBusy() { return !!(ZV && ZV.st.start && !ZV.over && ZV.st.start.players.some((p) => p.u === ZV.me)); }
+function zvGroupCode() { return ZV && ZV.grp && !ZV.over && !ZV.dead && !ZV.st.start && ZV.st.host ? ZV.code : ''; }
+document.body.insertAdjacentHTML('beforeend', `
+<section id="mzvVs" class="screen" hidden>
+  <div class="top"><button class="small" data-go="mzv">→ למצא את המצ</button><span class="pill" id="zvStats"></span></div>
+  <h2>⚔️ מצא את המצ - דו-קרב אונליין</h2>
+  <p class="note" style="text-align:center;margin:0 0 8px">4 סיבובים: טקסט, תמונה, טקסט קשה ותמונה קשה. כולם משחקים באותו זמן - הכי הרבה נקודות מנצח.</p>
+  <input class="ans" id="zvName" maxlength="16" dir="auto" placeholder="השם שלכם במשחק">
+  <p class="fb" id="zvMsgT"></p>
+  <button class="big" id="zvQuickBtn">🎲 חיפוש יריב</button>
+  <p class="note" id="zvWaitN" style="text-align:center"></p>
+  <div class="row3"><button id="zvInvOnBtn">🟢 חבר מחובר</button><button id="zvRoomBtn">👥 חדר (עד 8)</button></div>
+  <div class="row"><input class="ans" id="zvCode" maxlength="5" placeholder="קוד חדר" style="direction:ltr;text-transform:uppercase;flex:1;min-width:0"><button id="zvJoinBtn">הצטרפות</button></div>
+  <details class="card h2h"><summary>📊 היריבים שלי</summary><div class="list" id="zvH2H"></div></details>
+</section>
+<section id="mzvWait" class="screen" hidden>
+  <div class="top"><button class="small" id="zvwBack">✖ ביטול</button></div>
+  <h2 id="zvwTitle" style="text-align:center"></h2>
+  <p id="zvwText" style="text-align:center"></p>
+  <div class="code" id="zvwCode" hidden></div>
+  <button id="zvwShare" hidden>📤 שליחת קישור</button>
+  <button class="big" id="zvwInv" hidden>📨 הזמנת חברים שמחוברים עכשיו</button>
+  <div class="list" id="zvwPlayers" hidden></div>
+  <button class="big" id="zvwStart" hidden></button>
+</section>`);
+$('mzvVs').querySelector('[data-go]').onclick = () => go('mzv');
+$('mzVsBtn').onclick = () => go('mzvVs');
+$('mzBar').parentNode.insertAdjacentHTML('afterend', '<div class="vchips" id="zvChipsT" hidden style="margin:0 0 6px"></div>');
+$('mzpBar').parentNode.insertAdjacentHTML('afterend', '<div class="vchips" id="zvChipsP" hidden style="margin:0 0 6px"></div>');
+function zvStop() {
+  if (!ZV) return;
+  const v = ZV;
+  v.dead = true; clearTimeout(v.poll); clearInterval(v.iv); clearInterval(v.lobbyT);
+  if (v.lobbyT && !v.st.start) post('shzvlobby', { ty: 'gone', code: v.code });
+  if (MZA && MZA.o.duel === v && !MZA.done) { MZA.quit = true; MZA.done = true; mzStopClock(); }
+  if (MZPA && MZPA.o.duel === v && !MZPA.done) { MZPA.quit = true; MZPA.done = true; mzpStopClock(); }
+  $('zvChipsT').hidden = $('zvChipsP').hidden = true; $('mzNext').disabled = $('mzpNext').disabled = false;
+  ZV = null;
+}
+function zvOpen(code, host, grp) {
+  zvStop();
+  const v = ZV = { code, topic: 'shzv-' + code, host, grp: !!grp, me: S.fb.u, msgs: new Set(), pk: '', st: { host: null, joins: [], start: null, res: {}, next: '' }, view: '', dead: false, over: false, sent: {}, kicked: new Set() };
+  const poll = async () => {
+    if (v.dead) return;
+    try {
+      const r = await fbCall('/t/' + v.topic + '.json?orderBy=%22%24key%22' + (v.pk ? '&startAt=%22' + encodeURIComponent(v.pk) + '%22' : ''));
+      if (r.ok) { const j = (await r.json()) || {}; for (const k of Object.keys(j).sort()) { zvTake(v, k, j[k]); if (k > v.pk) v.pk = k; } }
+    } catch (e) { /* next round */ }
+    v.poll = setTimeout(poll, window.SHAL_FETCH ? 250 : 800);
+  };
+  poll();
+  v.iv = setInterval(zvTick, 250);
+  return v;
+}
+function zvTake(v, k, m) {
+  if (v !== ZV || v.msgs.has(k) || !m || typeof m.m !== 'string') return;
+  v.msgs.add(k);
+  let o; try { o = JSON.parse(m.m); } catch (e) { return; }
+  if (!o || typeof o !== 'object') return;
+  o.u = m.u; o.t = +m.t || 0; o.k = k;
+  const st = v.st, LV = (l) => (MZ_LV[l] ? l : 'm');
+  if (o.ty === 'host' && !st.host) st.host = o;
+  else if (o.ty === 'join' && st.host && o.u !== st.host.u && !st.joins.some((x) => x.u === o.u) && !v.kicked.has(o.u)) st.joins.push(o);
+  else if (o.ty === 'start' && !st.start && st.host && o.u === st.host.u && Array.isArray(o.rounds) && Array.isArray(o.players)) {
+    o.rounds = o.rounds.slice(0, 6).map((r) => (r && r.k === 't' && typeof r.x === 'string' ? { k: 't', id: String(r.id || 'x').slice(0, 40), l: LV(r.l), x: r.x.slice(0, 700) }
+      : r && r.k === 'p' && Number.isFinite(+r.seed) ? { k: 'p', lv: LV(r.lv), seed: +r.seed >>> 0 } : null)).filter(Boolean);
+    o.players = o.players.slice(0, 8).map((p) => ({ u: String(p && p.u || ''), n: nm16(p && p.n) })).filter((p) => p.u);
+    if (o.rounds.length) st.start = o;
+  } else if (o.ty === 'res' && Number.isInteger(o.i) && o.i >= 0 && o.i < 6) {
+    const a = st.res[o.i] || (st.res[o.i] = {});
+    if (!a[o.u]) a[o.u] = o;
+  } else if (o.ty === 'next' && /^[A-Z0-9]{5}$/.test(o.code) && o.u !== v.me) st.next = o.code;
+  else if (o.ty === 'kick') kickOk(v.topic, o).then((ok) => {   // an admin removed a player: out of every list of this room
+    if (!ok || ZV !== v) return;
+    v.kicked.add(o.who);
+    st.joins = st.joins.filter((x) => x.u !== o.who);
+    if (st.start) st.start.players = st.start.players.filter((x) => x.u !== o.who || x.u === v.me);
+    v.lobbySig = ''; zvTick();
+  });
+}
+async function zvSend(o) {
+  const v = ZV;
+  for (let k = 0; k < 4 && v && !v.dead; k++) {
+    const t0 = Date.now(), key = await post(v.topic, o);
+    if (key) { if (typeof key === 'string') clockFrom(key, t0, Date.now()); return true; }
+    await new Promise((r) => setTimeout(r, 700));
+  }
+  return false;
+}
+function zvRounds() {   // the host picks: texts not in today's daily, random pictures
+  const today = new Set(mzDailyIds(mzDay())), text = (l) => {
+    const L = MZ.order[l].filter((id) => MZ.qs[id] && !MZ.qs[id].off && !today.has(id)), id = L[Math.floor(Math.random() * L.length)] || MZ.order[l][0], q = MZ.qs[id];
+    return { k: 't', id, l, x: q.x };
+  };
+  const pic = (lv) => ({ k: 'p', lv, seed: (Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0 });
+  return [text('m'), pic('m'), text('h'), pic('h')];
+}
+const zvPts = (i, u) => { const x = (ZV.st.res[i] || {})[u]; return x ? Math.max(0, Math.min(ZV_MAXP, Math.round(+x.p) || 0)) : 0; };
+function zvScores(upto) { const out = {}; for (const p of ZV.st.start.players) { out[p.u] = 0; for (let i = 0; i < upto; i++) out[p.u] += zvPts(i, p.u); } return out; }
+function zvChips(upto) {
+  const sc = zvScores(upto), P = ZV.st.start.players.slice().sort((a, b) => sc[b.u] - sc[a.u]);
+  const h = P.map((p) => `<span class="vchip ${p.u === ZV.me ? 'me' : ''}">${esc(p.n)} <b>${sc[p.u]}</b></span>`).join('');
+  $('zvChipsT').innerHTML = $('zvChipsP').innerHTML = h;
+}
+function zvTick() {
+  const v = ZV;
+  if (!v || v.dead) return;
+  const st = v.st;
+  if (['mzvWait', 'mzvPlay', 'mzvPic', 'mzvEnd'].every((id) => $(id).hidden)) { zvStop(); return; }   // the player left the duel screens
+  if (v.kicked.has(v.me) && !v.over) { v.over = true; zvMsg('🥾 מנהל/ת הוציא/ה אותך מהמשחק'); return; }
+  if (!st.start) {
+    if (st.host && v.host && !v.grp && st.joins.length && !v.starting) {   // 1-on-1: start with the first player who joins
+      v.starting = true;
+      zvSend({ ty: 'start', rounds: zvRounds(), players: [{ u: v.me, n: zvName() }, { u: st.joins[0].u, n: nm16(st.joins[0].n) }] });
+    }
+    if (v.grp && st.host) zvLobby();
+    return;
+  }
+  const S0 = st.start;
+  if (!S0.players.some((p) => p.u === v.me)) { if (!v.over) { v.over = true; if (v.onFull) v.onFull(); else zvMsg('המשחק בחדר הזה כבר התחיל'); } return; }
+  if (v.onStart) { const f = v.onStart; v.onStart = null; f(); }
+  if (v.lobbyT) { clearInterval(v.lobbyT); v.lobbyT = 0; post('shzvlobby', { ty: 'gone', code: v.code }); }
+  const now = zvNow(), P = S0.players.map((p) => p.u), n = S0.rounds.length;
+  let at = S0.t + 3500;
+  for (let i = 0; i < n; i++) {
+    const a = st.res[i] || {}, all = P.every((u) => a[u]);
+    if (now < at) return i === 0 ? zvCount(at) : zvShowRev(i - 1, at);
+    const end = all ? Math.max(at, ...P.map((u) => a[u].t)) : at + zvSec(S0.rounds[i]) * 1000 + ZV_GRACE;
+    if (!all && now < end) return zvShowRound(i, at);
+    at = end + ZV_REV;
+    if (i === n - 1 && now < at) return zvShowRev(i, at);
+  }
+  zvEnd();
+}
+function zvCount(at) {
+  if (ZV.view !== 'c') {
+    ZV.view = 'c';
+    const P = ZV.st.start.players;
+    zvWait(P.length === 2 ? '⚔️ ' + P[0].n + ' נגד ' + P[1].n : '👥 ' + P.length + ' שחקנים', P.map((p) => p.n).join(' · '), '');
+  }
+  $('zvwText').textContent = '4 סיבובים: 📝 טקסט · 🖼️ תמונה · 📝 קשה · 🖼️ קשה\nמתחילים בעוד ' + Math.max(1, Math.ceil((at - zvNow()) / 1000)) + '...';
+}
+const zvCur = (r) => (r.k === 't' ? MZA : MZPA);
+function zvPanel(r, pts, line, stats, btn) {   // under the text / the picture: the points, a line, the others, a waiting button
+  const t = r.k === 't', P = (id) => $(t ? id : id.replace('mz', 'mzp'));
+  P('mzPts').className = 'mzbig ' + (pts.cls || 'g'); P('mzPts').textContent = pts.t;
+  P('mzLine').textContent = line; P('mzStats').innerHTML = stats;
+  const b = P('mzNext'); b.disabled = true; b.onclick = null; b.textContent = btn;
+  P('mzAlt').hidden = true; P('mzRes').hidden = false;
+  if (t) $('mzHint').hidden = true;
+  if (ZV && ZV.fitV !== ZV.view) {   // fit once per view - the player may be zooming around the picture while waiting
+    ZV.fitV = ZV.view;
+    if (t) mzFit(); else { mzpFitView(); if (MZPA && MZPA.sc && MZPA.sc.m) mzpLook(MZPA.sc.m, 2.2); }
+  }
+}
+function zvShowRound(i, at) {
+  const v = ZV, S0 = v.st.start, r = S0.rounds[i], mine = (v.st.res[i] || {})[v.me], n = S0.rounds.length;
+  if (v.view !== 'q' + i) {
+    v.view = 'q' + i;
+    const until = at + zvSec(r) * 1000 - (CLK.off || 0), no = '⚔️ ' + (i + 1) + '/' + n + ' · ' + (r.k === 't' ? '📝' : '🖼️');   // short: the top bar is full
+    const done = (res) => {
+      if (!v.sent[i]) { v.sent[i] = true; zvSend({ ty: 'res', i, f: res.f, n: res.n || 1, w: res.w, p: res.p }); }
+      setTimeout(() => { if (ZV === v && v.view === 'q' + i) { v.wait = i; zvWaiting(i, at); } }, 500);
+    };
+    zvChips(i);
+    if (r.k === 't') mzPlay({ id: r.id, l: r.l, x: r.x }, { duel: v, no, until, onEnd: done });
+    else mzpPlay(r.seed, r.lv, { duel: v, no, until, onEnd: done });
+    $(r.k === 't' ? 'zvChipsT' : 'zvChipsP').hidden = false;
+    if (mine) { const a = zvCur(r); if (a) { a.done = true; a.quit = true; } v.wait = i; }   // back after sending this round
+  }
+  if (v.wait === i) zvWaiting(i, at);
+}
+function zvWaiting(i, at) {   // my round is done: my points, who we are waiting for
+  const v = ZV, r = v.st.start.rounds[i], a = v.st.res[i] || {}, mine = a[v.me];
+  const left = v.st.start.players.filter((p) => !a[p.u] && p.u !== v.me).map((p) => p.n), sec = Math.max(0, Math.ceil((at + zvSec(r) * 1000 - zvNow()) / 1000));
+  const sig = 'w' + i + left.join() + sec;
+  if (v.wsig === sig) return;
+  v.wsig = sig;
+  const p = mine ? zvPts(i, v.me) : 0;
+  zvPanel(r, { t: '+' + p + ' נק׳', cls: p ? 'g' : 'z' }, r.k === 't' && mine ? `מצאתם ${+mine.f || 0}/${+mine.n || 0}` : r.k === 'p' && mine ? (+mine.f ? 'מצאתם את מצי!' : 'מצי ניצח הפעם') : '', '',
+    left.length ? '⏳ ממתינים ל' + left.join(', ') + ' · עוד ' + sec + ' שנ׳' : '⏳ רגע...');
+}
+function zvShowRev(i, until) {   // between rounds: everyone's points in this round, the totals
+  const v = ZV, S0 = v.st.start, r = S0.rounds[i];
+  if (v.view !== 'v' + i) {
+    v.view = 'v' + i; v.wait = -1;
+    const a = zvCur(r);
+    if (a && !a.done) { if (r.k === 't') mzFinish(); else mzpFinish(false); }   // the deadline passed on the server first
+    if (r.k === 't' ? $('mzvPlay').hidden : $('mzvPic').hidden) show(r.k === 't' ? 'mzvPlay' : 'mzvPic');
+    zvChips(i + 1);
+    const res = v.st.res[i] || {}, rows = S0.players.map((p) => ({ n: p.n, me: p.u === v.me, p: zvPts(i, p.u), x: res[p.u] })).sort((x, y) => y.p - x.p);
+    const mineP = zvPts(i, v.me), best = rows[0] ? rows[0].p : 0;
+    const desc = (x) => (!x.x ? 'לא סיים/ה' : r.k === 't' ? 'מצא/ה ' + (+x.x.f || 0) + '/' + (+x.x.n || 0) : +x.x.f ? 'מצא/ה את מצי' : 'לא מצא/ה');
+    v.revStats = '<div class="list" style="margin:4px 0">' + rows.map((x) => `<div class="it"><span class="t">${esc(x.n)}${x.me ? ' (אתם)' : ''}<small>${desc(x)}</small></span><span class="p">+${x.p}</span></div>`).join('') + '</div>';
+    v.revPts = { t: mineP === best && mineP > 0 ? '🥇 +' + mineP + ' נק׳' : '+' + mineP + ' נק׳', cls: mineP ? 'g' : 'z' };
+  }
+  zvPanel(r, v.revPts, 'סיבוב ' + (i + 1) + ' מתוך ' + S0.rounds.length, v.revStats, (i + 1 < S0.rounds.length ? 'הסיבוב הבא בעוד ' : 'התוצאה בעוד ') + Math.max(1, Math.ceil((until - zvNow()) / 1000)) + '...');
+}
+function zvEnd() {
+  const v = ZV;
+  if (v.view === 'end') return;
+  v.view = 'end'; v.over = true;
+  const st = v.st, n = st.start.rounds.length, sc = zvScores(n), P = st.start.players.slice().sort((a, b) => sc[b.u] - sc[a.u]);
+  const top = sc[P[0].u], firsts = P.filter((p) => sc[p.u] === top).length, mineS = sc[v.me];
+  const res = mineS === top ? (firsts === 1 ? 'w' : 'd') : 'l';
+  const x = zvSt(); x.vs[res]++; save();
+  S.pend.push({ tp: 'shmz-vs', m: { r: res, n: S.name || '' } }); flush();
+  $('zvChipsT').hidden = $('zvChipsP').hidden = true;
+  $('mzEMode').textContent = res === 'w' ? '🏆 ניצחתם!' : res === 'd' ? '🤝 תיקו!' : '😅 הפסדתם הפעם';
+  $('mzETotal').textContent = mineS + ' נק׳';
+  $('mzEGrid').textContent = st.start.rounds.map((r, i) => { const m = (st.res[i] || {})[v.me]; return !m ? '⬜' : r.k === 't' ? (+m.f >= +m.n ? '✅' : +m.f ? '🟨' : '⬜') : +m.f ? '✅' : '❌'; }).join('');
+  $('mzENote').innerHTML = '<div class="list">' + h2hResults('mzv', mineS, P.filter((p) => p.u !== v.me).map((p) => ({ u: p.u, n: p.n, s: sc[p.u] }))) + '</div>';
+  let place = 0;
+  $('mzEList').innerHTML = P.map((p, k) => { if (k === 0 || sc[p.u] !== sc[P[k - 1].u]) place = k; return `<div class="it"><span class="t">${MEDAL[place] || place + 1 + '.'} ${esc(p.n)}${p.u === v.me ? ' (אתם)' : ''}</span><span class="p">${sc[p.u]}</span></div>`; }).join('');
+  $('mzEShare').hidden = true;
+  $('mzEAgain').textContent = '🔁 משחק חוזר'; $('mzEAgain').onclick = zvRematch;
+  $('mzEBoard').onclick = () => { MZ.tab = 'vs'; zvStop(); go('mzvBoard'); };
+  show('mzvEnd');
+  const watchNext = setInterval(() => {   // someone opened a rematch room: say so on the button
+    if (ZV !== v || $('mzvEnd').hidden) { clearInterval(watchNext); return; }
+    if (st.next) $('mzEAgain').textContent = '🔁 הצטרפו למשחק החוזר!';
+  }, 500);
+  if (typeof afterGameAd === 'function') afterGameAd();
+}
+async function zvRematch() {
+  const v = ZV;
+  if (v && v.st.next) return mzJoinCode(v.st.next);
+  const code = rid(5), grp = v ? v.grp : false;
+  if (v) await zvSend({ ty: 'next', code });
+  await zvHost(grp, code);
+}
+function zvMsg(t) { zvStop(); go('mzvVs'); $('zvMsgT').textContent = t; }
+function zvWait(title, text, code) {
+  $('zvwTitle').textContent = title; $('zvwText').textContent = text;
+  $('zvwCode').hidden = !code; $('zvwCode').textContent = code || '';
+  $('zvwShare').hidden = !code; $('zvwInv').hidden = true; $('zvwPlayers').hidden = true; $('zvwStart').hidden = true;
+  show('mzvWait');
+}
+function zvLobby() {   // a room with friends before the start
+  const v = ZV, st = v.st, lobby = [st.host].concat(st.joins).slice(0, 8), host = st.host.u === v.me;
+  const sig = lobby.map((m) => m.u).join() + host;
+  if (v.view === 'lobby' && v.lobbySig === sig) return;
+  v.view = 'lobby'; v.lobbySig = sig;
+  zvWait('👥 חדר מצא את המצ', host ? 'שלחו את הקישור או את הקוד לחברים, או הזמינו מי שמחובר. כשכולם בפנים - מתחילים.' : 'אתם בחדר! ממתינים שהמארח/ת יתחיל/תתחיל.', v.code);
+  $('zvwInv').hidden = lobby.length >= 8;
+  $('zvwPlayers').hidden = false;
+  $('zvwPlayers').innerHTML = `<div class="it"><span class="t"><b>בחדר: ${lobby.length}/8</b></span></div>` + lobby.map((m, k) => `<div class="it"><span class="t">${k ? '🎮' : '👑'} ${esc(nm16(m.n))}${m.u === v.me ? ' (אתם)' : ''}</span></div>`).join('');
+  $('zvwStart').hidden = !host;
+  $('zvwStart').disabled = lobby.length < 2;
+  $('zvwStart').textContent = lobby.length < 2 ? 'ממתינים לשחקן נוסף...' : '▶ התחלת המשחק (' + lobby.length + ' שחקנים)';
+}
+$('zvwStart').onclick = () => {
+  const v = ZV;
+  if (!v || v.starting || !v.st.host || v.st.host.u !== v.me) return;
+  const lobby = [v.st.host].concat(v.st.joins).slice(0, 8);
+  if (lobby.length < 2) return;
+  v.starting = true; $('zvwStart').disabled = true;
+  zvSend({ ty: 'start', rounds: zvRounds(), players: lobby.map((m) => ({ u: m.u, n: nm16(m.n) })) });
+};
+$('zvwInv').onclick = () => { if (!S.name) return toast('קודם בוחרים שם'); chatOpen('on'); };
+$('zvwShare').onclick = async () => {
+  const code = $('zvwCode').textContent, link = location.origin + location.pathname + '#mzv=' + code;
+  const text = '🔍 בואו לשחק מצא את המצ! קוד החדר: ' + code + '\n' + link;
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('הקישור הועתק'); } catch (e) { prompt('העתיקו:', text); }
+};
+$('zvwBack').onclick = () => { MZ.qtok++; zvStop(); go('mzvVs'); };
+async function zvHost(grp, code) {
+  try { await fbTok(); } catch (e) { zvMsg('אין חיבור לאינטרנט'); return null; }
+  code = code || rid(5);
+  const v = zvOpen(code, true, grp);
+  await zvSend({ ty: 'host', n: zvName(), grp: grp ? 1 : 0 });
+  if (ZV !== v) return null;
+  if (grp) { if (v.st.host) zvLobby(); else zvWait('👥 חדר מצא את המצ', 'פותחים חדר...', code); }
+  else zvWait('⚔️ חדר מצא את המצ', 'ממתינים ליריב. שלחו לחבר את הקוד או את הקישור:', code);
+  return v;
+}
+function zvTryJoin(code) {   // true when this player is in: a game started with them, or a room's lobby
+  return new Promise(async (res) => {
+    try { await fbTok(); } catch (e) { return res(false); }
+    const v = zvOpen(code, false, false), t0 = Date.now();
+    let sent = false, done = false;
+    const end = (ok) => { if (done) return; done = true; clearInterval(chk); res(ok); };
+    v.onStart = () => end(true);
+    v.onFull = () => end(false);
+    const chk = setInterval(() => {
+      if (ZV !== v || v.dead) return end(false);
+      const st = v.st;
+      if (st.host && st.host.u === v.me) return end(false);
+      if (st.host && !sent && !st.start) { sent = true; v.grp = !!st.host.grp; zvSend({ ty: 'join', n: zvName() }); }
+      if (sent && v.grp && !st.start && st.joins.some((m) => m.u === v.me)) return end(true);
+      if (Date.now() - t0 > 7000 && !st.start) { zvStop(); end(false); }
+    }, 150);
+  });
+}
+const mzFirst = (then) => (mzSt().tut ? then() : mzTutorial(then));
+async function mzJoinCode(code) {
+  if (!mzSt().tut) return mzTutorial(() => mzJoinCode(code));   // links and accepted invites: the practice text first
+  code = String(code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{5}$/.test(code)) { go('mzvVs'); $('zvMsgT').textContent = 'הקוד הוא 5 תווים'; return; }
+  MZ.qtok++;
+  zvWait('⏳ מצטרפים...', 'מתחברים לחדר ' + code, '');
+  if (!(await zvTryJoin(code))) zvMsg('החדר ' + code + ' לא נמצא, כבר מלא, או שהמשחק כבר התחיל');
+}
+// quick match (the list /t/shzvlobby): join whoever has waited longest, or open a room and wait in the list
+MZ.qtok = 0;
+async function zvLobbyWaits() {
+  try {
+    const r = await fbCall('/t/shzvlobby.json?orderBy=%22%24key%22&limitToLast=30');
+    if (!r.ok) return [];
+    const j = (await r.json()) || {}, last = {};
+    for (const k of Object.keys(j).sort()) { try { const o = JSON.parse(j[k].m); if (o && j[k].u) { o.u = j[k].u; o.t = +j[k].t || 0; last[o.u] = o; } } catch (e) { /* skip */ } }
+    return Object.values(last).filter((o) => o.ty === 'wait' && o.u !== S.fb.u && /^[A-Z0-9]{5}$/.test(o.code) && Math.abs(zvNow() - o.t) < 70000).sort((a, b) => (a.s || a.t) - (b.s || b.t));
+  } catch (e) { return []; }
+}
+async function zvQuick() {
+  const tok = ++MZ.qtok;
+  zvWait('🎲 מחפשים יריב...', 'בודקים מי מחכה עכשיו', '');
+  try { await fbTok(); } catch (e) { return zvMsg('אין חיבור לאינטרנט'); }
+  const tried = new Set();
+  for (const w of await zvLobbyWaits()) {
+    if (tok !== MZ.qtok) return;
+    if (tried.has(w.code)) continue;
+    tried.add(w.code);
+    $('zvwText').textContent = 'מצטרפים ל' + nm16(w.n) + '...';
+    if (await zvTryJoin(w.code)) return;
+  }
+  if (tok !== MZ.qtok) return;
+  const v = await zvHost(false);
+  if (!v || tok !== MZ.qtok) return;
+  const since = zvNow();
+  const postWait = () => { if (ZV === v && !v.st.start && tok === MZ.qtok) post('shzvlobby', { ty: 'wait', code: v.code, n: zvName(), s: since }); };
+  const look = async () => {   // every 5 s: someone who started waiting before me? the newer one moves
+    if (ZV !== v || v.st.start || tok !== MZ.qtok) return;
+    const older = (await zvLobbyWaits()).find((w) => ((w.s || w.t) < since || ((w.s || w.t) === since && w.u < S.fb.u)) && !tried.has(w.code));
+    if (older && ZV === v && !v.st.start && tok === MZ.qtok) {
+      tried.add(older.code);
+      zvStop();
+      zvWait('🎲 מחפשים יריב...', 'מצטרפים ל' + nm16(older.n) + '...', '');
+      if (!(await zvTryJoin(older.code)) && tok === MZ.qtok) zvQuick();
+    }
+  };
+  let k = 0;
+  v.lobbyT = setInterval(() => { if (++k % 4 === 0) postWait(); look(); }, 5000);
+  postWait(); setTimeout(look, 1200);
+  zvWait('🎲 מחפשים יריב...', 'ממתינים לשחקן נוסף. אפשר גם להזמין חבר עם הקוד:', v.code);
+}
+async function zvWaitCount() {
+  if ($('mzvVs').hidden) return;
+  try { await fbTok(); } catch (e) { return; }
+  const n = (await zvLobbyWaits()).length;
+  $('zvWaitN').textContent = n ? '🟢 ' + (n === 1 ? 'שחקן/ית אחד/ת מחפש/ת יריב עכשיו' : n + ' מחפשים יריב עכשיו') : 'אף אחד לא מחפש יריב כרגע';
+}
+setInterval(() => { if (!$('mzvVs').hidden && document.visibilityState === 'visible' && !DBOFF) zvWaitCount(); }, 20000);
+function zvRenderVs() {
+  const x = zvSt();
+  $('zvName').value = S.name || '';
+  $('zvStats').textContent = '🏆 ' + x.vs.w + ' · ✖ ' + x.vs.l + ' · 🤝 ' + x.vs.d;
+  $('zvH2H').innerHTML = h2hList('mzv');
+  $('zvMsgT').textContent = '';
+  zvWaitCount();
+}
+$('zvName').onchange = () => { const err = setName($('zvName').value); if (err) { toast(err); $('zvName').value = S.name || ''; } };
+// a duel with a friend who is online: the invite shows up inside their game (inbox { ty: 'inv', gm: 'mzv', code })
+async function mzInvite(u, n) {
+  if (!mzSt().tut) return mzTutorial(() => mzInvite(u, n));
+  if (!S.name) return toast('קודם בוחרים שם');
+  if (typeof chatClose === 'function') chatClose();
+  MZ.qtok++;
+  zvWait('⏳ הזמנה לדו-קרב', 'יוצרים חדר...', '');
+  const v = await zvHost(false);
+  if (!v) return;
+  const ok = await post('shin-' + u, { ty: 'inv', gm: 'mzv', n: S.name, code: v.code });
+  if (ZV !== v) return;
+  zvWait('⏳ הזמנת את ' + nm16(n), ok ? 'ההזמנה הופיעה אצלו/ה במשחק. ממתינים לתשובה...' : 'ההזמנה לא נשלחה - אפשר לשלוח את הקוד', v.code);
+  setTimeout(() => { if (ZV === v && !v.st.start) $('zvwText').textContent = nm16(n) + ' לא ענה/תה. אפשר לחכות, או לשלוח את הקוד למישהו אחר.'; }, 120000);
+}
+$('zvInvOnBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); chatOpen('on'); };
+$('zvQuickBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); mzFirst(() => zvQuick()); };
+$('zvRoomBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); mzFirst(() => { MZ.qtok++; zvWait('👥 חדר מצא את המצ', 'פותחים חדר...', ''); zvHost(true); }); };
+$('zvJoinBtn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); mzJoinCode($('zvCode').value); };
+$('zvCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('zvJoinBtn').click(); });

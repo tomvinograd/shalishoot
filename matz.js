@@ -150,7 +150,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <h1 class="homeh1" style="font-size:36px;white-space:nowrap">🔍 מצא את המצ</h1>
   <p class="tag hometag">מוצאים בטקסט כל <b>מ</b> שאחריה <b>צ</b> - גם <b>ם</b> בסוף מילה ו-<b>צ</b> בתחילת הבאה. מהר, ובלי ליפול במלכודות!</p>
   <div class="card daily" id="mzDailyCard"></div>
-  <div class="row3"><button id="mzBoardBtn">🏆 טבלה</button><button id="mzFreeBtn">♾️ אימון</button><button id="mzArchBtn">📚 ארכיון</button></div>
+  <div class="row3"><button id="mzVsBtn">⚔️ דו-קרב</button><button id="mzBoardBtn">🏆 טבלה</button><button id="mzArchBtn">📚 ארכיון</button></div>
   <div class="note" id="mzFreeN" style="text-align:center"></div>
   <details class="card fmt" style="text-align:right"><summary style="text-align:center;cursor:pointer;font-weight:800">🎖️ איך משחקים ואיך מחושבות הנקודות?</summary>
     <p>כל יום 3 טקסטים: קל, בינוני וקשה - אותם טקסטים לכולם. דקה לכל טקסט.</p>
@@ -159,6 +159,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <p>כל מצ = 10 נקודות. לחיצה על מילה בלי מצ = 3- נקודות ו-3 שניות פחות. מצאתם את כולם? כל שנייה שנשארה = נקודת בונוס.</p>
     <p>🟧 <b>מלכודות:</b> ס שנראית כמו ם (כוס צהובה), צמ הפוך (צמח), מ ו-צ עם אות ביניהן (מבצע). הן לא נחשבות.</p>
     <p>🖼️ <b>מצא את מצי:</b> בכל יום 3 תמונות עמוסות (קל, בינוני וקשה) - מוצאים את מצי, המ״צ עם הכומתה הכחולה, המשקפיים העגולים והחגורה הלבנה, ולוחצים עליו. נמצא = 50 נקודות + נקודה לכל שנייה שנשארה. לחיצה לא נכונה = 5 שניות פחות. זהירות מחיילים דומים עם כומתה בצבע אחר!</p>
+    <p>⚔️ <b>דו-קרב:</b> 4 סיבובים - טקסט, תמונה, טקסט קשה ותמונה קשה. כולם משחקים באותו זמן, ומי שצובר הכי הרבה נקודות מנצח. אחד על אחד או חדר עם חברים (עד 8).</p>
     <button id="mzTutBtn">🎓 טקסט אימון (בלי נקודות)</button>
   </details>
 </section>
@@ -189,7 +190,7 @@ document.body.insertAdjacentHTML('beforeend', `
 <section id="mzvBoard" class="screen" hidden>
   ${MZ_TOP('mzv', '<span class="pill" id="mzbMe"></span>')}
   <h2>🏆 טבלת מצא את המצ</h2>
-  <div class="tabs2"><button id="mzbTab-day" class="on">היום</button><button id="mzbTab-all">כל הזמנים</button><button id="mzbTab-pic">🖼️ מצי היום</button></div>
+  <div class="tabs2"><button id="mzbTab-day" class="on">היום</button><button id="mzbTab-all">כל הזמנים</button><button id="mzbTab-pic">🖼️ מצי</button><button id="mzbTab-vs">⚔️ דו-קרב</button></div>
   <p class="note" id="mzbNote"></p>
   <div class="list" id="mzbList"></div>
 </section>
@@ -229,13 +230,13 @@ function mzRenderHome() {
   const x = mzSt(), d = mzDay(), done = x.days[d], st = mzStreak(), cur = x.cur;
   $('mzStreak').textContent = st > 0 ? '🔥 רצף ' + st : '🔍';
   $('mzDailyCard').innerHTML = done
-    ? `<div class="num">האתגר היומי #${d} ✔</div><div class="score">${done.score} נק׳</div><div class="mzgrid">${done.res.map(mzEmo).join('')}</div><button id="mzDShare">📤 שיתוף</button><div class="sub">אתגר חדש בעוד ${untilTomorrow()} שעות</div>`
-    : `<div class="num">האתגר היומי #${d}</div><div class="sub">3 טקסטים - קל, בינוני וקשה - אותם לכולם היום</div><button class="big" id="mzDGo">${cur && cur.kind === 'day' && cur.day === d && cur.i > 0 ? '▶ המשך' : '▶ לאתגר היומי'}</button>`;
+    ? `<div class="num">האתגר היומי #${d} ✔</div><div class="score">${done.score} נק׳</div><div class="mzgrid">${done.res.map(mzEmo).join('')}</div><div class="row3"><button id="mzDShare">📤 שיתוף</button><button id="mzFreeBtn">♾️ אימון טקסטים</button></div><div class="sub">אתגר חדש בעוד ${untilTomorrow()} שעות</div>`
+    : `<div class="num">האתגר היומי #${d}</div><div class="sub">3 טקסטים - קל, בינוני וקשה - אותם לכולם היום</div><button class="big" id="mzDGo">${cur && cur.kind === 'day' && cur.day === d && cur.i > 0 ? '▶ המשך' : '▶ לאתגר היומי'}</button><button id="mzFreeBtn" style="margin-top:0">♾️ אימון טקסטים</button>`;
   if (done) $('mzDShare').onclick = () => mzShare(done, 'day', d); else $('mzDGo').onclick = () => mzStart('day', d);
+  $('mzFreeBtn').onclick = () => mzStart('pr');
   $('mzFreeN').textContent = x.prN ? 'שיחקתם באימון ' + x.prN + ' טקסטים' : '';
   if (typeof mzpCardRender === 'function') mzpCardRender();   // the picture mode's card (matzi.js)
 }
-$('mzFreeBtn').onclick = () => mzStart('pr');
 $('mzBoardBtn').onclick = () => go('mzvBoard');
 $('mzArchBtn').onclick = () => go('mzvArch');
 function mzRender(id) {   // go() calls this before showing a screen of this game
@@ -243,6 +244,7 @@ function mzRender(id) {   // go() calls this before showing a screen of this gam
   if (id === 'mzvBoard') mzRenderBoard();
   if (id === 'mzvArch') mzRenderArch();
   if (id === 'mzvAdm') { MZ.aq = null; mzRenderAdm(); }
+  if (id === 'mzvVs' && typeof zvRenderVs === 'function') zvRenderVs();
 }
 
 // ---------- one text on the screen ----------
@@ -253,7 +255,7 @@ function mzPlay(q, o) {
   mzStopClock();
   const sc = mzScan(q.x), R = mzHtml(q.x, sc), tw = Array.from({ length: R.n }, () => []), L = o.live || {};
   sc.tg.forEach(([i, j], k) => { const a = R.wOf[i], b = R.wOf[j]; tw[a].push(k); if (b !== a) tw[b].push(k); });
-  const a = MZA = { q, sc, tw, o, found: new Set((L.f || []).filter((k) => k < sc.tg.length)), wrong: +L.w || 0, wrongW: new Set(L.ww || []), left: L.left > 0 ? +L.left : MZ_SEC * 1000, done: false, last: performance.now(), bad: {}, saved: 0 };
+  const a = MZA = { q, sc, tw, o, found: new Set((L.f || []).filter((k) => k < sc.tg.length)), wrong: +L.w || 0, wrongW: new Set(L.ww || []), left: o.until ? o.until - Date.now() : L.left > 0 ? +L.left : MZ_SEC * 1000, pen: 0, done: false, last: performance.now(), bad: {}, saved: 0 };
   $('mzText').className = 'mztext'; $('mzText').innerHTML = R.h; $('mzText').style.fontSize = '';
   a.found.forEach((k) => mzMark(k, 'on'));
   a.wrongW.forEach((w) => { const el = $('mzText').querySelector(`[data-w="${w}"]`); if (el) el.classList.add('wr'); });
@@ -289,7 +291,8 @@ function mzTick() {
   if (!a || a.done) return;
   if ($('mzvPlay').hidden) { mzStopClock(); return; }   // left the screen another way: the saved state continues later
   const now = performance.now();
-  if (document.visibilityState === 'visible') a.left -= now - a.last;
+  if (a.o.until) a.left = a.o.until - Date.now() - a.pen;   // a duel: everyone's clock is the server's
+  else if (document.visibilityState === 'visible') a.left -= now - a.last;
   a.last = now;
   mzClock();
   if (now - a.saved > 1000) { a.saved = now; mzLive(); }
@@ -316,7 +319,7 @@ $('mzText').addEventListener('click', (e) => {
     const now = Date.now();
     if (now - (a.bad[w] || 0) < 700) return;   // a double tap = one mistake
     a.bad[w] = now; a.wrong++; a.wrongW.add(w);
-    if (!a.o.tut) a.left -= MZ_PEN * 1000;
+    if (!a.o.tut) { a.left -= MZ_PEN * 1000; a.pen += MZ_PEN * 1000; }
     el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad', 'wr');
     $('mzText').classList.remove('shake'); void $('mzText').offsetWidth; $('mzText').classList.add('shake');
     mzFly(el, a.o.tut ? '✗' : '−' + MZ_MISS, 'r'); mzVib([40, 30, 40]);
@@ -368,6 +371,7 @@ async function mzStatsOf(r) {   // the other players on this text (cached for 2 
 // so far, continue later from the next text
 function mzExit() {
   const a = MZA, g = MZG;
+  if (a && a.o.duel) { if (!confirm('לצאת מהדו-קרב? השאר ימשיכו בלעדיך.')) return; a.quit = true; a.done = true; mzStopClock(); if (typeof zvStop === 'function') zvStop(); return go('mzvVs'); }
   if (a && !a.done && a.o.tut) { const x = mzSt(); if (!x.tut) { x.tut = 1; save(); } a.done = true; return go('mzv'); }
   if (a && !a.done && g && a.o.daily) {
     if (!confirm('לצאת? הטקסט הזה ייגמר עם מה שמצאתם עד עכשיו. אפשר להמשיך אחר כך מהטקסט הבא.')) return;
@@ -457,7 +461,7 @@ function mzShowEnd(done, kind, day) {
   const all = done.res.filter((r) => r.f >= r.n).length, f = done.res.reduce((s, r) => s + r.f, 0), n = done.res.reduce((s, r) => s + r.n, 0);
   $('mzENote').textContent = `מצאתם ${f} מתוך ${n} מצ` + (all ? ' · ' + all + ' טקסטים מושלמים ✅' : '') + (kind === 'day' && mzStreak() > 1 ? ' · 🔥 רצף ' + mzStreak() + ' ימים' : '');
   $('mzEList').innerHTML = done.res.map((r) => { const q = MZ.qs[r.id]; return `<div class="it"><span class="t">${MZ_LV[r.l] || ''}: ${esc(q ? q.x.slice(0, 48) + '...' : '?')}<small>מצאתם ${r.f}/${r.n}${r.w ? ' · ' + (r.w === 1 ? 'טעות אחת' : r.w + ' טעויות') : ''}${r.b ? ' · בונוס ' + r.b : ''}</small></span><span class="p">${mzEmo(r)} +${r.p}</span></div>`; }).join('');
-  $('mzEShare').onclick = () => mzShare(done, kind, day);
+  $('mzEShare').hidden = false; $('mzEShare').onclick = () => mzShare(done, kind, day);
   $('mzEAgain').textContent = kind === 'arch' ? '📚 חזרה לארכיון' : '♾️ לאימון';
   $('mzEAgain').onclick = () => (kind === 'arch' ? go('mzvArch') : mzStart('pr'));
   $('mzEBoard').onclick = () => { MZ.tab = kind === 'day' ? 'day' : 'all'; go('mzvBoard'); };
@@ -472,17 +476,25 @@ async function mzShare(done, kind, day) {
 // ---------- boards and the archive ----------
 const MZ_MAX = 600;   // more than any day can give (a sanity check on the boards)
 async function mzRenderBoard() {
-  ['day', 'all', 'pic'].forEach((t) => $('mzbTab-' + t).classList.toggle('on', MZ.tab === t));
+  ['day', 'all', 'pic', 'vs'].forEach((t) => $('mzbTab-' + t).classList.toggle('on', MZ.tab === t));
   $('mzbList').innerHTML = '<div class="lbrow"><span class="t">טוענים...</span></div>';
   const tab = MZ.tab, d = mzDay();
   await namesLoad();
-  const msgs = await lbRead(tab === 'day' ? 'shmz-d' + d : tab === 'pic' ? 'shmzp-d' + d : 'shmz-all');
+  const msgs = await lbRead(tab === 'day' ? 'shmz-d' + d : tab === 'pic' ? 'shmzp-d' + d : tab === 'vs' ? 'shmz-vs' : 'shmz-all');
   if (tab !== MZ.tab) return;
   if (!msgs) { $('mzbList').innerHTML = '<div class="lbrow"><span class="t">אין חיבור לאינטרנט</span></div>'; return; }
   const P = new Map(), nm = (o) => String(o.n || '').slice(0, 16);
   if (tab === 'day' || tab === 'pic') {
     for (const o of msgs) if (!P.has(o.u) && +o.s >= 0 && +o.s <= MZ_MAX) P.set(o.u, { n: nm(o), v: +o.s });
     $('mzbNote').textContent = (tab === 'pic' ? '🖼️ מצא את מצי #' : 'הטקסטים של היום #') + d + ' - הניקוד של המשחק הראשון של כל שחקן';
+  } else if (tab === 'vs') {   // duel wins
+    for (const o of msgs) {
+      const x = P.get(o.u) || { v: 0, games: 0 };
+      if (o.r === 'w') x.v++;
+      if (['w', 'l', 'd'].includes(o.r)) x.games++;
+      if (o.n) x.n = nm(o); P.set(o.u, x);
+    }
+    $('mzbNote').textContent = 'ניצחונות בדו-קרבות מצא את המצ';
   } else {
     const seen = new Set();
     for (const o of msgs) {
@@ -494,16 +506,16 @@ async function mzRenderBoard() {
     }
     $('mzbNote').textContent = 'כל הנקודות מכל האתגרים היומיים';
   }
-  const rows = [...P.entries()].map(([u, x]) => ({ u, ...x, n: x.n || 'שחקן' })).sort((a, b) => b.v - a.v);
+  const rows = [...P.entries()].map(([u, x]) => ({ u, ...x, n: x.n || 'שחקן' })).filter((x) => tab !== 'vs' || x.games).sort((a, b) => b.v - a.v);
   const meI = rows.findIndex((x) => x.u === S.fb.u);
   $('mzbMe').textContent = meI >= 0 ? 'המקום שלך: ' + (meI + 1) + ' מתוך ' + rows.length : rows.length + ' שחקנים';
   const row = (x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(boardName(x))}${x.u === S.fb.u ? ' (אתם)' : ''}` +
-    (tab === 'all' ? ` <small style="color:var(--dim)">· ${x.days} ימים</small>` : '') + `</span><span class="v">${x.v} נק׳</span></div>`;
+    (tab === 'all' ? ` <small style="color:var(--dim)">· ${x.days} ימים</small>` : tab === 'vs' ? ` <small style="color:var(--dim)">· ${x.games} משחקים</small>` : '') + `</span><span class="v">${x.v}${tab === 'vs' ? ' 🏆' : ' נק׳'}</span></div>`;
   let html = rows.slice(0, 50).map(row).join('');
   if (meI >= 50) html += '<div class="lbrow"><span class="t" style="text-align:center">...</span></div>' + row(rows[meI], meI);
   $('mzbList').innerHTML = html || '<div class="lbrow"><span class="t">עוד אין תוצאות - היו הראשונים!</span></div>';
 }
-['day', 'all', 'pic'].forEach((t) => { $('mzbTab-' + t).onclick = () => { MZ.tab = t; mzRenderBoard(); }; });
+['day', 'all', 'pic', 'vs'].forEach((t) => { $('mzbTab-' + t).onclick = () => { MZ.tab = t; mzRenderBoard(); }; });
 function mzRenderArch() {
   const x = mzSt(), today = mzDay(), rows = [];
   for (let d = today - 1; d >= 1; d--) {
