@@ -119,9 +119,9 @@ AR_GAMES.push({
   },
 });
 
-// 🚀 גלים
+// 🚀 קרב יריות (id waves)
 AR_GAMES.push({
-  id: 'waves', ico: '🚀', name: 'גלים', w: 360, h: 600, desc: 'גוררים את המטוס לכל הכיוונים - הוא יורה לבד. מפילים את כל הגל לפני שהוא יורד אליכם, ולא נתקלים בהם. 3 פגיעות ונגמר.',
+  id: 'waves', ico: '🚀', name: 'קרב יריות', w: 360, h: 600, desc: 'גוררים את המטוס לכל הכיוונים - הוא יורה לבד. מפילים את כל הגל לפני שהוא יורד אליכם, ולא נתקלים בהם. 3 פגיעות ונגמר.',
   init(api) { this.api = api; this.x = 180; this.y = this.h - 50; this.lives = 3; this.score = 0; this.wave = 0; this.shots = []; this.bombs = []; this.fire = 0; this.inv = 0; this.boom = []; this.next(); },
   next() {
     this.wave++; const rows = Math.min(5, 2 + Math.floor(this.wave / 2)), cols = 6;
