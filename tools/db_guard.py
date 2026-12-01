@@ -115,6 +115,37 @@ def estimate(tok, keys):
     return hours * MB_PER_HOUR * 1024 ** 2 + sc * SC_MSG_BYTES, 0.0, len(online), hours
 
 
+def activity(tok, keys):
+    """v120 (Tom: a page to watch the players' activity): before clean() deletes the who-is-online beats (kept 6 h), sum up
+    every finished hour into /t/shact {h: hour number (UTC ms / 3600000), n: players, us: their ids (first 8 letters),
+    g: {game: beats}} - one beat = up to 80 s on that game. The admins' activity page reads these."""
+    now_min = int(time.time() // 60)
+    last = db(tok, 'GET', '/t/shact.json', params={'orderBy': '"$key"', 'limitToLast': '1'}) or {}
+    done_h = -1
+    for v in last.values():
+        try:
+            done_h = int(json.loads(v['m']).get('h', -1))
+        except Exception:
+            pass
+    mins = sorted(int(k[5:]) for k in keys if k.startswith('shon-') and k[5:].isdigit())
+    hours = sorted({m // 60 for m in mins if m // 60 > done_h and (m // 60) * 60 + 59 <= now_min - 3})
+    for h in hours:
+        users, games = set(), {}
+        for m in (m for m in mins if m // 60 == h):
+            for v in (db(tok, 'GET', f'/t/shon-{m}.json') or {}).values():
+                try:
+                    g = json.loads(v.get('m') or '{}').get('g')
+                except Exception:
+                    continue
+                if not v.get('u') or not isinstance(g, str) or g == 'off':
+                    continue
+                users.add(v['u'][:8])
+                games[g[:12]] = games.get(g[:12], 0) + 1
+        m = {'h': h, 'n': len(users), 'us': sorted(users), 'g': games}
+        db(tok, 'POST', '/t/shact.json', data=json.dumps({'u': 'guard', 't': {'.sv': 'timestamp'}, 'm': json.dumps(m)}))
+        print(f'activity hour {h}: {len(users)} players, {sum(games.values())} beats')
+
+
 def room_quiet(tok, k, ms):
     last = db(tok, 'GET', f'/t/{k}.json', params={'orderBy': '"$key"', 'limitToLast': '1'}) or {}
     t = max([int(v.get('t') or 0) for v in last.values()] or [0])
@@ -195,6 +226,10 @@ def main():
     tok = google_token(json.loads(sa))
     keys = list((db(tok, 'GET', '/t.json', params={'shallow': 'true'}) or {}).keys())
     dl, st, cn, hours = estimate(tok, keys)
+    try:
+        activity(tok, keys)
+    except Exception as e:   # noqa: BLE001 - the history is nice to have; the guard's real work must go on
+        print('activity summary failed:', e)
     lv = level(dl, st, cn)
     print(f'this month ~{hours:.1f} hours of play -> estimated downloads {dl / 1024 ** 3:.3f} GB ({dl / FREE_DL:.1%} of 8 GB), players online now {int(cn)} -> {lv}')
     prev = last_status(tok)
