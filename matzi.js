@@ -438,6 +438,7 @@ const mzpDaySeed = (d, i) => mzpSeed('mzp|' + d + '|' + i);
 function mzpStart(kind, day) {   // kind: day | arch (v74) | pr
   const x = mzpSt();
   if (kind === 'pr') { MZPG = { kind: 'pr', i: x.pprN || 0 }; return mzpPractice(); }
+  if (kind === 'rep') { MZPG = { kind: 'rep', day, i: 0, res: [], live: null }; return mzpNext(); }   // v118 (Tom): replay an archive day - the same pictures, nothing saved, the first result stays
   if (!x.parch || typeof x.parch !== 'object') x.parch = {};
   if (x.pdays[day] || (kind === 'arch' && x.parch[day])) return go('mzv');
   const key = kind === 'arch' ? 'pacur' : 'pcur', cur = x[key];
@@ -453,14 +454,14 @@ function mzpRenderArch() {   // past days of pictures (not for the board)
     rows.push(`<button class="it" data-pd="${d}"><span class="t">יום #${d}<small>3 תמונות - קל, בינוני וקשה</small></span><span class="st" style="color:${own ? 'var(--good)' : 'var(--gold)'}">${own ? own.score + ' נק׳ ' + own.res.map(mzpEmo).join('') : cur ? '▶ המשך' : '▶ לשחק'}</span></button>`);
   }
   $('mzArchList').innerHTML = rows.join('') || '<div class="it">עוד אין ימים קודמים - התמונות התחילו היום</div>';
-  $('mzArchList').querySelectorAll('button[data-pd]').forEach((b) => { const d = +b.dataset.pd; b.onclick = () => (x.pdays[d] || P[d] ? toast('כבר שיחקתם ביום הזה') : mzpStart('arch', d)); });
+  $('mzArchList').querySelectorAll('button[data-pd]').forEach((b) => { const d = +b.dataset.pd; b.onclick = () => (x.pdays[d] || P[d] ? (confirm('לשחק שוב את יום #' + d + '? אותן 3 תמונות, והתוצאה הראשונה נשארת') && mzpStart('rep', d)) : mzpStart('arch', d)); });
 }
 function mzpNext() {
   const g = MZPG;
   if (g.i >= 3) return mzpEnd();
   const i = g.i, lv = MZP_LVS[i];
   mzpPlay(mzpDaySeed(g.day, i), lv, {
-    no: '🖼️ ' + (g.kind === 'arch' ? 'ארכיון #' : '#') + g.day + ' · ' + MZ_LV[lv] + ' ' + (i + 1) + '/3',
+    no: '🖼️ ' + (g.kind === 'arch' ? 'ארכיון #' : g.kind === 'rep' ? '🔁 שוב #' : '#') + g.day + ' · ' + MZ_LV[lv] + ' ' + (i + 1) + '/3',
     live: g.live && g.live.i === i ? g.live : null,
     onLive: (st) => { g.live = Object.assign({ i }, st); save(); },
     onEnd: (r, a) => {
@@ -486,7 +487,7 @@ function mzpPractice() {
 function mzpEnd() {
   const g = MZPG, x = mzpSt(), score = g.res.reduce((s, r) => s + r.p, 0), done = { score, res: g.res.slice(), at: Date.now() };
   if (g.kind === 'arch') { x.parch[g.day] = done; x.pacur = null; }
-  else x.pcur = null;
+  else if (g.kind !== 'rep') x.pcur = null;
   if (g.kind === 'day' && !x.pdays[g.day]) {
     x.pdays[g.day] = done;
     const n = S.name || '';
@@ -494,13 +495,13 @@ function mzpEnd() {
     flush();
   }
   save();
-  $('mzEMode').textContent = (g.kind === 'arch' ? '🖼️ ארכיון: יום #' : '🖼️ מצא את מצי #') + g.day;
+  $('mzEMode').textContent = (g.kind === 'arch' ? '🖼️ ארכיון: יום #' : g.kind === 'rep' ? '🖼️ 🔁 שוב: יום #' : '🖼️ מצא את מצי #') + g.day;
   $('mzETotal').textContent = score + ' נק׳';
   $('mzEGrid').textContent = done.res.map(mzpEmo).join('');
   $('mzENote').textContent = `מצאתם את מצי ב-${done.res.filter((r) => r.f).length} מתוך 3 תמונות`;
   $('mzEList').innerHTML = done.res.map((r) => `<div class="it"><span class="t">${MZ_LV[r.lv]}<small>${r.f ? 'נמצא תוך ' + r.t + ' שניות' : 'לא נמצא'}${r.w ? ' · ' + (r.w === 1 ? 'טעות אחת' : r.w + ' טעויות') : ''}</small></span><span class="p">${mzpEmo(r)} +${r.p}</span></div>`).join('');
   $('mzEShare').hidden = false; $('mzEShare').onclick = () => mzpShare(done, g.day);
-  $('mzEAgain').textContent = g.kind === 'arch' ? '📚 חזרה לארכיון' : '♾️ אימון תמונות'; $('mzEAgain').onclick = () => (g.kind === 'arch' ? (MZ.arch = 'p', go('mzvArch')) : mzpStart('pr'));
+  $('mzEAgain').textContent = g.kind === 'arch' || g.kind === 'rep' ? '📚 לארכיון' : '♾️ אימון תמונות'; $('mzERep').hidden = !(g.day < mzDay()); $('mzERep').onclick = () => mzpStart('rep', g.day); $('mzEAgain').onclick = () => (g.kind === 'arch' || g.kind === 'rep' ? (MZ.arch = 'p', go('mzvArch')) : mzpStart('pr'));
   $('mzEBoard').onclick = () => { MZ.tab = 'pic'; go('mzvBoard'); };
   show('mzvEnd');
   if (typeof afterGameAd === 'function') afterGameAd();

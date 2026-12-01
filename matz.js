@@ -185,7 +185,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <div class="mzgrid" id="mzEGrid"></div>
   <p style="text-align:center" id="mzENote"></p>
   <button class="big" id="mzEShare">📤 שיתוף התוצאה</button>
-  <div class="row3"><button id="mzEAgain"></button><button id="mzEBoard">🏆 לטבלה</button></div>
+  <div class="row3"><button id="mzEAgain"></button><button id="mzERep" hidden>🔁 לשחק שוב</button><button id="mzEBoard">🏆 לטבלה</button></div>
   <div class="list" id="mzEList"></div>
 </section>
 <section id="mzvBoard" class="screen" hidden>
@@ -434,7 +434,7 @@ function mzNextT() {
   const q = MZ.qs[g.ids[g.i]];
   if (!q) { g.i++; return mzNextT(); }
   mzPlay(q, {
-    daily: 1, no: (g.kind === 'day' ? '#' + g.day : 'ארכיון #' + g.day) + ' · ' + MZ_LV[q.l] + ' ' + (g.i + 1) + '/' + g.ids.length,
+    daily: 1, no: (g.kind === 'day' ? '#' + g.day : g.kind === 'rep' ? '🔁 שוב #' + g.day : 'ארכיון #' + g.day) + ' · ' + MZ_LV[q.l] + ' ' + (g.i + 1) + '/' + g.ids.length,
     live: g.live && g.live.id === q.id ? g.live : null,
     onLive: (st) => { g.live = Object.assign({ id: q.id }, st); save(); },
     onEnd: (r) => {
@@ -474,15 +474,17 @@ function mzEnd() {
   if (typeof afterGameAd === 'function') afterGameAd();
 }
 function mzShowEnd(done, kind, day) {
-  $('mzEMode').textContent = kind === 'day' ? 'האתגר היומי #' + day : 'ארכיון: יום #' + day;
+  $('mzEMode').textContent = kind === 'day' ? 'האתגר היומי #' + day : kind === 'rep' ? '🔁 שוב: יום #' + day : 'ארכיון: יום #' + day;
   $('mzETotal').textContent = done.score + ' נק׳';
   $('mzEGrid').textContent = done.res.map(mzEmo).join('');
   const all = done.res.filter((r) => r.f >= r.n).length, f = done.res.reduce((s, r) => s + r.f, 0), n = done.res.reduce((s, r) => s + r.n, 0);
   $('mzENote').textContent = `מצאתם ${f} מתוך ${n} מצ` + (all ? ' · ' + all + ' טקסטים מושלמים ✅' : '') + (kind === 'day' && mzStreak() > 1 ? ' · 🔥 רצף ' + mzStreak() + ' ימים' : '');
   $('mzEList').innerHTML = done.res.map((r) => { const q = MZ.qs[r.id]; return `<div class="it"><span class="t">${MZ_LV[r.l] || ''}: ${esc(q ? q.x.slice(0, 48) + '...' : '?')}<small>מצאתם ${r.f}/${r.n}${r.w ? ' · ' + (r.w === 1 ? 'טעות אחת' : r.w + ' טעויות') : ''}${r.b ? ' · בונוס ' + r.b : ''}</small></span><span class="p">${mzEmo(r)} +${r.p}</span></div>`; }).join('');
-  $('mzEShare').hidden = false; $('mzEShare').onclick = () => mzShare(done, kind, day);
-  $('mzEAgain').textContent = kind === 'arch' ? '📚 חזרה לארכיון' : '♾️ לאימון';
-  $('mzEAgain').onclick = () => (kind === 'arch' ? go('mzvArch') : mzStart('pr'));
+  $('mzEShare').hidden = false; $('mzEShare').onclick = () => mzShare(done, kind === 'rep' ? 'arch' : kind, day);
+  $('mzEAgain').textContent = kind === 'arch' || kind === 'rep' ? '📚 לארכיון' : '♾️ לאימון';
+  $('mzEAgain').onclick = () => (kind === 'arch' || kind === 'rep' ? (MZ.arch = 't', go('mzvArch')) : mzStart('pr'));
+  $('mzERep').hidden = !(day < mzDay());   // v118 (Tom): replay an archive day - the same questions, nothing saved, the first result stays
+  $('mzERep').onclick = () => mzStart('rep', day);
   $('mzEBoard').onclick = () => { MZ.tab = kind === 'day' ? 'day' : 'all'; go('mzvBoard'); };
   show('mzvEnd');
 }

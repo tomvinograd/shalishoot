@@ -249,7 +249,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <div class="amgrid" id="amEGrid"></div>
   <p style="text-align:center" id="amENote"></p>
   <button class="big" id="amEShare">📤 שיתוף התוצאה</button>
-  <div class="row3"><button id="amEAgain"></button><button id="amEBoard">🏆 לטבלה</button></div>
+  <div class="row3"><button id="amEAgain"></button><button id="amERep" hidden>🔁 לשחק שוב</button><button id="amEBoard">🏆 לטבלה</button></div>
   <div class="list amrows" id="amEList"></div>
 </section>
 <section id="amvBoard" class="screen" hidden>
@@ -355,7 +355,7 @@ function amShowQ() {
   const g = AMG, q = amQ(g.ids[g.i]);
   if (!q) { g.i++; return g.i < g.ids.length ? amShowQ() : amEnd(); }
   $('amVsBoard').hidden = true; $('amWaitNote').textContent = '';
-  $('amNo').textContent = (g.kind === 'day' ? 'יומי #' + g.day + ' · ' : g.kind === 'arch' ? 'ארכיון #' + g.day + ' · ' : 'אימון · ') + 'שאלה ' + (g.i + 1) + '/' + g.ids.length;
+  $('amNo').textContent = (g.kind === 'day' ? 'יומי #' + g.day + ' · ' : g.kind === 'arch' ? 'ארכיון #' + g.day + ' · ' : g.kind === 'rep' ? '🔁 שוב #' + g.day + ' · ' : 'אימון · ') + 'שאלה ' + (g.i + 1) + '/' + g.ids.length;
   $('amScore').textContent = g.res.reduce((s, r) => s + r.p, 0);
   amAsk(q, Date.now() + AM_SEC * 1000, (v) => amSolo(v));
   show('amvPlay');
@@ -469,7 +469,7 @@ function amExit() {
     stop(); avStop(); go('amvVs'); return;
   }
   const g = AMG, onQ = !$('amvPlay').hidden && a && !a.done && !a.tut;
-  if (g && onQ && g.kind !== 'pr') {
+  if (g && onQ && g.kind !== 'pr' && g.kind !== 'rep') {
     if (!confirm('לצאת? השאלה הזאת תיחשב כלא נענתה (0 נקודות). אפשר להמשיך אחר כך מהשאלה הבאה.')) return;
     stop();
     g.res.push({ id: g.ids[g.i], v: null, p: 0, o: 0 }); g.i++; save();
@@ -504,7 +504,7 @@ function amSolo(v) {
   const g = AMG, q = amQ(g.ids[g.i]), p = amPts(q, v), o = amOver(q, v) ? 1 : 0;
   g.res.push({ id: q.id, v, p, o });
   amSt().seen[q.id] = Date.now();
-  if (g.kind !== 'arch') amStatPost(q, v, p, g.kind === 'day' ? g.day : 0);
+  if (g.kind !== 'arch' && g.kind !== 'rep') amStatPost(q, v, p, g.kind === 'day' ? g.day : 0);
   g.i++; save();
   const no = (g.kind === 'day' ? 'יומי #' + g.day + ' · ' : '') + 'שאלה ' + g.i + '/' + g.ids.length, total = g.res.reduce((s, r) => s + r.p, 0);
   setTimeout(() => {   // a moment to see the locked number
@@ -595,16 +595,18 @@ function amEnd() {
   if (typeof afterGameAd === 'function') afterGameAd();
 }
 function amShowEnd(done, kind, day) {
-  $('amEMode').textContent = kind === 'day' ? 'האתגר היומי #' + day : kind === 'arch' ? 'ארכיון: יום #' + day : '♾️ אימון';
+  $('amEMode').textContent = kind === 'day' ? 'האתגר היומי #' + day : kind === 'arch' ? 'ארכיון: יום #' + day : kind === 'rep' ? '🔁 שוב: יום #' + day : '♾️ אימון';
   $('amETotal').textContent = done.score + ' / ' + AM_MAX;
   $('amEGrid').textContent = done.res.map((r) => amEmoji(r.p, r.o)).join('');
   const safe = done.res.filter((r) => r.p > 0).length, bul = done.res.filter((r) => r.p >= AM_BUL).length;
   $('amENote').textContent = `קיבלתם נקודות ב-${safe} מתוך ${done.res.length}` + (bul ? ' · 🎯 ' + bul + ' בול' : '') + (kind === 'day' && amStreak() > 1 ? ' · 🔥 רצף ' + amStreak() + ' ימים' : '');
   $('amEList').innerHTML = done.res.map((r) => { const q = amQ(r.id) || { q: '?', t: 'n', a: NaN }; return `<div class="it"><span class="t">${esc(q.q)}<small>תשובה: ${esc(amFmt(q, q.a))}${q.u ? ' ' + esc(q.u) : ''} · ${r.v == null ? 'לא נענתה' : 'עצרתם על ' + esc(amFmt(q, r.v))}</small></span><span class="p">${amEmoji(r.p, r.o)} +${r.p}</span></div>`; }).join('');
   $('amEShare').hidden = kind === 'pr';
-  $('amEShare').onclick = () => amShare(done, kind, day);
-  $('amEAgain').textContent = kind === 'pr' ? '♾️ עוד אימון' : kind === 'arch' ? '📚 חזרה לארכיון' : '♾️ לאימון חופשי';
-  $('amEAgain').onclick = () => (kind === 'arch' ? go('amvArch') : amStart('pr'));
+  $('amEShare').onclick = () => amShare(done, kind === 'rep' ? 'arch' : kind, day);
+  $('amEAgain').textContent = kind === 'pr' ? '♾️ עוד אימון' : kind === 'arch' || kind === 'rep' ? '📚 לארכיון' : '♾️ לאימון חופשי';
+  $('amEAgain').onclick = () => (kind === 'arch' || kind === 'rep' ? go('amvArch') : amStart('pr'));
+  $('amERep').hidden = kind === 'pr' || !(day < amDay());   // v118 (Tom): replay an archive day - the same questions, nothing saved, the first result stays
+  $('amERep').onclick = () => amStart('rep', day);
   $('amEBoard').onclick = () => { AM.tab = kind === 'day' ? 'day' : 'all'; go('amvBoard'); };
   show('amvEnd');
 }

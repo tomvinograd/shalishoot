@@ -149,7 +149,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <div class="mtgrid" id="mtEGrid"></div>
   <p style="text-align:center" id="mtENote"></p>
   <button class="big" id="mtEShare">📤 שיתוף התוצאה</button>
-  <div class="row3"><button id="mtEAgain"></button><button id="mtEBoard">🏆 לטבלה</button></div>
+  <div class="row3"><button id="mtEAgain"></button><button id="mtERep" hidden>🔁 לשחק שוב</button><button id="mtEBoard">🏆 לטבלה</button></div>
   <div class="list mtrows" id="mtEList"></div>
 </section>
 <section id="mtvBoard" class="screen" hidden>
@@ -253,7 +253,7 @@ function mtShowQ() {
   const g = MTG, q = mtQ(g.ids[g.i]);
   if (!q) { g.i++; return g.i < g.ids.length ? mtShowQ() : mtEnd(); }
   $('mtVsBoard').hidden = true; $('mtWaitNote').textContent = '';
-  $('mtNo').textContent = (g.kind === 'day' ? 'יומי #' + g.day + ' · ' : g.kind === 'arch' ? 'ארכיון #' + g.day + ' · ' : 'אימון · ') + 'שאלה ' + (g.i + 1) + '/' + g.ids.length;
+  $('mtNo').textContent = (g.kind === 'day' ? 'יומי #' + g.day + ' · ' : g.kind === 'arch' ? 'ארכיון #' + g.day + ' · ' : g.kind === 'rep' ? '🔁 שוב #' + g.day + ' · ' : 'אימון · ') + 'שאלה ' + (g.i + 1) + '/' + g.ids.length;
   $('mtScore').textContent = g.res.reduce((s, r) => s + r.p, 0);
   mtAsk(q, Date.now() + MT_SEC * 1000, (lo, hi) => mtSolo(lo, hi));
   show('mtvPlay');
@@ -309,7 +309,7 @@ function mtExit() {
     mvStop(); go('mtvVs'); return;
   }
   const g = MTG, a = MTA, onQ = !$('mtvPlay').hidden && a && !a.done;
-  if (g && onQ && g.kind !== 'pr') {
+  if (g && onQ && g.kind !== 'pr' && g.kind !== 'rep') {
     if (!confirm('לצאת? השאלה הזאת תיחשב כלא נענתה (0 נקודות). אפשר להמשיך אחר כך מהשאלה הבאה.')) return;
     a.done = true; clearInterval(a.t);
     g.res.push({ id: g.ids[g.i], lo: null, hi: null, p: 0 }); g.i++; save();
@@ -335,7 +335,7 @@ function mtSolo(lo, hi) {
   const g = MTG, q = mtQ(g.ids[g.i]), p = lo == null ? 0 : mtPts(q, lo, hi);
   g.res.push({ id: q.id, lo, hi, p });
   mtSt().seen[q.id] = Date.now();
-  if (g.kind !== 'arch') mtStatPost(q, lo, hi, p, g.kind === 'day' ? g.day : 0);
+  if (g.kind !== 'arch' && g.kind !== 'rep') mtStatPost(q, lo, hi, p, g.kind === 'day' ? g.day : 0);
   g.i++; save();
   mtReveal(q, { lo, hi, p }, null, g.res.reduce((s, r) => s + r.p, 0), (g.kind === 'day' ? 'יומי #' + g.day + ' · ' : '') + 'שאלה ' + g.i + '/' + g.ids.length);
   $('mtRNext').hidden = false;
@@ -413,16 +413,18 @@ function mtEnd() {
   if (typeof afterGameAd === 'function') afterGameAd();
 }
 function mtShowEnd(done, kind, day) {
-  $('mtEMode').textContent = kind === 'day' ? 'המטווח היומי #' + day : kind === 'arch' ? 'ארכיון: יום #' + day : '♾️ אימון';
+  $('mtEMode').textContent = kind === 'day' ? 'המטווח היומי #' + day : kind === 'arch' ? 'ארכיון: יום #' + day : kind === 'rep' ? '🔁 שוב: יום #' + day : '♾️ אימון';
   $('mtETotal').textContent = done.score + ' / ' + MT_PER * 100;
   $('mtEGrid').textContent = done.res.map((r) => mtEmoji(r.p)).join('');
   const hits = done.res.filter((r) => r.p > 0).length;
   $('mtENote').textContent = `פגעתם ב-${hits} מתוך ${done.res.length}` + (kind === 'day' && mtStreak() > 1 ? ' · 🔥 רצף ' + mtStreak() + ' ימים' : '');
   $('mtEList').innerHTML = done.res.map((r) => { const q = mtQ(r.id) || { q: '?', t: 'n', a: NaN }; return `<div class="it"><span class="t">${esc(q.q)}<small>תשובה: ${esc(mtFmt(q, q.a))}${q.u ? ' ' + esc(q.u) : ''} · ${r.lo == null ? 'לא נענתה' : 'הטווח שלכם: ' + esc(mtFmt(q, r.lo) + ' – ' + mtFmt(q, r.hi))}</small></span><span class="p">${mtEmoji(r.p)} +${r.p}</span></div>`; }).join('');
   $('mtEShare').hidden = kind === 'pr';
-  $('mtEShare').onclick = () => mtShare(done, kind, day);
-  $('mtEAgain').textContent = kind === 'pr' ? '♾️ עוד אימון' : kind === 'arch' ? '📚 חזרה לארכיון' : '♾️ לאימון חופשי';
-  $('mtEAgain').onclick = () => (kind === 'arch' ? go('mtvArch') : mtStart('pr'));
+  $('mtEShare').onclick = () => mtShare(done, kind === 'rep' ? 'arch' : kind, day);
+  $('mtEAgain').textContent = kind === 'pr' ? '♾️ עוד אימון' : kind === 'arch' || kind === 'rep' ? '📚 לארכיון' : '♾️ לאימון חופשי';
+  $('mtEAgain').onclick = () => (kind === 'arch' || kind === 'rep' ? go('mtvArch') : mtStart('pr'));
+  $('mtERep').hidden = kind === 'pr' || !(day < mtDay());   // v118 (Tom): replay an archive day - the same questions, nothing saved, the first result stays
+  $('mtERep').onclick = () => mtStart('rep', day);
   $('mtEBoard').onclick = () => { MT.tab = kind === 'day' ? 'day' : 'all'; go('mtvBoard'); };
   show('mtvEnd');
 }
