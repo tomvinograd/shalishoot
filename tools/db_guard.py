@@ -4,7 +4,9 @@
 1. ESTIMATES the usage (Google lets a program read the real numbers only with billing on - Tom keeps the free plan):
    every phone on the site posts a who-is-online beat at most every 80 s, so beats x 80 s = hours of play this month;
    x MB_PER_HOUR (3 MB, cautious - measured ~1 MB) = downloads, against 8 GB (2 GB left for Glimmer Isle, not measured).
-   The month's tally is kept in /t/shguard { mo, tot: beats, upto: last minute counted }. Connections = players online
+   + the קרב יריות co-op rooms (v92): each phone downloads the other's 5 news a second, ~180 bytes each with the live
+   stream's framing (136 measured + framing); every finished room's messages are counted once, just before clean() deletes it.
+   The month's tally is kept in /t/shguard { mo, tot: beats, upto: last minute counted, sc: co-op messages }. Connections = players online
    now. The real numbers: Firebase console -> Realtime Database -> Usage (free, by hand).
 2. Decides a level: ok / save (>= 70% of the monthly downloads, >= 80% storage or >= 85 connections) /
    off (>= 88% of the monthly downloads or >= 95% storage). Free plan: 10 GB a month, 1 GB stored, 100 connections.
@@ -30,7 +32,8 @@ PROJECT = 'glimmerisle-93c86'
 DB = 'https://glimmerisle-93c86-default-rtdb.europe-west1.firebasedatabase.app'
 FREE_DL, FREE_ST, FREE_CN = 8 * 1024 ** 3, 1024 ** 3, 100   # 8 of the 10 GB: the rest for Glimmer Isle
 MB_PER_HOUR = 3.8   # v65: the online list is read every 20 s (was 40) - presence downloads x2; v74: invites inbox every 4 s (was 15)
-ROOM_PREFIXES = ('shv-', 'shvh-', 'shvq-', 'shvhq-', 'bdv-', 'shmv-', 'shav-', 'shwv-', 'shzv-')   # shmv- = מטווח duel rooms, shav- = עד מתי's
+SC_MSG_BYTES = 180   # one co-op message downloaded by the other phone (v92 test: 136 bytes + the stream's framing)
+ROOM_PREFIXES = ('shv-', 'shvh-', 'shvq-', 'shvhq-', 'bdv-', 'shmv-', 'shav-', 'shwv-', 'shzv-', 'shsc-')   # shmv- = מטווח duel rooms, shav- = עד מתי's
 LOBBIES = ('shvlobby', 'shvlobbyq', 'shvhlobby', 'shvhlobbyq', 'bdlobby', 'shmlobby', 'shalobby', 'shwvlobby', 'shzvlobby')   # bdlobby = Block Duel's search list, shmlobby = מטווח's, shalobby = עד מתי's
 
 
@@ -91,6 +94,10 @@ def estimate(tok, keys):
         except Exception:
             pass
     tot = int(last.get('tot', 0)) if last.get('mo') == mo else 0
+    sc = int(last.get('sc', 0)) if last.get('mo') == mo else 0
+    for k in keys:   # finished co-op rooms: counted now, deleted by clean() later in this run (same quiet-for-a-day rule)
+        if k.startswith('shsc-') and room_quiet(tok, k, 24 * 3600 * 1000):
+            sc += len(db(tok, 'GET', f'/t/{k}.json', params={'shallow': 'true'}) or {})
     upto = int(last.get('upto', 0))
     now_min = int(time.time() // 60)
     month_min = int(datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0).timestamp() // 60)
@@ -99,13 +106,19 @@ def estimate(tok, keys):
         if upto < m <= now_min - 3 and m >= month_min:
             tot += len(db(tok, 'GET', f'/t/shon-{m}.json', params={'shallow': 'true'}) or {})
     new_upto = max([upto] + [m for m in mins if m <= now_min - 3])
-    db(tok, 'POST', '/t/shguard.json', data=json.dumps({'u': 'guard', 't': {'.sv': 'timestamp'}, 'm': json.dumps({'mo': mo, 'tot': tot, 'upto': new_upto})}))
+    db(tok, 'POST', '/t/shguard.json', data=json.dumps({'u': 'guard', 't': {'.sv': 'timestamp'}, 'm': json.dumps({'mo': mo, 'tot': tot, 'upto': new_upto, 'sc': sc})}))
     online = set()
     for m in range(now_min - 2, now_min + 1):
         for v in (db(tok, 'GET', f'/t/shon-{m}.json') or {}).values():
             online.add(v.get('u'))
     hours = tot * 80 / 3600
-    return hours * MB_PER_HOUR * 1024 ** 2, 0.0, len(online), hours
+    return hours * MB_PER_HOUR * 1024 ** 2 + sc * SC_MSG_BYTES, 0.0, len(online), hours
+
+
+def room_quiet(tok, k, ms):
+    last = db(tok, 'GET', f'/t/{k}.json', params={'orderBy': '"$key"', 'limitToLast': '1'}) or {}
+    t = max([int(v.get('t') or 0) for v in last.values()] or [0])
+    return time.time() * 1000 - t > ms
 
 
 def level(dl, st, cn):
@@ -158,10 +171,7 @@ def clean(tok):
         if k.startswith('shon-') and k[5:].isdigit() and int(k[5:]) < now_min - 360:   # counted first (estimate), kept 6 h
             gone.append(k)
     for k in [k for k in keys if k.startswith(ROOM_PREFIXES) or k in LOBBIES]:
-        last = db(tok, 'GET', f'/t/{k}.json', params={'orderBy': '"$key"', 'limitToLast': '1'}) or {}
-        t = max([int(v.get('t') or 0) for v in last.values()] or [0])
-        quiet_ms = time.time() * 1000 - t
-        if quiet_ms > (3600 * 1000 if k in LOBBIES else 24 * 3600 * 1000):
+        if room_quiet(tok, k, 3600 * 1000 if k in LOBBIES else 24 * 3600 * 1000):
             gone.append(k)
     for i in range(0, len(gone), 200):
         db(tok, 'PATCH', '/t.json', data=json.dumps({k: None for k in gone[i:i + 200]}))

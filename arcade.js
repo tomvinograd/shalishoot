@@ -119,62 +119,135 @@ AR_GAMES.push({
   },
 });
 
-// 🚀 קרב יריות (id waves)
+// 🚀 קרב יריות (id waves). v92 (Tom): also together online - two planes against the same waves, each on his own phone.
+// In co-op the host's phone decides the formation, the bombs, the next wave and the end; each phone sends 5 times a
+// second {ty:'p', x, y, l, ks:[killed ids], kw: their wave} (+ the host: w, ox, oy, dx, bs:[[x, y] new bombs], end).
 AR_GAMES.push({
-  id: 'waves', ico: '🚀', name: 'קרב יריות', w: 360, h: 600, desc: 'גוררים את המטוס לכל הכיוונים - הוא יורה לבד. מפילים את כל הגל לפני שהוא יורד אליכם, ולא נתקלים בהם. 3 פגיעות ונגמר.',
-  init(api) { this.api = api; this.x = 180; this.y = this.h - 50; this.lives = 3; this.score = 0; this.wave = 0; this.shots = []; this.bombs = []; this.fire = 0; this.inv = 0; this.boom = []; this.next(); },
+  id: 'waves', ico: '🚀', name: 'קרב יריות', w: 360, h: 600, modes: [['', '▶ לבד'], ['coop', '🤝 ביחד אונליין']],
+  desc: 'גוררים את המטוס לכל הכיוונים - הוא יורה לבד. מפילים את כל הגל לפני שהוא יורד אליכם, ולא נתקלים בהם. 3 פגיעות ונגמר. אפשר גם ביחד עם חבר אונליין.',
+  init(api, mode) {
+    this.api = api; this.x = 180; this.y = this.h - 50; this.lives = 3; this.score = 0; this.wave = 0; this.shots = []; this.bombs = []; this.fire = 0; this.inv = 0; this.boom = []; this.ended = false;
+    this.co = null;
+    if (mode === 'coop' && AC && AC.mate) {
+      this.x = AC.host ? 240 : 120;
+      const mx = AC.host ? 120 : 240;
+      this.co = { host: AC.host, out: false, ks: [], bs: [], sendT: 0, busy: false, mate: { n: AC.mate.n, x: mx, y: this.h - 50, tx: mx, ty: this.h - 50, l: 3, seen: performance.now(), gone: false, fire: 0.17, shots: [] } };
+    }
+    this.next();
+  },
   next() {
     this.wave++; const rows = Math.min(5, 2 + Math.floor(this.wave / 2)), cols = 6;
-    this.en = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) this.en.push({ x: 50 + c * 48, y: 70 + r * 38, k: r });
-    this.dx = 1; this.bombT = 1.5; this.api.flash('גל ' + this.wave);
+    this.en = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) this.en.push({ id: r * cols + c, bx: 50 + c * 48, by: 70 + r * 38, k: r, x: 0, y: 0 });
+    this.F = { ox: 0, oy: 0, dx: 1 }; this.place(); this.bombT = 1.5; this.api.flash('גל ' + this.wave);
   },
+  place() { for (const e of this.en) { e.x = e.bx + this.F.ox; e.y = e.by + this.F.oy; } },
+  boss() { return !this.co || this.co.host; },   // this phone decides the waves, the bombs and the end
+  sp() { return 26 + this.wave * 9; },
   onDown(x, y) {   // the plane sits 50 px above the finger (so the finger doesn't hide it), in the lower part of the screen
     this.x = Math.max(18, Math.min(this.w - 18, x));
     if (y != null) this.y = Math.max(this.h * 0.42, Math.min(this.h - 28, y - 50));
   },
   onMove(x, y) { this.onDown(x, y); },
+  kill(e, mine) {
+    e.dead = true; this.score += 10 * this.wave; this.api.setScore(this.score); this.boom.push({ x: e.x, y: e.y, t: 0.3 }); arTone(220, 0.06, 'triangle');
+    if (mine && this.co) this.co.ks.push(e.id);
+  },
+  hurt() {
+    this.lives--; this.inv = 1.5; arTone(90, 0.4, 'sawtooth');
+    if (this.lives > 0) return false;
+    if (!this.co) { this.finish(); return true; }
+    this.co.out = true; this.api.flash('👀 נפגעתם - ' + this.co.mate.n + ' ממשיך/ה');
+    return false;
+  },
+  finish(net) {
+    if (this.ended) return; this.ended = true;
+    const co = this.co;
+    if (co && !net) scSend({ ty: 'p', x: Math.round(this.x), y: Math.round(this.y), l: Math.max(0, this.lives), ks: co.ks, kw: this.wave, end: 1, sc: this.score });
+    this.api.end(this.score, co ? '🤝 ' + scMe() + ' + ' + co.mate.n : undefined);
+  },
   update(dt) {
-    const sp = 26 + this.wave * 9;
-    let edge = false;
-    for (const e of this.en) { e.x += this.dx * sp * dt; if (e.x < 18 || e.x > this.w - 18) edge = true; }
-    if (edge) { this.dx *= -1; for (const e of this.en) e.y += 16; }
-    if (this.en.some((e) => e.y > this.h - 80)) { arTone(110, 0.5, 'sawtooth'); return this.api.end(this.score); }
-    this.fire -= dt; if (this.fire <= 0) { this.fire = 0.34; this.shots.push({ x: this.x, y: this.y - 10 }); arTone(1200, 0.02, 'square', 0.02); }
+    const co = this.co, F = this.F, sp = this.sp();
+    F.ox += F.dx * sp * dt; this.place();
+    if (this.en.some((e) => e.x < 18)) { F.dx = 1; F.oy += 16; this.place(); } else if (this.en.some((e) => e.x > this.w - 18)) { F.dx = -1; F.oy += 16; this.place(); }
+    if (this.boss() && this.en.some((e) => e.y > this.h - 80)) { arTone(110, 0.5, 'sawtooth'); return this.finish(); }
+    const alive = !(co && co.out);
+    if (alive) { this.fire -= dt; if (this.fire <= 0) { this.fire = 0.34; this.shots.push({ x: this.x, y: this.y - 10 }); arTone(1200, 0.02, 'square', 0.02); } }
     for (const s of this.shots) s.y -= 440 * dt;
     this.shots = this.shots.filter((s) => s.y > -10);
-    this.bombT -= dt;
-    if (this.bombT <= 0 && this.en.length) { const e = this.en[arRnd(this.en.length)]; this.bombs.push({ x: e.x, y: e.y + 10 }); this.bombT = Math.max(0.45, 1.4 - this.wave * 0.09); }
+    if (this.boss()) {
+      this.bombT -= dt;
+      if (this.bombT <= 0 && this.en.length) {
+        const e = this.en[arRnd(this.en.length)]; this.bombs.push({ x: e.x, y: e.y + 10 }); this.bombT = Math.max(0.45, 1.4 - this.wave * 0.09);
+        if (co) co.bs.push([Math.round(e.x), Math.round(e.y + 10)]);
+      }
+    }
     for (const b of this.bombs) b.y += (170 + this.wave * 12) * dt;
     this.bombs = this.bombs.filter((b) => b.y < this.h + 10);
-    for (const s of this.shots) for (const e of this.en) if (!s.hit && !e.dead && Math.abs(s.x - e.x) < 17 && Math.abs(s.y - e.y) < 14) {
-      s.hit = e.dead = true; this.score += 10 * this.wave; this.api.setScore(this.score); this.boom.push({ x: e.x, y: e.y, t: 0.3 }); arTone(220, 0.06, 'triangle');
-    }
+    for (const s of this.shots) for (const e of this.en) if (!s.hit && !e.dead && Math.abs(s.x - e.x) < 17 && Math.abs(s.y - e.y) < 14) { s.hit = true; this.kill(e, true); }
     this.shots = this.shots.filter((s) => !s.hit); this.en = this.en.filter((e) => !e.dead);
     this.inv -= dt;
-    if (this.inv <= 0) for (const b of this.bombs) if (Math.abs(b.x - this.x) < 18 && Math.abs(b.y - this.y) < 16) {
-      b.y = this.h + 99; this.lives--; this.inv = 1.5; arTone(90, 0.4, 'sawtooth');
-      if (this.lives <= 0) return this.api.end(this.score);
-    }
-    if (this.inv <= 0) for (const e of this.en) if (!e.dead && Math.abs(e.x - this.x) < 28 && Math.abs(e.y - this.y) < 24) {   // flew into one
-      e.dead = true; this.boom.push({ x: e.x, y: e.y, t: 0.3 }); this.lives--; this.inv = 1.5; arTone(90, 0.4, 'sawtooth');
-      if (this.lives <= 0) return this.api.end(this.score);
-    }
+    if (alive && this.inv <= 0) for (const b of this.bombs) if (Math.abs(b.x - this.x) < 18 && Math.abs(b.y - this.y) < 16) { b.y = this.h + 99; if (this.hurt()) return; break; }
+    if (alive && !(co && co.out) && this.inv <= 0) for (const e of this.en) if (!e.dead && Math.abs(e.x - this.x) < 28 && Math.abs(e.y - this.y) < 24) { this.kill(e, true); if (this.hurt()) return; break; }   // flew into one
     this.en = this.en.filter((e) => !e.dead);
     for (const b of this.boom) b.t -= dt; this.boom = this.boom.filter((b) => b.t > 0);
-    if (!this.en.length) this.next();
+    if (co) {
+      const m = co.mate;
+      m.x += (m.tx - m.x) * Math.min(1, dt * 10); m.y += (m.ty - m.y) * Math.min(1, dt * 10);
+      if (!m.gone && m.l > 0) { m.fire -= dt; if (m.fire <= 0) { m.fire = 0.34; m.shots.push({ x: m.x, y: m.y - 10 }); } }   // the partner's shots: only a picture - his phone tells which ones hit
+      for (const s of m.shots) { s.y -= 440 * dt; if (this.en.some((e) => Math.abs(s.x - e.x) < 17 && Math.abs(s.y - e.y) < 14)) s.y = -99; }
+      m.shots = m.shots.filter((s) => s.y > -10);
+      if (!m.gone && performance.now() - m.seen > 8000) { m.gone = true; m.l = 0; co.host = true; this.api.flash(m.n + ' התנתק/ה'); }   // no news for 8 s: carry on alone (and decide the waves)
+      if (co.out && m.l <= 0 && co.host) return this.finish();   // both out: the host ends it (with the team score), the guest waits for that
+      co.sendT -= dt;
+      if (co.sendT <= 0 && !co.busy && !m.gone) {
+        co.sendT = 0.2;
+        const o = { ty: 'p', x: Math.round(this.x), y: Math.round(this.y), l: Math.max(0, this.lives) };
+        if (co.ks.length) { o.ks = co.ks; o.kw = this.wave; }
+        if (co.host) { o.w = this.wave; o.ox = Math.round(F.ox * 10) / 10; o.oy = F.oy; o.dx = F.dx; o.sc = this.score; if (co.bs.length) o.bs = co.bs; }
+        const ks = co.ks, bs = co.bs; co.ks = []; co.bs = []; co.busy = true;
+        scSend(o).then((ok) => { co.busy = false; if (!ok) { co.ks = ks.concat(co.ks); co.bs = bs.concat(co.bs); } });
+      }
+    }
+    if (!this.en.length && this.boss()) this.next();
+  },
+  onNet(o, age) {   // the partner's news (age = ms since it was sent)
+    const co = this.co; if (!co || this.ended) return;
+    const m = co.mate, F = this.F, k = Math.min(0.6, age / 1000);
+    m.seen = performance.now();
+    if (Number.isFinite(+o.x) && Number.isFinite(+o.y)) { m.tx = Math.max(0, Math.min(this.w, +o.x)); m.ty = Math.max(0, Math.min(this.h, +o.y)); }
+    if (Number.isFinite(+o.l)) m.l = Math.max(0, Math.min(3, +o.l));
+    if (!co.host && Number.isInteger(o.w)) {   // the host's world
+      if (o.w > this.wave && o.w < this.wave + 5) { while (this.wave < o.w) this.next(); this.shots = []; }
+      if (o.w === this.wave && Number.isFinite(+o.ox) && Number.isFinite(+o.oy)) {
+        const tx = +o.ox + (o.dx > 0 ? 1 : -1) * this.sp() * k;
+        F.ox = Math.abs(tx - F.ox) > 40 ? tx : F.ox + (tx - F.ox) * 0.5; F.oy = +o.oy; F.dx = o.dx > 0 ? 1 : -1; this.place();
+      }
+      if (Array.isArray(o.bs)) for (const b of o.bs.slice(0, 20)) if (Array.isArray(b) && Number.isFinite(+b[0])) this.bombs.push({ x: +b[0], y: +b[1] + (170 + this.wave * 12) * k });
+    }
+    if (Array.isArray(o.ks) && o.kw === this.wave) for (const id of o.ks.slice(0, 40)) { const e = this.en.find((x) => x.id === id && !x.dead); if (e) this.kill(e, false); }
+    this.en = this.en.filter((e) => !e.dead);
+    if (!co.host && Number.isFinite(+o.sc)) { this.score = o.end ? +o.sc : Math.max(this.score, +o.sc); this.api.setScore(this.score); }   // the team score = the host's
+    if (o.end && !co.host) return this.finish(true);   // the host ended it (the waves reached the bottom, or both are out)
+    if (o.end && co.out) return this.finish(true);
   },
   draw(g) {
+    const co = this.co;
     g.fillStyle = '#0d1208'; g.fillRect(0, 0, this.w, this.h);
     g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 40; i++) g.fillRect((i * 97) % this.w, (i * 53 + performance.now() / 40) % this.h, 1.5, 1.5);
     const C = ['#e0705a', '#e8a33a', '#e8c35a', '#8fcf6a', '#6fb7e8'];
     for (const e of this.en) { g.fillStyle = C[e.k % 5]; arRR(g, e.x - 15, e.y - 10, 30, 20, 6); g.fill(); g.fillStyle = '#0d1208'; g.fillRect(e.x - 8, e.y - 3, 4, 4); g.fillRect(e.x + 4, e.y - 3, 4, 4); }
     g.fillStyle = '#ffe680'; for (const s of this.shots) g.fillRect(s.x - 1.5, s.y - 8, 3, 10);
+    const plane = (x, y, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x + 16, y + 12); g.lineTo(x, y + 6); g.lineTo(x - 16, y + 12); g.closePath(); g.fill(); };
+    if (co) {
+      const m = co.mate;
+      g.fillStyle = '#9fd4ff'; for (const s of m.shots) g.fillRect(s.x - 1.5, s.y - 8, 3, 10);
+      if (!m.gone && m.l > 0) { plane(m.x, m.y, '#6fb7e8'); arText(g, m.n, m.x, m.y + 24, 11, '#9fd4ff', 700); }
+      arText(g, m.n + ' ' + (m.gone ? '📴' : '❤️'.repeat(m.l) || '💀'), this.w - 70, this.h - 14, 12, '#9fd4ff', 700);
+    }
     g.fillStyle = '#ff6b5a'; for (const b of this.bombs) { g.beginPath(); g.arc(b.x, b.y, 4, 0, 7); g.fill(); }
     for (const b of this.boom) arEmoji(g, '💥', b.x, b.y, 26);
-    if (this.inv <= 0 || Math.floor(this.inv * 10) % 2) {   // the plane (blinks after a hit)
-      const x = this.x, y = this.y;
-      g.fillStyle = '#c9d6a3'; g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x + 16, y + 12); g.lineTo(x, y + 6); g.lineTo(x - 16, y + 12); g.closePath(); g.fill();
-    }
+    if (!(co && co.out) && (this.inv <= 0 || Math.floor(this.inv * 10) % 2)) plane(this.x, this.y, '#c9d6a3');   // my plane (blinks after a hit)
+    if (co && co.out) arText(g, '👀 צופים ב' + co.mate.n, this.w / 2, this.h - 40, 16, '#fff');
     arText(g, '❤️'.repeat(Math.max(0, this.lives)), 46, this.h - 14, 13, '#fff');
   },
 });
@@ -401,7 +474,7 @@ document.body.insertAdjacentHTML('beforeend', `
 <section id="arcdBoard" class="screen" hidden>
   <div class="top"><button class="small" data-go="arcd">→ לארקייד</button><span class="pill" id="arbMe"></span></div>
   <h2 id="arbT"></h2>
-  <div class="tabs2"><button id="arbTab-day" class="on">היום</button><button id="arbTab-all">כל הזמנים</button></div>
+  <div class="tabs2"><button id="arbTab-day" class="on">היום</button><button id="arbTab-all">כל הזמנים</button><button id="arbTab-co" hidden>🤝 ביחד</button></div>
   <p class="note" id="arbNote"></p>
   <div class="list" id="arbList"></div>
 </section>`);
@@ -415,7 +488,11 @@ $('arList').addEventListener('click', (e) => {
   const tb = e.target.closest('[data-arb]'); if (tb) { AR.board = tb.dataset.arb; go('arcdBoard'); return; }
   const b = e.target.closest('[data-ar]'); if (b) arOpen(b.dataset.ar);
 });
-function arRender(id) { if (id === 'arcd') { arStop(); arRenderList(); } if (id === 'arcdBoard') arRenderBoard(); }
+function arRender(id) {
+  if (id === 'arcd') { arStop(); if (typeof scStop === 'function') scStop(); arRenderList(); }
+  if (id === 'arcdBoard') arRenderBoard();
+  if (id === 'arcdCo') { arStop(); scStop(); $('scName').value = S.name || ''; $('scName').hidden = !!S.name; $('scMsgT').textContent = ''; }
+}
 
 // ---------- one game on the screen ----------
 function arFit() {
@@ -431,15 +508,16 @@ function arOverlay(html) { $('arOv').innerHTML = html; $('arOv').hidden = !html;
 function arOpen(id) {
   const g = arGame(id); if (!g) return;
   arStop(); AR.g = g; AR.score = 0; AR.mode = '';
-  $('arName').textContent = g.ico + ' ' + g.name; $('arScore').textContent = '0'; $('arBest').textContent = arSt().best[id] || 0;
+  $('arName').textContent = g.ico; $('arName').title = g.name; $('arScore').textContent = '0'; $('arBest').textContent = arSt().best[id] || 0;
   show('arcdPlay'); arFit();
   g.init(arApi(), (g.modes && g.modes[0][0]) || ''); arDraw();
   const btns = g.modes ? g.modes.map(([m, t]) => `<button class="big" data-arm="${m}">${t}</button>`).join('') : '<button class="big" data-arm="">▶ התחלה</button>';
   arOverlay(`<div style="font-size:54px">${g.ico}</div><h2>${g.name}</h2><p>${g.desc}</p>${btns}<button data-arboard>🏆 טבלת שיאים</button>`);
 }
 $('arOv').addEventListener('click', (e) => {
-  const m = e.target.closest('[data-arm]'); if (m) return arStart(m.dataset.arm);
-  if (e.target.closest('[data-arboard]')) { AR.board = AR.g.id; arStop(); go('arcdBoard'); return; }
+  const m = e.target.closest('[data-arm]'); if (m) { if (m.dataset.arm === 'coop') { if (!S.name) toast('קודם כותבים שם'); go('arcdCo'); return; } return arStart(m.dataset.arm); }
+  if (e.target.closest('[data-scre]')) { scRematch(); return; }
+  const bb = e.target.closest('[data-arboard]'); if (bb) { AR.board = AR.g.id; if (bb.dataset.arboard === 'co') AR.tab = 'co'; arStop(); go('arcdBoard'); return; }
   if (e.target.closest('[data-arback]')) { go('arcd'); return; }
 });
 function arApi() {
@@ -471,18 +549,21 @@ function arDraw() {
 function arEnd(score, text) {
   if (!AR.run) return;
   arStop(); arDraw();
-  const g = AR.g, st = arSt(), ranked = score != null && AR.mode !== 'two';
+  const g = AR.g, st = arSt(), co = AR.mode === 'coop', key = g.id + (co ? 'co' : ''), ranked = score != null && AR.mode !== 'two';
   let rec = false;
   if (ranked && score > 0) {
-    rec = score > (st.best[g.id] || 0);
-    if (rec) st.best[g.id] = score;
+    rec = score > (st.best[key] || 0);
+    if (rec) st.best[key] = score;
     save();
-    S.pend.push({ tp: 'sharc-' + g.id, m: { s: score, n: S.name || '', d: todayNo() } }); flush();
+    const m = { s: score, n: S.name || '', d: todayNo() };
+    if (co && AC && AC.mate) { m.n = nm16(scMe()) + ' + ' + AC.mate.n; m.p = [S.fb.u, AC.mate.u].sort().join('|'); }
+    S.pend.push({ tp: 'sharc-' + key, m }); flush();
   }
-  $('arBest').textContent = st.best[g.id] || 0;
-  const again = g.modes ? g.modes.map(([m, t]) => `<button class="${m === AR.mode ? 'big' : ''}" data-arm="${m}">🔁 ${t}</button>`).join('') : '<button class="big" data-arm="">🔁 עוד משחק</button>';
-  arOverlay(`<h2>${text ? esc(text) : 'נגמר!'}</h2>` + (ranked ? `<div class="big2">${score}</div><p>${rec && score > 0 ? '🏆 שיא חדש!' : 'השיא שלך: ' + (st.best[g.id] || 0)}</p>` : '') +
-    again + (ranked ? '<button data-arboard>🏆 טבלת שיאים</button>' : '') + '<button data-arback>→ לכל משחקי הארקייד</button>');
+  $('arBest').textContent = st.best[key] || 0;
+  const again = co ? '<button class="big" data-scre>🤝 עוד משחק ביחד</button><button data-arm="">▶ לבד</button>'
+    : g.modes ? g.modes.map(([m, t]) => `<button class="${m === AR.mode ? 'big' : ''}" data-arm="${m}">🔁 ${t}</button>`).join('') : '<button class="big" data-arm="">🔁 עוד משחק</button>';
+  arOverlay(`<h2>${text ? esc(text) : 'נגמר!'}</h2>` + (ranked ? `<div class="big2">${score}</div><p>${rec && score > 0 ? '🏆 שיא חדש' + (co ? ' לזוג!' : '!') : (co ? 'השיא שלך ביחד: ' : 'השיא שלך: ') + (st.best[key] || 0)}</p>` : '') +
+    again + (ranked ? `<button data-arboard${co ? '="co"' : ''}>🏆 טבלת שיאים</button>` : '') + '<button data-arback>→ לכל משחקי הארקייד</button>');
   if (typeof afterGameAd === 'function') afterGameAd();
 }
 $('arExit').onclick = () => { arStop(); go('arcd'); };
@@ -530,23 +611,182 @@ $('arExit').onclick = () => { arStop(); go('arcd'); };
 // ---------- leaderboards ----------
 async function arRenderBoard() {
   const g = arGame(AR.board) || AR_GAMES[0];
-  ['day', 'all'].forEach((t) => $('arbTab-' + t).classList.toggle('on', AR.tab === t));
+  if (AR.tab === 'co' && g.id !== 'waves') AR.tab = 'day';
+  $('arbTab-co').hidden = g.id !== 'waves';
+  ['day', 'all', 'co'].forEach((t) => $('arbTab-' + t).classList.toggle('on', AR.tab === t));
   $('arbT').textContent = '🏆 ' + g.ico + ' ' + g.name;
   $('arbList').innerHTML = '<div class="lbrow"><span class="t">טוענים...</span></div>';
-  const tab = AR.tab, d = todayNo();
+  const tab = AR.tab, d = todayNo(), co = tab === 'co';
   await namesLoad();
-  const msgs = await lbRead('sharc-' + g.id);
+  const msgs = await lbRead('sharc-' + g.id + (co ? 'co' : ''));
   if (tab !== AR.tab || g !== (arGame(AR.board) || AR_GAMES[0])) return;
   if (!msgs) { $('arbList').innerHTML = '<div class="lbrow"><span class="t">אין חיבור לאינטרנט</span></div>'; return; }
   const P = new Map();
   for (const o of msgs) {
     if (!(+o.s > 0 && +o.s < 1e7) || (tab === 'day' && +o.d !== d)) continue;
-    const x = P.get(o.u); if (!x || +o.s > x.v) P.set(o.u, { u: o.u, v: +o.s, n: String(o.n || '').slice(0, 16) });
+    const id = co ? String(o.p || o.u) : o.u, x = P.get(id);
+    if (!x || +o.s > x.v) P.set(id, { u: o.u, id, v: +o.s, n: String(o.n || '').slice(0, co ? 40 : 16) });
   }
-  const rows = [...P.values()].map((x) => ({ ...x, n: x.n || 'שחקן' })).sort((a, b) => b.v - a.v), meI = rows.findIndex((x) => x.u === S.fb.u);
-  $('arbMe').textContent = meI >= 0 ? 'המקום שלך: ' + (meI + 1) + ' מתוך ' + rows.length : rows.length + ' שחקנים';
-  $('arbNote').textContent = tab === 'day' ? 'השיא של כל שחקן היום' : 'השיא של כל שחקן מכל הזמנים';
-  const row = (x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(boardName(x))}${x.u === S.fb.u ? ' (אתם)' : ''}</span><span class="v">${x.v}</span></div>`;
+  const mine = (x) => (co ? x.id.split('|').includes(S.fb.u) : x.u === S.fb.u);
+  const rows = [...P.values()].map((x) => ({ ...x, n: x.n || 'שחקן' })).sort((a, b) => b.v - a.v), meI = rows.findIndex(mine);
+  $('arbMe').textContent = meI >= 0 ? 'המקום שלך: ' + (meI + 1) + ' מתוך ' + rows.length : rows.length + (co ? ' זוגות' : ' שחקנים');
+  $('arbNote').textContent = co ? 'השיא של כל זוג ששיחק ביחד אונליין' : tab === 'day' ? 'השיא של כל שחקן היום' : 'השיא של כל שחקן מכל הזמנים';
+  const row = (x, i) => `<div class="lbrow ${mine(x) ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(co ? x.n : boardName(x))}${mine(x) ? ' (אתם)' : ''}</span><span class="v">${x.v}</span></div>`;
   $('arbList').innerHTML = rows.slice(0, 50).map(row).join('') + (meI >= 50 ? row(rows[meI], meI) : '') || '<div class="lbrow"><span class="t">עוד אין תוצאות - היו הראשונים!</span></div>';
 }
-['day', 'all'].forEach((t) => { $('arbTab-' + t).onclick = () => { AR.tab = t; arRenderBoard(); }; });
+['day', 'all', 'co'].forEach((t) => { $('arbTab-' + t).onclick = () => { AR.tab = t; arRenderBoard(); }; });
+
+// ---------- 🤝 קרב יריות ביחד (v92): the room ----------
+// Two topics per room so each phone downloads only the other one's news: /t/shsc-<code>a (the host writes),
+// /t/shsc-<code>b (the guest writes). a: {ty:'host', n} then {ty:'start', g: guest u, at: server ms}; b: {ty:'join', n}.
+// Then both: {ty:'p', ...} 5 times a second (see the game). Live stream (EventSource), a slow poll as a backup.
+// Invite gm 'sc' (inbox), link #sc=CODE. Scores /t/sharc-wavesco {s, n: 'A + B', p: the pair, d}.
+let AC = null;
+const scNow = () => Date.now() + (CLK.off || 0);
+const scMe = () => nm16((S.name || '').trim() || 'שחקן');
+function scRoom() { return AC && AC.host && AC.st === 'wait' && !AC.dead ? { code: AC.code, gm: 'sc', g: 0 } : null; }
+function scBusy() { return !!(AC && !AC.dead && AC.st === 'play' && AR.run); }
+function scStop() {
+  if (!AC) return;
+  const a = AC; a.dead = true; AC = null;
+  clearTimeout(a.poll); clearTimeout(a.to); clearInterval(a.cnt); if (a.es) try { a.es.close(); } catch (e) { /* ok */ }
+}
+async function scSend(o) { const a = AC; if (!a || a.dead) return false; return !!(await post(a.mine, o)); }
+function scListen(a) {
+  const take = (k, m) => {
+    if (a.dead || AC !== a || !m || typeof m.m !== 'string' || a.seen.has(k)) return;
+    a.seen.add(k); if (k > a.pk) a.pk = k;
+    let o; try { o = JSON.parse(m.m); } catch (e) { return; }
+    if (!o || typeof o !== 'object' || m.u === a.me) return;
+    o.u = String(m.u || ''); scTake(a, o, Math.max(0, scNow() - (+m.t || scNow())));
+  };
+  const poll = async (ms) => {   // only what came after the newest message this phone has
+    if (a.dead) return;
+    try {
+      const r = await fbCall('/t/' + a.theirs + '.json?orderBy=%22%24key%22' + (a.pk ? '&startAt=%22' + encodeURIComponent(a.pk) + '%22' : ''));
+      if (r.ok) { const j = (await r.json()) || {}; Object.keys(j).sort().forEach((k) => take(k, j[k])); }
+    } catch (e) { /* next round */ }
+    a.poll = setTimeout(() => poll(ms), ms);
+  };
+  if (!window.EventSource || window.SHAL_FETCH) { poll(window.SHAL_FETCH ? 150 : 400); return; }
+  a.poll = setTimeout(() => poll(4000), 4000);   // a backup next to the live stream
+  fbTok().then((tok) => {
+    if (a.dead) return;
+    const es = a.es = new EventSource(FB.db + '/t/' + a.theirs + '.json?auth=' + encodeURIComponent(tok));
+    const on = (e) => {
+      try {
+        const d = JSON.parse(e.data);
+        if (!d || !d.data) return;
+        if (d.path === '/') Object.keys(d.data).sort().forEach((k) => take(k, d.data[k]));
+        else take(d.path.slice(1).split('/')[0], d.data);
+      } catch (x) { /* skip */ }
+    };
+    es.addEventListener('put', on); es.addEventListener('patch', on);
+    es.addEventListener('auth_revoked', () => { es.close(); a.es = null; fbTok(true).then(() => { if (!a.dead) scListen(a); }); });
+  }).catch(() => poll(400));
+}
+function scTake(a, o, age) {
+  if (o.ty === 'host' && !a.host && !a.hostSeen) {
+    a.hostSeen = o; clearTimeout(a.to);
+    post(a.mine, { ty: 'join', n: scMe() });
+    scWait('⏳ מצטרפים ל' + nm16(o.n), 'עוד רגע מתחילים...', '');
+  } else if (o.ty === 'join' && a.host && a.st === 'wait') {
+    a.st = 'starting'; a.mate = { u: o.u, n: nm16(o.n) };
+    const at = scNow() + 3500;
+    post(a.mine, { ty: 'start', g: o.u, at });
+    scBegin(a, at);
+  } else if (o.ty === 'start' && !a.host && a.st === 'wait') {
+    if (o.g !== a.me) { scMsg('מישהו אחר כבר הצטרף לחדר הזה'); return; }
+    a.st = 'starting'; a.mate = { u: o.u, n: nm16(a.hostSeen ? a.hostSeen.n : 'שותף') };
+    scBegin(a, +o.at || scNow() + 2000);
+  } else if (o.ty === 'p' && a.st === 'play' && AR.run && AR.mode === 'coop' && AR.g && AR.g.onNet) AR.g.onNet(o, age);
+}
+function scBegin(a, at) {
+  if (AC !== a) return;
+  arOpen('waves');
+  arOverlay(`<div style="font-size:50px">🤝</div><h2>${esc(scMe())} + ${esc(a.mate.n)}</h2><p>מפילים את הגלים ביחד - הניקוד משותף. לכל אחד 3 פגיעות, וממשיכים עד ששניכם בחוץ.</p><p style="font-size:22px">מתחילים בעוד <b id="scCnt">3</b></p>`);
+  a.cnt = setInterval(() => {
+    if (AC !== a) { clearInterval(a.cnt); return; }
+    const s = Math.ceil((at - scNow()) / 1000);
+    if ($('scCnt')) $('scCnt').textContent = Math.max(1, s);
+    if (s <= 0) { clearInterval(a.cnt); a.st = 'play'; arStart('coop'); }
+  }, 100);
+}
+async function scHost(code, title, text) {
+  scStop();
+  const a = AC = { code: code || rid(5), host: true, me: S.fb.u, st: 'wait', seen: new Set(), pk: '', dead: false };
+  a.mine = 'shsc-' + a.code + 'a'; a.theirs = 'shsc-' + a.code + 'b';
+  scWait(title || '🤝 חדר קרב יריות', text || 'שלחו לחבר את הקוד או את הקישור, או הזמינו מי שמחובר עכשיו. מתחילים ברגע שהוא נכנס.', a.code);
+  const ok = await post(a.mine, { ty: 'host', n: scMe() });
+  if (AC !== a) return null;
+  if (!ok) { scMsg('אין חיבור לאינטרנט - נסו שוב'); return null; }
+  scListen(a);
+  return a;
+}
+function scJoinCode(code, ms, title) {
+  code = String(code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{5}$/.test(code)) { scMsg('הקוד הוא 5 תווים'); return; }
+  if (!S.name) { scMsg('קודם כותבים שם'); return; }
+  scStop();
+  const a = AC = { code, host: false, me: S.fb.u, st: 'wait', seen: new Set(), pk: '', dead: false, mine: 'shsc-' + code + 'b', theirs: 'shsc-' + code + 'a' };
+  scWait(title || '⏳ מצטרפים...', 'מתחברים לחדר ' + code, '');
+  scListen(a);
+  a.to = setTimeout(() => { if (AC === a && !a.hostSeen) scMsg(ms ? 'השותף לא חזר למשחק נוסף' : 'החדר ' + code + ' לא נמצא או שכבר נסגר'); }, ms || 9000);
+}
+const scNext = (code) => code.split('').map((c, i) => VS.ABC[(VS.ABC.indexOf(c) + 7 + i) % VS.ABC.length]).join('');   // the rematch room: the same on both phones
+function scRematch() {
+  const a = AC;
+  if (!a || !a.mate) { go('arcdCo'); return; }
+  const code = scNext(a.code), n = a.mate.n, host = a.host;
+  if (host) scHost(code, '⏳ מחכים ל' + n + '...', 'עוד משחק ביחד - מתחילים כש' + n + ' לוחץ/ת גם');
+  else scJoinCode(code, 60000, '⏳ מחכים ל' + n + '...');
+}
+async function scInvite(u, n) {
+  if (!S.name) return toast('קודם בוחרים שם');
+  if (typeof chatClose === 'function') chatClose();
+  const a = await scHost('', '⏳ הזמנה לקרב יריות ביחד', 'יוצרים חדר...');
+  if (!a) return;
+  const ok = await post('shin-' + u, { ty: 'inv', gm: 'sc', n: S.name, code: a.code });
+  if (AC !== a) return;
+  scWait('⏳ הזמנת את ' + nm16(n), ok ? 'ההזמנה הופיעה אצלו/ה במשחק. ממתינים לתשובה...' : 'ההזמנה לא נשלחה - אפשר לשלוח את הקוד', a.code);
+}
+document.body.insertAdjacentHTML('beforeend', `
+<section id="arcdCo" class="screen" hidden>
+  <div class="top"><button class="small" id="scBack">→ לקרב יריות</button></div>
+  <h2>🤝 קרב יריות ביחד</h2>
+  <p class="note">שני מטוסים נגד אותם גלים, כל אחד בטלפון שלו. הניקוד משותף, ויש טבלת שיאים לזוגות.</p>
+  <input class="ans" id="scName" maxlength="16" dir="auto" placeholder="השם שלכם במשחק">
+  <p class="fb" id="scMsgT"></p>
+  <button class="big" id="scInvOn">🟢 הזמנת חבר שמחובר עכשיו</button>
+  <button id="scRoom">🔗 פתיחת חדר עם קוד</button>
+  <div class="row"><input class="ans" id="scCode" maxlength="5" placeholder="קוד חדר" style="direction:ltr;text-transform:uppercase;flex:1;min-width:0"><button id="scJoin">הצטרפות</button></div>
+</section>
+<section id="arcdWait" class="screen" hidden>
+  <div class="top"><button class="small" id="scwBack">✖ ביטול</button></div>
+  <h2 id="scwTitle" style="text-align:center"></h2>
+  <p id="scwText" style="text-align:center"></p>
+  <div class="code" id="scwCode" hidden></div>
+  <button id="scwShare" hidden>📤 שליחת קישור</button>
+  <button class="big" id="scwInv" hidden>📨 הזמנת חבר שמחובר עכשיו</button>
+</section>`);
+function scWait(title, text, code) {
+  $('scwTitle').textContent = title; $('scwText').textContent = text;
+  $('scwCode').textContent = code; $('scwCode').hidden = !code; $('scwShare').hidden = !code; $('scwInv').hidden = !code;
+  if ($('arcdWait').hidden) go('arcdWait');
+}
+function scMsg(t) { scStop(); go('arcdCo'); $('scMsgT').textContent = t; }
+$('scBack').onclick = () => arOpen('waves');
+$('scName').onchange = () => { const err = setName($('scName').value); if (err) { toast(err); $('scName').value = S.name || ''; } };
+$('scInvOn').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); chatOpen('on'); };
+$('scRoom').onclick = () => { if (!S.name) return toast('קודם כותבים שם'); scHost(); };
+$('scJoin').onclick = () => scJoinCode($('scCode').value);
+$('scCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('scJoin').click(); });
+$('scwBack').onclick = () => { scStop(); go('arcdCo'); };
+$('scwInv').onclick = () => chatOpen('on');
+$('scwShare').onclick = async () => {
+  const code = $('scwCode').textContent, link = location.origin + location.pathname + '#sc=' + code;
+  const text = '🚀 בואו לשחק איתי קרב יריות ביחד! קוד החדר: ' + code + '\n' + link;
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('הקישור הועתק'); } catch (e) { prompt('העתיקו:', text); }
+};
+setInterval(() => { if (AC && $('arcdWait').hidden && $('arcdPlay').hidden) scStop(); }, 2000);   // left the room some other way
