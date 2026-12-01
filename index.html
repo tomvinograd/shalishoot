@@ -301,6 +301,11 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 .ngbox .ngtag { display: inline-block; background: var(--gold); color: #1b2010; font-weight: 900; font-size: 14px; border-radius: 8px; padding: 2px 10px; margin: 8px 0 4px; }
 .ngbox h2 { margin: 6px 0; font-size: 26px; }
 .ngbox p { color: var(--dim); margin: 4px 0 12px; line-height: 1.45; }
+.nglist { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 8px; text-align: right; }   /* v70: several new games at once */
+.nglist button { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 10px; text-align: right; }
+.nglist svg { width: 52px; height: 52px; flex: none; }
+.nglist .t { flex: 1; min-width: 0; } .nglist .t b { display: block; font-size: 18px; } .nglist .t small { display: block; color: var(--dim); font-size: 12.5px; font-weight: 400; line-height: 1.35; }
+.nglist .go { color: var(--gold); font-size: 18px; }
 .ideabtn { margin-top: 10px; }
 .adov { position: fixed; inset: 0; z-index: 40; background: #000d; display: grid; place-items: center; padding: 16px; }
 .adthumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
@@ -520,7 +525,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 
 <button id="kickBtn" class="kickbtn" hidden title="הוצאת שחקן (מנהלים)">🥾</button>
 <div class="kickm" id="kickM" hidden><div class="kbox"><b>🥾 הוצאת שחקן מהמשחק</b><p class="sub">השחקן יוצא מהחדר ולא יכול לחזור אליו. המשחק ממשיך בלעדיו.</p><div class="list" id="kickL"></div><button id="kickX">ביטול</button></div></div>
-<div class="ngov" id="ngOv" hidden><div class="ngbox"><div class="ngi" id="ngIcon"></div><span class="ngtag">🎉 משחק חדש באתר!</span><h2 id="ngT"></h2><p id="ngX"></p><button class="big" id="ngGo">▶ לשחק עכשיו</button><button id="ngLater">אחר כך</button></div></div>
+<div class="ngov" id="ngOv" hidden><div class="ngbox"><div class="ngi" id="ngIcon"></div><span class="ngtag">🎉 משחק חדש באתר!</span><h2 id="ngT"></h2><p id="ngX"></p><div class="nglist" id="ngList" hidden></div><button class="big" id="ngGo">▶ לשחק עכשיו</button><button id="ngLater">אחר כך</button></div></div>
 <div class="ngov" id="instOv" hidden><div class="ngbox"><img src="icon-192.png" alt="" style="width:88px;height:88px;border-radius:20px"><h2>📲 שלישות כאפליקציה</h2><p>מתקינים פעם אחת - ואז פותחים מהמסך הבית בלחיצה אחת, במסך מלא, בלי לחפש את הקישור.</p><p class="note" id="instHow" hidden style="color:var(--text);text-align:right"></p><button class="big" id="instGo">📲 התקנה</button><button id="instLater">סגירה</button><label class="instno"><input type="checkbox" id="instNo"> אל תשאלו אותי שוב</label></div></div>
 <div class="adov" id="adOv" hidden><div class="adbox"><span class="adtag">פרסומת</span><img id="adImg" alt="פרסומת"><button id="adX" class="adx" disabled>✕</button></div></div>
 
@@ -2832,7 +2837,7 @@ $('installBtn').onclick = () => installNow($('installHelp'));
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 69;
+const APP_V = 70;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -3196,17 +3201,28 @@ $('newsBtn').onclick = () => go('news');
 // a new game: the first time a player opens the site after it was added, a popup announces it (news.js lines with
 // g = the game's screen and c = its card on the games page; the newest one not seen yet)
 const newsGames = () => NEWS_L().filter((x) => x.g && x.c && document.getElementById(x.c));
-function newGamePop() {
+function newGamePop() {   // every game added since this player's last visit, in one popup (v70: e.g. עד מתי + מצא את המצ together)
   if ($('hub').hidden || !$('adOv').hidden || !$('invBar').hidden || !$('ngOv').hidden || !$('chatP').hidden) return;
   const seen = S.gameV != null ? +S.gameV : 50, L = newsGames(), top = L.reduce((m, x) => Math.max(m, +x.v || 0), 0);
-  const x = L.filter((n) => +n.v > seen).sort((a, b) => b.v - a.v)[0];
-  if (!x) return;
+  const xs = L.filter((n) => +n.v > seen && $(n.c)).sort((a, b) => b.v - a.v);
+  if (!xs.length) return;
   S.gameV = top; save();
-  const card = $(x.c), svg = card.querySelector('.gi svg');
-  $('ngIcon').innerHTML = svg ? svg.outerHTML : '';
-  $('ngT').textContent = card.querySelector('.gt b') ? card.querySelector('.gt b').textContent : x.t;
-  $('ngX').textContent = (Array.isArray(x.i) ? x.i.slice(0, 2) : []).join(' ');
-  $('ngGo').onclick = () => { $('ngOv').hidden = true; card.click(); };
+  const svgOf = (x) => { const g = $(x.c).querySelector('.gi svg'); return g ? g.outerHTML : ''; };
+  const nameOf = (x) => { const b = $(x.c).querySelector('.gt b'); return b ? b.textContent : x.t; };
+  const one = xs.length === 1, x = xs[0];
+  $('ngIcon').hidden = !one; $('ngX').hidden = !one; $('ngList').hidden = one; $('ngGo').hidden = !one;
+  $('ngOv').querySelector('.ngtag').textContent = one ? '🎉 משחק חדש באתר!' : '🎉 ' + xs.length + ' משחקים חדשים באתר!';
+  if (one) {
+    $('ngIcon').innerHTML = svgOf(x);
+    $('ngT').textContent = nameOf(x);
+    $('ngX').textContent = (Array.isArray(x.i) ? x.i.slice(0, 2) : []).join(' ');
+    $('ngGo').onclick = () => { $('ngOv').hidden = true; $(x.c).click(); };
+  } else {
+    $('ngT').textContent = 'מאז הביקור הקודם שלכם';
+    $('ngList').innerHTML = xs.map((n, k) => `<button data-k="${k}">${svgOf(n)}<span class="t"><b>${esc(nameOf(n))}</b><small>${esc(Array.isArray(n.i) && n.i[0] ? n.i[0] : '')}</small></span><span class="go">◀</span></button>`).join('');
+    $('ngList').querySelectorAll('button').forEach((b) => { b.onclick = () => { $('ngOv').hidden = true; $(xs[+b.dataset.k].c).click(); }; });
+  }
+  $('ngLater').textContent = one ? 'אחר כך' : 'אחר כך - אפשר למצוא אותם בדף המשחקים';
   $('ngOv').hidden = false;
 }
 $('ngLater').onclick = () => { $('ngOv').hidden = true; };
