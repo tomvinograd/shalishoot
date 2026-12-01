@@ -30,4 +30,4 @@ if note and not quiet:
     assert head in news, "news.js: window.NEWS line not found"
     line = "  " + json.dumps({"v": ver, "d": datetime.now().strftime("%Y-%m-%d"), "t": note, "i": []}, ensure_ascii=False) + ",\n"
     (ROOT / "news.js").write_text(news.replace(head, head + line, 1), encoding="utf-8")
-print("version", f"{ver // 100}.{ver % 100 // 10} ({ver})", note, "(no news line)" if quiet or not note else "(+ news line)")
+print("version", f"{ver // 100}.{ver % 100:02d}", note, "(no news line)" if quiet or not note else "(+ news line)")
