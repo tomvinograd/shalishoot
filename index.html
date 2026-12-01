@@ -23,8 +23,18 @@ body {
 /* v101: a painted background per page (Gemini art by Tom), behind everything, darkened so text stays readable */
 #bgArt { position: fixed; inset: 0; z-index: -1; background: #1b2010 center / cover no-repeat; opacity: 0; transition: opacity .35s; pointer-events: none; }
 #bgArt.on { opacity: 1; }
+/* v106: Tom's painted emblems and icons (ui/*.webp, cut from his Gemini sheet) */
+img.uic { width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -.28em; margin-inline-end: .2em; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .55)); }
+img.uie { height: 1.05em; width: auto; vertical-align: -.16em; margin-inline-end: .14em; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .65)); }
+.hbadge { display: block; width: 92px; margin: 0 auto -4px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .75)); }
+.gcard .gi img { width: 64px; height: 64px; display: block; }
+.chatbtn .chati { width: 30px; height: 40px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); }
+body .wk .wd b { width: 38px; height: 38px; background: url(ui/day-miss.webp) center / contain no-repeat; border: 0; color: transparent; border-radius: 50%; }
+body .wk .wd.on b { background: url(ui/day-done.webp) center / contain no-repeat; border: 0; color: transparent; }
+body .wk .wd.today:not(.on) b { color: var(--khaki); }
+body .wk .wd.today b { box-shadow: 0 0 0 3px rgba(232, 195, 90, .35); }
 body.bgon h1 { text-shadow: 0 3px 0 #0e1208, 0 0 16px #000, 0 0 34px #000; } body.bgon .tag { color: var(--khaki); text-shadow: 0 1px 3px #000, 0 0 10px #000; }
-.hubhero { padding: 34px 0 40px; text-align: center; } .hubhero h1 { margin: 0; text-shadow: 0 3px 0 #0e1208, 0 0 28px rgba(0, 0, 0, .9); }
+.hubhero { padding: 16px 0 34px; text-align: center; } .hubhero h1 { margin: 0; text-shadow: 0 3px 0 #0e1208, 0 0 28px rgba(0, 0, 0, .9); }
 .hubhero .tag { margin: 4px auto 0; color: var(--khaki); text-shadow: 0 1px 3px #000, 0 0 12px #000; text-wrap: balance; max-width: 300px; }
 #bgArt::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 20, 9, calc(var(--bgdim, .45) - .18)) 0%, rgba(16, 20, 9, var(--bgdim, .45)) 40%, rgba(16, 20, 9, var(--bgdim, .45)) 70%, rgba(16, 20, 9, calc(var(--bgdim, .45) - .25)) 100%); }
 .screen { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); animation: in .25s ease; }
@@ -359,14 +369,14 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 <section id="hub" class="screen" style="padding-top:calc(18px + env(safe-area-inset-top))">
   <div class="siteon"><span class="gon zero" data-on="all" hidden><i></i><span></span></span></div>
   <div class="toprow" style="text-align:center;margin:-2px 0 8px"><button class="small myname" id="myName"></button> <button class="small myname" id="newsBtn">🆕 מה חדש</button> <button class="small myname" id="shareSite" title="שליחת האתר לחבר">📤 שיתוף</button> <button class="small myname" id="setBtn" data-go="settings" title="הגדרות" aria-label="הגדרות">⚙️</button></div>
-  <div class="hubhero"><h1>שלישות</h1><p class="tag">משחקים קצרים לכל יום<br>לבד, עם חברים או בדו-קרב</p></div>
-  <div class="card gcard" id="gQuiz"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M32 13l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L32 31.6l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z" fill="#e7d9a8"/><path d="M19 40l13 7 13-7M19 46.5l13 7 13-7" fill="none" stroke="#e7d9a8" stroke-width="3.6" stroke-linejoin="round"/></svg></div><div class="gt"><span class="tag">טריוויה</span><b>שלישות</b><span class="gon homewaitc" id="gQuizWait" hidden><i></i><span></span></span><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span><span class="gon zero" data-on="quiz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
-  <div class="card gcard" id="gWordle"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><g fill="none" stroke="#e7d9a8" stroke-width="2.4"><rect x="15" y="17" width="10" height="10" rx="1.5"/><rect x="27" y="17" width="10" height="10" rx="1.5" fill="#6b8f3c"/><rect x="39" y="17" width="10" height="10" rx="1.5"/><rect x="15" y="29" width="10" height="10" rx="1.5" fill="#b08a2a"/><rect x="27" y="29" width="10" height="10" rx="1.5"/><rect x="39" y="29" width="10" height="10" rx="1.5" fill="#6b8f3c"/><rect x="15" y="41" width="10" height="7" rx="1.5"/><rect x="27" y="41" width="10" height="7" rx="1.5"/><rect x="39" y="41" width="10" height="7" rx="1.5"/></g></svg></div><div class="gt"><span class="tag">צופן</span><b id="gWordleT">וורדל צבאי</b><span class="sub" id="gWordleSub"></span><span class="gon zero" data-on="wordle" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
-  <div class="card gcard" id="gMtv"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M12 40h40" stroke="#e7d9a8" stroke-width="2.4" stroke-linecap="round"/><path d="M16 36v8M24 37.5v5M32 36v8M40 37.5v5M48 36v8" stroke="#e7d9a8" stroke-width="1.8" stroke-linecap="round"/><path d="M22 31h-3v18h3M42 31h3v18h-3" fill="none" stroke="#6b8f3c" stroke-width="3" stroke-linejoin="round"/><rect x="22" y="38" width="20" height="4" fill="#6b8f3c" opacity=".55"/><path d="M34 16c-4 0-6.5 3-6.5 6.3 0 4.4 6.5 10.7 6.5 10.7s6.5-6.3 6.5-10.7C40.5 19 38 16 34 16z" fill="#c0392b" stroke="#e7d9a8" stroke-width="1.4"/><circle cx="34" cy="22.3" r="2.2" fill="#e7d9a8"/></svg></div><div class="gt"><span class="tag">הערכות</span><b>מטווח</b><span class="sub" id="gMtvSub">כמה שניות יש ביממה? כוונו טווח - צר ופגע = הרבה נקודות. משימה יומית ודו-קרב</span><span class="gon zero" data-on="range" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
-  <div class="card gcard" id="gAm"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><path d="M21 14h22M21 50h22" stroke="#e7d9a8" stroke-width="3" stroke-linecap="round"/><path d="M23 15c0 9 7 12 7 17s-7 8-7 17h18c0-9-7-12-7-17s7-8 7-17z" fill="none" stroke="#e7d9a8" stroke-width="2.2" stroke-linejoin="round"/><path d="M26.5 20h11c-1 4-5.5 6.5-5.5 9.5 0-3-4.5-5.5-5.5-9.5z" fill="#e8c35a"/><path d="M25.5 47.5c1-4 4-6 6.5-6.5 2.5.5 5.5 2.5 6.5 6.5z" fill="#c0392b"/><path d="M32 30v10" stroke="#e8c35a" stroke-width="1.4" stroke-dasharray="1.5 1.8"/></svg></div><div class="gt"><span class="tag">אומץ</span><b>עד מתי (וכמה עוד)</b><span class="sub" id="gAmSub">מחזיקים, המספר עולה - ועוזבים כמה שיותר קרוב לתשובה. משימה יומית ודו-קרב</span><span class="gon zero" data-on="until" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
-  <div class="card gcard" id="gMz"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><circle cx="28.5" cy="28.5" r="12.5" fill="#2c3518" stroke="#e7d9a8" stroke-width="3"/><path d="M38 38l9 9" stroke="#e7d9a8" stroke-width="5.5" stroke-linecap="round"/><text x="28.5" y="34" text-anchor="middle" font-size="14" font-weight="900" fill="#e8c35a" font-family="Arial, sans-serif">מצ</text></svg></div><div class="gt"><span class="tag">עין חדה</span><b>מצא את המצ</b><span class="sub" id="gMzSub">מחפשים בטקסט כל מ שאחריה צ - גם עם צבא! 3 טקסטים ביום, מהר ובלי מלכודות</span><span class="gon zero" data-on="matz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
+  <div class="hubhero"><img class="hbadge" src="ui/badge.webp" alt=""><h1>שלישות</h1><p class="tag">משחקים קצרים לכל יום<br>לבד, עם חברים או בדו-קרב</p></div>
+  <div class="card gcard" id="gQuiz"><div class="gi"><img src="ui/e-trivia.webp" alt=""></div><div class="gt"><span class="tag">טריוויה</span><b>שלישות</b><span class="gon homewaitc" id="gQuizWait" hidden><i></i><span></span></span><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span><span class="gon zero" data-on="quiz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
+  <div class="card gcard" id="gWordle"><div class="gi"><img src="ui/e-wordle.webp" alt=""></div><div class="gt"><span class="tag">צופן</span><b id="gWordleT">וורדל צבאי</b><span class="sub" id="gWordleSub"></span><span class="gon zero" data-on="wordle" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
+  <div class="card gcard" id="gMtv"><div class="gi"><img src="ui/e-range.webp" alt=""></div><div class="gt"><span class="tag">הערכות</span><b>מטווח</b><span class="sub" id="gMtvSub">כמה שניות יש ביממה? כוונו טווח - צר ופגע = הרבה נקודות. משימה יומית ודו-קרב</span><span class="gon zero" data-on="range" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
+  <div class="card gcard" id="gAm"><div class="gi"><img src="ui/e-until.webp" alt=""></div><div class="gt"><span class="tag">אומץ</span><b>עד מתי (וכמה עוד)</b><span class="sub" id="gAmSub">מחזיקים, המספר עולה - ועוזבים כמה שיותר קרוב לתשובה. משימה יומית ודו-קרב</span><span class="gon zero" data-on="until" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
+  <div class="card gcard" id="gMz"><div class="gi"><img src="ui/e-matz.webp" alt=""></div><div class="gt"><span class="tag">עין חדה</span><b>מצא את המצ</b><span class="sub" id="gMzSub">מחפשים בטקסט כל מ שאחריה צ - גם עם צבא! 3 טקסטים ביום, מהר ובלי מלכודות</span><span class="gon zero" data-on="matz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="gsec">עוד משחקים</div>
-  <div class="card gcard" id="gArc"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><rect x="14" y="34" width="36" height="14" rx="5" fill="#2c3518" stroke="#e7d9a8" stroke-width="2.4"/><path d="M27 34V22" stroke="#e7d9a8" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="19" r="5.5" fill="#c0392b" stroke="#e7d9a8" stroke-width="1.6"/><circle cx="40" cy="41" r="3" fill="#e8c35a"/><circle cx="20" cy="41" r="2.2" fill="#e7d9a8"/></svg></div><div class="gt"><span class="tag">ארקייד</span><b>משחקי ארקייד</b><span class="sub">נחש, פונג, קרב יריות, טיסה, דרגות, חצייה ושדה מוקשים - משחקים קלאסיים קצרים עם טבלת שיאים</span><span class="gon zero" data-on="arcade" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
+  <div class="card gcard" id="gArc"><div class="gi"><img src="ui/e-arcade.webp" alt=""></div><div class="gt"><span class="tag">ארקייד</span><b>משחקי ארקייד</b><span class="sub">נחש, פונג, קרב יריות, טיסה, דרגות, חצייה ושדה מוקשים - משחקים קלאסיים קצרים עם טבלת שיאים</span><span class="gon zero" data-on="arcade" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" data-ext="think"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><circle cx="32" cy="32" r="16" fill="none" stroke="#e7d9a8" stroke-width="2.4"/><path d="M32 14v5M32 45v5M14 32h5M45 32h5" stroke="#e7d9a8" stroke-width="2.4"/><path d="M32 19l4.5 13H27.5z" fill="#c0392b"/><path d="M32 45l-4.5-13h9z" fill="#e7d9a8"/><circle cx="32" cy="32" r="2.4" fill="#1e2410" stroke="#e7d9a8" stroke-width="1.5"/></svg></div><div class="gt"><span class="tag">מודיעין</span><b>משחקי חשיבה</b><span class="sub">סודוקו ועוד משחקי זיכרון וחשיבה, אימון יומי ומרוץ סודוקו נגד חבר</span><span class="gon zero" data-on="think" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" data-ext="blocks"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><g fill="#9c8c5c" stroke="#e7d9a8" stroke-width="2"><rect x="13" y="38" width="13" height="9" rx="4.5"/><rect x="25.5" y="38" width="13" height="9" rx="4.5"/><rect x="38" y="38" width="13" height="9" rx="4.5"/><rect x="19" y="29.5" width="13" height="9" rx="4.5"/><rect x="31.5" y="29.5" width="13" height="9" rx="4.5"/><rect x="25.5" y="21" width="13" height="9" rx="4.5"/></g><path d="M32 21V12l7 2.5-7 2.5" fill="#c0392b" stroke="#e7d9a8" stroke-width="1.6" stroke-linejoin="round"/></svg></div><div class="gt"><span class="tag">ביצורים</span><b>דו-קרב בלוקים</b><span class="sub">טטריס לשניים או לבד: בתורות על טלפון אחד, אונליין בזמן אמת, או משחק יחיד עם טבלת שיאים</span><span class="gon zero" data-on="blocks" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" data-ext="bricks"><div class="gi"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1e2410" stroke="#c9b97a" stroke-width="3"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="#c9b97a" stroke-width="1.2" stroke-dasharray="2.4 2.2" opacity=".7"/><circle cx="32" cy="32" r="14" fill="none" stroke="#e7d9a8" stroke-width="2.4"/><circle cx="32" cy="32" r="7" fill="none" stroke="#e7d9a8" stroke-width="2"/><circle cx="32" cy="32" r="2.6" fill="#c0392b"/><path d="M32 12v9M32 43v9M12 32h9M43 32h9" stroke="#e7d9a8" stroke-width="2.6" stroke-linecap="round"/></svg></div><div class="gt"><span class="tag">תותחנים</span><b>שוברים רטרו</b><span class="sub">שוברים לבנים עם כדור ומחבט - מסע שלבים, ואפשר לפוצץ אימוג'ים ותמונות שלכם</span><span class="gon zero" data-on="bricks" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
@@ -409,7 +419,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 
 <div class="invbar" id="sysBar" hidden><div class="t" id="sysT"></div><div class="row"><button class="big" id="sysOk">👍 סגירה</button><button id="sysMore">📢 כל ההודעות</button></div></div>
 <div class="invbar" id="invBar" hidden><div class="t" id="invT"></div><div class="row"><button class="big" id="invYes">⚔️ יאללה!</button><button id="invNo">לא עכשיו</button></div></div>
-<button class="chatbtn" id="chatBtn" title="צ'אט" hidden>💬<b id="chatN" hidden></b></button>
+<button class="chatbtn" id="chatBtn" title="צ'אט" hidden><img class="chati" src="ui/i-radio.webp" alt=""><b id="chatN" hidden></b></button>
 <div class="chatp" id="chatP" hidden>
   <div class="chath"><b id="chatT">💬 הצ'אט של שלישות</b><button class="small" id="chatX">✕</button></div>
   <div class="tabs2" style="margin:8px 10px 0"><button id="chatTab-g" class="on">💬 כללי</button><button id="chatTab-dms">✉️ פרטי<span id="chatTabDmN"></span></button><button id="chatTab-on">🟢 מחוברים<span id="chatOnN"></span></button></div>
@@ -464,7 +474,7 @@ details.rules summary { cursor: pointer; font-weight: 800; color: var(--text); t
 
 <section id="home" class="screen" hidden>
   <div class="top"><button class="small" data-go="hub">→ כל המשחקים</button><span></span></div>
-  <h1 class="homeh1">שלישות</h1>
+  <h1 class="homeh1"><img class="uie" src="ui/e-trivia.webp" alt="">שלישות</h1>
   <p class="tag hometag">7 שאלות · תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה</p>
   <div class="card daily" id="dailyCard"></div>
   <button class="big" id="duelBtn">⚔️ דו-קרב אונליין</button>
@@ -3092,7 +3102,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 105;
+const APP_V = 106;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
@@ -4069,6 +4079,42 @@ function onlineTidy() { ['vhName', 'wvName', 'mtVsName', 'amVsName', 'zvName'].f
       return r;
     };
   }
+})();
+</script>
+<script>
+// v106 (Tom): painted icons in place of the emoji on buttons and headers. A text that starts with one of these emoji
+// gets the picture instead; an observer keeps it so for everything the games write later.
+(() => {
+  const IC = [['🏆', 'i-trophy'], ['♾', 'i-infinity'], ['📚', 'i-archive'], ['🎖', 'i-manual', /^\s*איך/],['👥', 'i-helmets'], ['📤', 'i-plane'], ['⚙', 'i-gear'], ['🆕', 'i-news'], ['🔥', 'i-flame']];
+  const EM = [['🎯', 'e-range'], ['⏳', 'e-until'], ['🔍', 'e-matz'], ['🕹', 'e-arcade'], ['🟩', 'e-wordle']];
+  const SEL = 'button, summary, .hsec, h2, .pill, h1.homeh1, #wdH';
+  function swap(tn, list, cls) {
+    const t = tn.nodeValue || '', s = t.trimStart();
+    for (const [e, f, need] of list) {   // need: what must follow (\uD83C\uDF96\uFE0F is also the arcade game \u05D3\u05E8\u05D2\u05D5\u05EA)
+      if (!s.startsWith(e)) continue;
+      let rest = s.slice(e.length); if (rest[0] === '\uFE0F') rest = rest.slice(1);
+      if (need && !need.test(rest)) continue;
+      const img = document.createElement('img'); img.src = 'ui/' + f + '.webp'; img.alt = ''; img.className = cls;
+      tn.parentNode.insertBefore(img, tn); tn.nodeValue = rest.trimStart();
+      return;
+    }
+  }
+  function fix(el) {
+    const head = el.matches('h1.homeh1, #wdH');
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), list = [];
+    while (w.nextNode()) list.push(w.currentNode);
+    for (const tn of list) swap(tn, head ? EM : IC, head ? 'uie' : 'uic');
+  }
+  const scan = (root) => { if (root.matches && root.matches(SEL)) fix(root); if (root.querySelectorAll) root.querySelectorAll(SEL).forEach(fix); };
+  scan(document.body);
+  new MutationObserver((ms) => {
+    for (const m of ms) {
+      const t = m.type === 'characterData' ? m.target.parentElement : m.target;
+      const host = t && t.closest && t.closest(SEL);
+      if (host) fix(host);
+      for (const n of m.addedNodes) if (n.nodeType === 1) scan(n);
+    }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
