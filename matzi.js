@@ -196,9 +196,9 @@ function mzpDraw(cv, sc) {
   }
 }
 // where a tap lands: Matzi, a look-alike, or nothing
-function mzpHit(sc, lx, ly) {
+function mzpHit(sc, lx, ly, mpad) {   // mpad (v83): how far from Matzi a tap still counts (logical px, ~26 screen px)
   const inR = (o, pad) => lx > o.x - o.w / 2 - pad && lx < o.x + o.w / 2 + pad && ly > o.y - o.h - pad && ly < o.y + pad;
-  if (sc.m && inR(sc.m, 14)) return 'm';
+  if (sc.m && inR(sc.m, Math.max(14, mpad || 0))) return 'm';
   return sc.items.some((o) => o.k === 'd' && inR(o, 4)) ? 'd' : '';
 }
 
@@ -379,7 +379,7 @@ function mzpTap(cx, cy) {
   const a = MZPA;
   if (!a || a.done || !a.sc || !a.t || !$('mzpIntro').hidden) return;
   const r = $('mzpCv').getBoundingClientRect(), lx = (cx - r.left) / r.width * MZP_LW, ly = (cy - r.top) / r.height * MZP_LH;
-  const h = mzpHit(a.sc, lx, ly);
+  const h = mzpHit(a.sc, lx, ly, 26 * MZP_LW / r.width);   // v83: a finger is wide - 26 screen px around Matzi count
   if (h === 'm') { mzpFinish(true); return; }
   a.w++; a.left -= MZP_PEN * 1000; a.pen += MZP_PEN * 1000;
   mzpMark(lx, ly, 0); mzpClock(); mzpLive();

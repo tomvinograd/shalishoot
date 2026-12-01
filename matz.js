@@ -311,8 +311,18 @@ function mzFly(el, text, c) {
   document.body.append(f); setTimeout(() => f.remove(), 900);
 }
 const mzVib = (p) => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* no vibration */ } };
+function mzNearWord(x, y) {   // v83: a tap between words / lines = the nearest word, up to 28 px away
+  let best = null, bd = 28;
+  for (const w of $('mzText').querySelectorAll('.mzw')) {
+    for (const r of w.getClientRects()) {
+      const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = Math.hypot(dx, dy);
+      if (d < bd) { bd = d; best = w; }
+    }
+  }
+  return best;
+}
 $('mzText').addEventListener('click', (e) => {
-  const a = MZA, el = e.target.closest && e.target.closest('.mzw');
+  const a = MZA, el = (e.target.closest && e.target.closest('.mzw')) || mzNearWord(e.clientX, e.clientY);
   if (!a || a.done || !el) return;
   const w = +el.dataset.w, all = a.tw[w] || [], open = all.filter((k) => !a.found.has(k));
   if (open.length) {
