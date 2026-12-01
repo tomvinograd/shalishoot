@@ -137,9 +137,11 @@ AR_GAMES.push({
   },
   next() {
     this.wave++; const rows = Math.min(5, 2 + Math.floor(this.wave / 2)), cols = 6;
-    this.en = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) this.en.push({ id: r * cols + c, bx: 50 + c * 48, by: 70 + r * 38, k: r, x: 0, y: 0 });
+    this.en = []; for (let id = 0; id < rows * 6; id++) this.en.push(this.foe(id));
+    this.killedAt = {};
     this.F = { ox: 0, oy: 0, dx: 1 }; this.place(); this.bombT = 1.5; this.api.flash('גל ' + this.wave);
   },
+  foe(id) { const r = Math.floor(id / 6), c = id % 6; return { id, bx: 50 + c * 48, by: 70 + r * 38, k: r, x: 0, y: 0 }; },
   place() { for (const e of this.en) { e.x = e.bx + this.F.ox; e.y = e.by + this.F.oy; } },
   boss() { return !this.co || this.co.host; },   // this phone decides the waves, the bombs and the end
   sp() { return 26 + this.wave * 9; },
@@ -153,7 +155,8 @@ AR_GAMES.push({
   nudge(d) { this.mv(d === 'l' ? -30 : d === 'r' ? 30 : 0, d === 'u' ? -30 : d === 'd' ? 30 : 0); },   // the arrow keys (a computer)
   kill(e, mine) {
     e.dead = true; this.score += 10 * this.wave; this.api.setScore(this.score); this.boom.push({ x: e.x, y: e.y, t: 0.3 }); arTone(220, 0.06, 'triangle');
-    if (mine && this.co) this.co.ks.push(e.id);
+    this.killedAt[e.id] = performance.now();
+    if (mine && this.co) this.co.ks.push(this.wave * 100 + e.id);   // the kill with its own wave (a send may happen after the next wave began)
   },
   hurt() {
     this.lives--; this.inv = 1.5; arTone(90, 0.4, 'sawtooth');
@@ -165,7 +168,7 @@ AR_GAMES.push({
   finish(net) {
     if (this.ended) return; this.ended = true;
     const co = this.co;
-    if (co && !net) scSend({ ty: 'p', x: Math.round(this.x), y: Math.round(this.y), l: Math.max(0, this.lives), ks: co.ks, kw: this.wave, end: 1, sc: this.score });
+    if (co && !net) scSend({ ty: 'p', x: Math.round(this.x), y: Math.round(this.y), l: Math.max(0, this.lives), ks: co.ks, end: 1, sc: this.score });
     this.api.end(this.score, co ? '🤝 ' + scMe() + ' + ' + co.mate.n : undefined);
   },
   update(dt) {
@@ -205,8 +208,8 @@ AR_GAMES.push({
       if (co.sendT <= 0 && !co.busy && !m.gone) {
         co.sendT = 0.2;
         const o = { ty: 'p', x: Math.round(this.x), y: Math.round(this.y), l: Math.max(0, this.lives) };
-        if (co.ks.length) { o.ks = co.ks; o.kw = this.wave; }
-        if (co.host) { o.w = this.wave; o.ox = Math.round(F.ox * 10) / 10; o.oy = F.oy; o.dx = F.dx; o.sc = this.score; if (co.bs.length) o.bs = co.bs; }
+        if (co.ks.length) o.ks = co.ks;
+        if (co.host) { o.w = this.wave; o.ox = Math.round(F.ox * 10) / 10; o.oy = F.oy; o.dx = F.dx; o.sc = this.score; o.al = this.en.reduce((a, e) => a | (1 << e.id), 0); if (co.bs.length) o.bs = co.bs; }
         const ks = co.ks, bs = co.bs; co.ks = []; co.bs = []; co.busy = true;
         scSend(o).then((ok) => { co.busy = false; if (!ok) { co.ks = ks.concat(co.ks); co.bs = bs.concat(co.bs); } });
       }
@@ -227,8 +230,17 @@ AR_GAMES.push({
       }
       if (Array.isArray(o.bs)) for (const b of o.bs.slice(0, 20)) if (Array.isArray(b) && Number.isFinite(+b[0])) this.bombs.push({ x: +b[0], y: +b[1] + (170 + this.wave * 12) * k });
     }
-    if (Array.isArray(o.ks) && o.kw === this.wave) for (const id of o.ks.slice(0, 40)) { const e = this.en.find((x) => x.id === id && !x.dead); if (e) this.kill(e, false); }
+    if (Array.isArray(o.ks)) for (const v of o.ks.slice(0, 60)) {
+      const old = Number.isInteger(o.kw), w = old ? o.kw : Math.floor(v / 100), id = old ? v : v % 100;   // old = a phone before v96
+      const e = w === this.wave && this.en.find((x) => x.id === id && !x.dead); if (e) this.kill(e, false);
+    }
     this.en = this.en.filter((e) => !e.dead);
+    if (!co.host && o.w === this.wave && Number.isInteger(o.al)) {   // the host's alive set: drop extra enemies, bring back missing ones (killed here 1.5+ s ago or never)
+      this.en = this.en.filter((e) => o.al & (1 << e.id));
+      const now = performance.now();
+      for (let id = 0; id < 30; id++) if ((o.al & (1 << id)) && !this.en.some((e) => e.id === id) && !(now - (this.killedAt[id] || 0) < 1500)) this.en.push(this.foe(id));
+      this.place();
+    }
     if (!co.host && Number.isFinite(+o.sc)) { this.score = o.end ? +o.sc : Math.max(this.score, +o.sc); this.api.setScore(this.score); }   // the team score = the host's
     if (o.end && !co.host) return this.finish(true);   // the host ended it (the waves reached the bottom, or both are out)
     if (o.end && co.out) return this.finish(true);
