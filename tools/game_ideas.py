@@ -1,4 +1,5 @@
-"""Players' ideas (the "💡 רעיונות" page), newest first: new games (k=game) and improvements (k=fix, g = which game).
+"""Players' ideas (the "💡 רעיונות" page), newest first: new games (k=game), improvements (k=fix) and bug reports
+(k=bug, v81: + v = version, scr = the screen they came from, ua); g = which game.
 
     python tools/game_ideas.py          # all
     python tools/game_ideas.py 20       # the newest 20
@@ -26,7 +27,7 @@ def main():
         except (KeyError, ValueError, TypeError):
             continue
         if isinstance(o, dict) and isinstance(o.get("x"), str):
-            kind = "שיפור" + (f" ({o['g']})" if o.get("g") else "") if o.get("k") == "fix" else "משחק חדש"
+            kind = ("באג" if o.get("k") == "bug" else "שיפור") + (f" ({o['g']})" if o.get("g") else "") + (f" v{o['v']} {o.get('scr', '')}" if o.get("k") == "bug" else "") if o.get("k") in ("fix", "bug") else "משחק חדש"
             rows.append((msgs[k].get("t", 0), o.get("n") or "שחקן", f"[{kind}] " + o["x"]))
     rows.reverse()
     if n:
