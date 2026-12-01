@@ -2837,7 +2837,7 @@ $('installBtn').onclick = () => installNow($('installHelp'));
 // ---------- "new version" banner ----------
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
-const APP_V = 70;
+const APP_V = 71;
 let updInfo = null, updLater = 0;
 async function checkUpdate() {
   try {
@@ -3700,6 +3700,8 @@ addEventListener('online', flush);
 <script src="admatai.js"></script>
 <script src="matz-q.js"></script>
 <script src="matz.js"></script>
+<script src="matzi-data.js"></script>
+<script src="matzi.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

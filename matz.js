@@ -158,6 +158,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <p>למעלה רואים כמה מצ יש בטקסט וכמה כבר מצאתם.</p>
     <p>כל מצ = 10 נקודות. לחיצה על מילה בלי מצ = 3- נקודות ו-3 שניות פחות. מצאתם את כולם? כל שנייה שנשארה = נקודת בונוס.</p>
     <p>🟧 <b>מלכודות:</b> ס שנראית כמו ם (כוס צהובה), צמ הפוך (צמח), מ ו-צ עם אות ביניהן (מבצע). הן לא נחשבות.</p>
+    <p>🖼️ <b>מצא את מצי:</b> בכל יום 3 תמונות עמוסות (קל, בינוני וקשה) - מוצאים את מצי, המ״צ עם הכומתה הכחולה, המשקפיים העגולים והחגורה הלבנה, ולוחצים עליו. נמצא = 50 נקודות + נקודה לכל שנייה שנשארה. לחיצה לא נכונה = 5 שניות פחות. זהירות מחיילים דומים עם כומתה בצבע אחר!</p>
     <button id="mzTutBtn">🎓 טקסט אימון (בלי נקודות)</button>
   </details>
 </section>
@@ -188,7 +189,7 @@ document.body.insertAdjacentHTML('beforeend', `
 <section id="mzvBoard" class="screen" hidden>
   ${MZ_TOP('mzv', '<span class="pill" id="mzbMe"></span>')}
   <h2>🏆 טבלת מצא את המצ</h2>
-  <div class="tabs2"><button id="mzbTab-day" class="on">היום</button><button id="mzbTab-all">כל הזמנים</button></div>
+  <div class="tabs2"><button id="mzbTab-day" class="on">היום</button><button id="mzbTab-all">כל הזמנים</button><button id="mzbTab-pic">🖼️ מצי היום</button></div>
   <p class="note" id="mzbNote"></p>
   <div class="list" id="mzbList"></div>
 </section>
@@ -222,7 +223,7 @@ document.querySelectorAll('#mzv [data-go], #mzvEnd [data-go], #mzvBoard [data-go
 function mzStreak() { const D = mzSt().days; let d = mzDay(), n = 0; if (!D[d]) d--; while (D[d]) { n++; d--; } return n; }
 function mzHubSub() {
   const done = mzSt().days[mzDay()];
-  $('gMzSub').textContent = 'מחפשים בטקסט כל מ שאחריה צ - גם עם צבא! 3 טקסטים ביום, מהר ובלי מלכודות' + (done ? ' · היום: ' + done.score + ' נק׳ ✔' : ' · האתגר היומי מחכה');
+  $('gMzSub').textContent = 'מחפשים בטקסט כל מ שאחריה צ - גם עם צבא! ובתמונות: איפה המ״צ? 🖼️' + (done ? ' · היום: ' + done.score + ' נק׳ ✔' : ' · האתגר היומי מחכה');
 }
 function mzRenderHome() {
   const x = mzSt(), d = mzDay(), done = x.days[d], st = mzStreak(), cur = x.cur;
@@ -232,6 +233,7 @@ function mzRenderHome() {
     : `<div class="num">האתגר היומי #${d}</div><div class="sub">3 טקסטים - קל, בינוני וקשה - אותם לכולם היום</div><button class="big" id="mzDGo">${cur && cur.kind === 'day' && cur.day === d && cur.i > 0 ? '▶ המשך' : '▶ לאתגר היומי'}</button>`;
   if (done) $('mzDShare').onclick = () => mzShare(done, 'day', d); else $('mzDGo').onclick = () => mzStart('day', d);
   $('mzFreeN').textContent = x.prN ? 'שיחקתם באימון ' + x.prN + ' טקסטים' : '';
+  if (typeof mzpCardRender === 'function') mzpCardRender();   // the picture mode's card (matzi.js)
 }
 $('mzFreeBtn').onclick = () => mzStart('pr');
 $('mzBoardBtn').onclick = () => go('mzvBoard');
@@ -335,7 +337,7 @@ function mzFinish() {   // time is up, all found, or ✕: the result, the missed
   a.o.onEnd({ id: a.q.id, l: a.q.l, f, n, w: a.wrong, b, p });
 }
 function mzPanel(r, o) {   // under the text: the points, the line, the others, the next button
-  if ($('mzvPlay').hidden || !MZA || MZA.quit) return;
+  if ($('mzvPlay').hidden || !MZA || MZA.quit || MZA.q.id !== r.id) return;   // not over another text that started since
   $('mzPts').className = 'mzbig ' + (r.f >= r.n ? 'g' : r.f ? 'y' : 'z');
   $('mzPts').textContent = o.tut ? (r.f >= r.n ? '🎉 מצאתם את כולם!' : 'מצאתם ' + r.f + ' מתוך ' + r.n) : (r.f >= r.n ? '✅ כולם! +' + r.p : '+' + r.p + ' נק׳');
   $('mzLine').innerHTML = o.line || (`מצאתם ${r.f}/${r.n}` + (r.w ? ` · ${r.w === 1 ? 'טעות אחת' : r.w + ' טעויות'} (−${r.w * MZ_MISS})` : ' · בלי טעויות') + (r.b ? ` · בונוס זמן +${r.b}` : '') + (o.total != null ? ` · סה״כ ${o.total}` : ''));
@@ -470,17 +472,17 @@ async function mzShare(done, kind, day) {
 // ---------- boards and the archive ----------
 const MZ_MAX = 600;   // more than any day can give (a sanity check on the boards)
 async function mzRenderBoard() {
-  ['day', 'all'].forEach((t) => $('mzbTab-' + t).classList.toggle('on', MZ.tab === t));
+  ['day', 'all', 'pic'].forEach((t) => $('mzbTab-' + t).classList.toggle('on', MZ.tab === t));
   $('mzbList').innerHTML = '<div class="lbrow"><span class="t">טוענים...</span></div>';
   const tab = MZ.tab, d = mzDay();
   await namesLoad();
-  const msgs = await lbRead(tab === 'day' ? 'shmz-d' + d : 'shmz-all');
+  const msgs = await lbRead(tab === 'day' ? 'shmz-d' + d : tab === 'pic' ? 'shmzp-d' + d : 'shmz-all');
   if (tab !== MZ.tab) return;
   if (!msgs) { $('mzbList').innerHTML = '<div class="lbrow"><span class="t">אין חיבור לאינטרנט</span></div>'; return; }
   const P = new Map(), nm = (o) => String(o.n || '').slice(0, 16);
-  if (tab === 'day') {
+  if (tab === 'day' || tab === 'pic') {
     for (const o of msgs) if (!P.has(o.u) && +o.s >= 0 && +o.s <= MZ_MAX) P.set(o.u, { n: nm(o), v: +o.s });
-    $('mzbNote').textContent = 'האתגר היומי #' + d + ' - הניקוד של המשחק הראשון של כל שחקן';
+    $('mzbNote').textContent = (tab === 'pic' ? '🖼️ מצא את מצי #' : 'הטקסטים של היום #') + d + ' - הניקוד של המשחק הראשון של כל שחקן';
   } else {
     const seen = new Set();
     for (const o of msgs) {
@@ -501,7 +503,7 @@ async function mzRenderBoard() {
   if (meI >= 50) html += '<div class="lbrow"><span class="t" style="text-align:center">...</span></div>' + row(rows[meI], meI);
   $('mzbList').innerHTML = html || '<div class="lbrow"><span class="t">עוד אין תוצאות - היו הראשונים!</span></div>';
 }
-['day', 'all'].forEach((t) => { $('mzbTab-' + t).onclick = () => { MZ.tab = t; mzRenderBoard(); }; });
+['day', 'all', 'pic'].forEach((t) => { $('mzbTab-' + t).onclick = () => { MZ.tab = t; mzRenderBoard(); }; });
 function mzRenderArch() {
   const x = mzSt(), today = mzDay(), rows = [];
   for (let d = today - 1; d >= 1; d--) {
