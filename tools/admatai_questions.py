@@ -1,3 +1,4 @@
+# DO NOT RE-RUN (v133): the questions added on 2 Dec were appended to the .js file directly; re-running would reshuffle the daily order.
 """Write admatai-q.js: the built-in questions of "עד מתי וכמה עוד", in daily order (each day: 3 years and 4 quantities,
 a fixed shuffle). Each: id, question, answer, unit, kind (n = a quantity: the counter climbs x10 every 4 s; y = a year:
 +6 a second). Only questions with one clear answer; none repeats a מטווח question (mataveh-q.js)."""

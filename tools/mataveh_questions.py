@@ -1,3 +1,4 @@
+# DO NOT RE-RUN (v133): the questions added on 2 Dec were appended to the .js file directly; re-running would reshuffle the daily order.
 """Write mataveh-q.js: the built-in questions of מטווח, in daily order (a fixed shuffle that mixes the kinds).
 Each: id, question, answer, unit, kind (n = a quantity: width as a ratio; y = a year: width in years)."""
 import json, random
