@@ -47,7 +47,7 @@ Q.push({ id: 'street-food-world', q: 'אוכל רחוב (בכל מקום בעו�
 
 
 Q.push({ id: 'meat-cut', q: 'נתח בשר או סוג בשר',
-  a: `אנטריקוט|entrecote|ribeye:20;סינטה|sirloin:12;פילה|פילה בקר|filet mignon:12;צלעות|ribs:10;שייטל:4;אסאדו|asado:8;כתף|shoulder:4;פרגית|פרגיות:10;חזה עוף|chicken breast:8;כרעיים|שוקיים|drumsticks:6;כנפיים|wings:6;טי בון|t-bone:4;צוואר:2;לשון|tongue:3;כבד|liver:4;שניצל|schnitzel:3;בשר טחון|ground beef:6;קבב:2;סטייק|steak:5;צלי כתף:2;שפונדרה:2;חזה בקר|brisket:3;אוסובוקו|ossobuco:2;פריים ריב|prime rib:1;פיקניה|picanha:2;ניו יורק סטריפ|striploin:1;לבבות|hearts:2;טחול:0.5;מוח:0.3;כבש|טלה|lamb:3;עגל|veal:2;הודו|turkey:3;צלעות טלה|lamb chops:2;שוק טלה|lamb shank:1;כבד אווז|foie gras:1;כבד עוף|chicken liver:2;פילה עוף|chicken fillet:2;עוף שלם|whole chicken:1;מכסה הצלעות:1;צלע|rib:1;שריר|shank:1;זנב שור|oxtail:1;שקדי עגל|sweetbreads:1;קורקבן|gizzards:1;נקניק|sausage:2;ספריבס|spare ribs:1;טומהוק|tomahawk:1;פלאנק|flank:1;סקירט|skirt steak:1;כתף טלה|lamb shoulder:1;בשר בקר|beef:2;חזיר|pork:1` });
+  a: `אנטריקוט|entrecote|ribeye:20;סינטה|sirloin:12;פילה|פילה בקר|filet mignon:12;צלעות|ribs:10;שייטל:4;אסאדו|asado:8;כתף|shoulder:4;פרגית|פרגיות:10;חזה עוף|chicken breast:8;כרעיים|שוקיים|drumsticks:6;כנפיים|wings:6;טי בון|t-bone:4;צוואר:2;לשון|tongue:3;כבד|liver:4;שניצל|schnitzel:3;בשר טחון|ground beef:6;קבב:2;סטייק|steak:5;צלי כתף:2;שפונדרה:2;חזה בקר|brisket:3;אוסובוקו|ossobuco:2;פריים ריב|prime rib:1;פיקניה|picanha:2;ניו יורק סטריפ|striploin:1;לבבות|hearts:2;טחול:0.5;מוח:0.3;כבש|טלה|lamb:3;עגל|veal:2;הודו|turkey:3;צלעות טלה|lamb chops:2;שוק טלה|lamb shank:1;כבד אווז|foie gras:1;כבד עוף|chicken liver:2;פילה עוף|chicken fillet:2;עוף שלם|whole chicken:1;מכסה הצלעות:1;צלע|rib:1;שריר|shank:1;זנב שור|oxtail:1;שקדי עגל|sweetbreads:1;קורקבן|gizzards:1;נקניק|sausage:2;ספריבס|spare ribs:1;טומהוק|tomahawk:1;פלאנק|flank:1;סקירט|skirt steak:1;כתף טלה|lamb shoulder:1;בשר בקר|beef:2;חזיר|pork:1;וואגיו|ואגיו|wagyu:0.5` });
 
 
 
@@ -87,7 +87,7 @@ Q.push({ id: 'mushroom-type', q: 'סוג של פטרייה',
 
 
 Q.push({ id: 'potato-dish', q: 'מאכל מתפוחי אדמה',
-  a: `צ׳יפס|french fries:25;פירה|mashed potatoes:20;לביבות|לטקס|latkes:10;תפוחי אדמה אפויים|baked potato:10;קוגל תפוחי אדמה:6;רוסטי|rosti:3;ניוקי|gnocchi:4;סלט תפוחי אדמה|potato salad:6;צ׳יפס תפוצ׳יפס|chips:6;תפוחי אדמה בתנור|roasted potatoes:6;בורקס תפוחי אדמה:3;פשטידת תפוחי אדמה:3;קרוקט|croquette:3;האש בראון|hash browns:3;פוטטוס|potato wedges:3;גראטן|gratin:3;קציצות תפוחי אדמה:2;מרק תפוחי אדמה:2;פירוגי|ורניקעס:2;תפוחי אדמה ממולאים:1;צ׳יפס מתולתל|curly fries:1;פוטאטו סקינס|potato skins:1;טורטייה ספרדית|tortilla espanola:2;פטטאס בראבס|patatas bravas:1;שיפודי תפוחי אדמה:1;תפוחי אדמה מבושלים|boiled potatoes:3;פוטין|poutine:1;קנישעס|knish:1;אלו גובי|aloo gobi:0.5;סמוסה|samosa:1` });
+  a: `צ׳יפס|french fries:25;פירה|mashed potatoes:20;לביבות|לטקס|latkes:10;תפוחי אדמה אפויים|baked potato:10;קוגל תפוחי אדמה:6;רוסטי|rosti:3;ניוקי|gnocchi:4;סלט תפוחי אדמה|potato salad:6;צ׳יפס תפוצ׳יפס|chips:6;תפוחי אדמה בתנור|roasted potatoes:6;בורקס תפוחי אדמה:3;פשטידת תפוחי אדמה:3;קרוקט|croquette:3;האש בראון|hash browns:3;פוטטוס|potato wedges:3;גראטן|gratin:3;קציצות תפוחי אדמה:2;מרק תפוחי אדמה:2;פירוגי|ורניקעס:2;תפוחי אדמה ממולאים:1;צ׳יפס מתולתל|curly fries:1;פוטאטו סקינס|potato skins:1;טורטייה ספרדית|tortilla espanola:2;פטטאס בראבס|patatas bravas:1;שיפודי תפוחי אדמה:1;תפוחי אדמה מבושלים|boiled potatoes:3;פוטין|poutine:1;קנישעס|knish:1;אלו גובי|aloo gobi:0.5;סמוסה|samosa:1;הום פרייז|home fries:0.5` });
 
 
 
@@ -97,7 +97,7 @@ Q.push({ id: 'egg-dish', q: 'מאכל מביצים',
 
 
 Q.push({ id: 'rice-dish', q: 'מאכל מאורז',
-  a: `סושי|sushi:20;ריזוטו|risotto:15;פאייה|paella:12;אורז מטוגן|fried rice:12;מג׳דרה|mujadara:10;ביריאני|biryani:5;אורז עם שעועית:5;מקלובה|maqluba:5;פלאו|plov|פילאף:4;אורז בחלב|rice pudding:6;ממולאים|dolma:4;ארנצ׳יני|arancini:3;אורז צהוב:4;אורז לבן:3;קונג׳י|congee:1;אוניגירי|onigiri:2;סלט אורז:1;אורז עם אטריות:3;אורז פרסי|טהדיג:2;גומבו|jambalaya|ג׳מבלאיה:1;אורז ירוק|green rice:1;אורז עם פטריות:1;אורז עם צימוקים ושקדים:1;פוקה|poke:2;אורז קארי:1;דונבורי|donburi:1;ביבימבאפ|bibimbap:1;נאסי גורנג|nasi goreng:1;אורז דביק|sticky rice:1;אורז בחלב קוקוס:1` });
+  a: `סושי|sushi:20;ריזוטו|risotto:15;פאייה|paella:12;אורז מטוגן|fried rice:12;מג׳דרה|mujadara:10;ביריאני|biryani:5;אורז עם שעועית:5;מקלובה|maqluba:5;פלאו|plov|פילאף:4;אורז בחלב|rice pudding:6;ממולאים|dolma:4;ארנצ׳יני|arancini:3;אורז צהוב:4;אורז לבן:3;קונג׳י|congee:1;אוניגירי|onigiri:2;סלט אורז:1;אורז עם אטריות:3;אורז פרסי|טהדיג:2;גומבו|jambalaya|ג׳מבלאיה:1;אורז ירוק|green rice:1;אורז עם פטריות:1;אורז עם צימוקים ושקדים:1;פוקה|poke:2;אורז קארי:1;דונבורי|donburi:1;ביבימבאפ|bibimbap:1;נאסי גורנג|nasi goreng:1;אורז דביק|sticky rice:1;אורז בחלב קוקוס:1;ניגירי|nigiri:0.5` });
 
 
 
@@ -157,7 +157,7 @@ Q.push({ id: 'green-food', q: 'מאכל או פרי ירוק',
 
 
 Q.push({ id: 'lunchbox-item', q: 'מה שמים לילד בקופסת אוכל לבית הספר',
-  a: `סנדוויץ׳|כריך|sandwich:25;פרי|fruit:12;תפוח|apple:10;ירקות|vegetables:8;מלפפון:6;גזר:5;בננה|banana:6;יוגורט|yogurt:5;חטיף|snack:6;במבה|bamba:5;ביסלי|bisli:3;פיתה|pita:5;לחמנייה:4;שוקו|chocolate milk:4;מים|בקבוק מים|water:6;ענבים:4;עגבניות שרי:4;גבינה:3;חומוס:3;שניצל:3;פסטה:3;עוגייה|cookie:3;חטיף אנרגיה|granola bar:3;פריכיות|rice cakes:3;טוסט:2;ביצה קשה:2;תפוז|קלמנטינה:3;מיץ|juice:3;קרקרים|crackers:2;ממרח שוקולד:2;חלה:1;בורקס:1;פנקייק:1;חביתה|omelet:2;טונה|tuna:2;בייגלה|pretzels:2;פופקורן|popcorn:1;תמרים|dates:1;צימוקים|raisins:2;פיצה|pizza:1;מעדן|pudding:2;פירות חתוכים:2` });
+  a: `סנדוויץ׳|כריך|sandwich:25;פרי|fruit:12;תפוח|apple:10;ירקות|vegetables:8;מלפפון:6;גזר:5;בננה|banana:6;יוגורט|yogurt:5;חטיף|snack:6;במבה|bamba:5;ביסלי|bisli:3;פיתה|pita:5;לחמנייה:4;שוקו|chocolate milk:4;מים|בקבוק מים|water:6;ענבים:4;עגבניות שרי:4;גבינה:3;חומוס:3;שניצל:3;פסטה:3;עוגייה|cookie:3;חטיף אנרגיה|granola bar:3;פריכיות|rice cakes:3;טוסט:2;ביצה קשה:2;תפוז|קלמנטינה:3;מיץ|juice:3;קרקרים|crackers:2;ממרח שוקולד:2;חלה:1;בורקס:1;פנקייק:1;חביתה|omelet:2;טונה|tuna:2;בייגלה|pretzels:2;פופקורן|popcorn:1;תמרים|dates:1;צימוקים|raisins:2;פיצה|pizza:1;מעדן|pudding:2;פירות חתוכים:2;סלט טונה|tuna salad:0.5;ביצה|egg:0.5` });
 
 
 

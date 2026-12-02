@@ -126,7 +126,7 @@ Q.push({ id: 'zodiac-chinese', q: 'חיה בגלגל המזלות הסיני',
   a: `דרקון|dragon:20;נמר|tiger:15;קוף|monkey:12;נחש|snake:10;סוס|horse:10;חולדה|עכבר|rat:12;שור|ox:10;ארנב|rabbit:10;עז|כבשה|goat|sheep:8;תרנגול|rooster:8;כלב|dog:8;חזיר|pig:8` });
 
 Q.push({ id: 'sense-organ', q: 'חוש',
-  a: `ראייה|sight:25;שמיעה|hearing:25;ריח|smell:20;טעם|taste:20;מגע|touch:20;שיווי משקל|balance:4;חוש שישי|sixth sense:3;חוש כיוון|sense of direction:2;חוש הומור|sense of humor:2;כאב|pain:1;חום|temperature:1;תחושת גוף|proprioception:1` });
+  a: `ראייה|sight:25;שמיעה|hearing:25;ריח|smell:20;טעם|taste:20;מגע|touch|מישוש|המישוש:20;שיווי משקל|balance:4;חוש שישי|sixth sense:3;חוש כיוון|sense of direction:2;חוש הומור|sense of humor:2;כאב|pain:1;חום|temperature:1;תחושת גוף|proprioception:1` });
 
 Q.push({ id: 'canada-province', q: 'מחוז או טריטוריה בקנדה',
   a: `אונטריו|ontario:20;קוויבק|quebec:20;קולומביה הבריטית|british columbia:12;אלברטה|alberta:8;מניטובה|manitoba:4;ססקצ׳ואן|saskatchewan:3;נובה סקוטיה|nova scotia:4;ניו ברנזוויק|new brunswick:3;ניופאונדלנד|newfoundland:4;האי הנסיך אדוארד|prince edward island:2;יוקון|yukon:3;נונבוט|nunavut:2;הטריטוריות הצפון מערביות|northwest territories:2` });
