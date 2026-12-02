@@ -456,7 +456,7 @@ button.ideabtn, .foot button { border: 12px solid transparent; border-image: url
 <button class="chatbtn" id="chatBtn" title="צ'אט" hidden><img class="chati" src="ui/i-radio.webp" alt=""><b id="chatN" hidden></b></button>
 <div class="chatp" id="chatP" hidden>
   <div class="chath"><b id="chatT">💬 הצ'אט של שלישות</b><button class="small" id="chatX">✕</button></div>
-  <div class="tabs2" style="margin:8px 10px 0"><button id="chatTab-g" class="on">💬 כללי</button><button id="chatTab-dms">✉️ פרטי<span id="chatTabDmN"></span></button><button id="chatTab-on">🟢 מחוברים<span id="chatOnN"></span></button></div>
+  <div class="tabs2" style="margin:8px 10px 0"><button id="chatTab-g" class="on">💬 כללי</button><button id="chatTab-dms">✉️ פרטי<span id="chatTabDmN"></span></button><button id="chatTab-on">🟢 מחוברים<span id="chatOnN"></span></button><button id="chatTab-room" hidden>🎮 החדר<span id="chatRoomN"></span></button></div>
   <div class="chatl" id="chatL"></div>
   <p class="note" id="chatNote" style="margin:0 12px 4px;text-align:right"></p>
   <div class="chatf" id="chatF"><input class="ans" id="chatIn" maxlength="200" dir="auto" autocomplete="off" placeholder="כתבו הודעה..." enterkeyhint="send"><button class="big" id="chatGo">שלח</button></div>
@@ -1521,12 +1521,29 @@ function roomList(R) {
   return out.slice(-80);
 }
 const dmUnread = () => Object.entries(S.dms).filter(([u, d]) => d.last > (d.seen || 0) && !S.mute.includes(u)).length + sysNew();
+// v127 (Tom): a group chat for the room while a room game is on - /t/shrc-<game letter><room code> {ty:'msg', n, x}
+// (the same messages as the general chat; the DB guard deletes them with the room after a quiet day)
+function roomChat() {
+  try {
+    if (V && V.kind === 'online' && V.code && isGroup()) return { topic: 'shrc-q' + V.code, n: 'שלישות' };
+  } catch (e) { /* not loaded yet */ }
+  for (const [get, gm, n] of [[() => MV, 'm', 'מטווח'], [() => AV, 'a', 'עד מתי'], [() => WV, 'w', 'וורדל'], [() => ZV, 'z', 'מצא את המצ']]) {
+    try { const v = get(); if (v && v.grp && !v.dead && v.code && v.st && v.st.host) return { topic: 'shrc-' + gm + v.code, n }; } catch (e) { /* not loaded yet */ }
+  }
+  return null;
+}
+function roomUnread() {
+  const rc = roomChat(); if (!rc) return 0;
+  const seen = (S.chatSeen || {})[rc.topic] || 0;
+  return roomList(chatRoom(rc.topic)).filter((o) => o.t > seen && o.u !== S.fb.u).length;
+}
 function generalUnread() {
   const seen = (S.chatSeen || {})[chatTopic()] || 0;
   return roomList(chatRoom(chatTopic())).filter((o) => o.t > seen && o.u !== S.fb.u).length;
 }
 function chatUnread() {
-  const n = generalUnread() + dmUnread();
+  const ru = roomUnread(), n = generalUnread() + dmUnread() + ru;
+  if ($('chatRoomN')) $('chatRoomN').textContent = ru ? ' (' + ru + ')' : '';
   $('chatN').hidden = !n || !$('chatP').hidden; $('chatN').textContent = n > 9 ? '9+' : n;
   const d = dmUnread(); $('chatTabDmN').textContent = d ? ' (' + d + ')' : '';
 }
@@ -1534,9 +1551,11 @@ const tm = (t) => { const d = new Date(t); return d.getHours() + ':' + String(d.
 const dayTm = (t) => { const d = new Date(t); return d.getDate() + '.' + (d.getMonth() + 1) + ' ' + tm(t); };
 function chatRender(stick) {
   const L = $('chatL'), atEnd = stick || L.scrollHeight - L.scrollTop - L.clientHeight < 60, v = CHAT.view;
-  ['g', 'dms', 'on'].forEach((x) => $('chatTab-' + x).classList.toggle('on', v === x || (x === 'dms' && (v.startsWith('dm:') || v === 'sys'))));
-  $('chatT').textContent = isH() ? "💬 הצ'אט של מוד חרדים" : "💬 הצ'אט של שלישות";
-  const writing = v === 'g' || v.startsWith('dm:');
+  const rc = roomChat(); $('chatTab-room').hidden = !rc;
+  if (v === 'room' && !rc) { CHAT.view = 'g'; return chatShow('g'); }
+  ['g', 'dms', 'on', 'room'].forEach((x) => $('chatTab-' + x).classList.toggle('on', v === x || (x === 'dms' && (v.startsWith('dm:') || v === 'sys'))));
+  $('chatT').textContent = v === 'room' && rc ? "🎮 הצ'אט של החדר - " + rc.n : isH() ? "💬 הצ'אט של מוד חרדים" : "💬 הצ'אט של שלישות";
+  const writing = v === 'g' || v === 'room' || v.startsWith('dm:');
   $('chatF').hidden = !writing;
   $('chatNote').textContent = writing && !S.name ? 'כדי לכתוב צריך שם - בוחרים אותו בכניסה הראשונה' : '';
   $('chatOnN').textContent = PRES.people ? ' (' + PRES.people.length + ')' : '';
@@ -1565,7 +1584,7 @@ function chatRender(stick) {
     if (S.sys.length) { S.sysSeen = Math.max(S.sysSeen || 0, S.sys[S.sys.length - 1].t); S.sysPop = Math.max(S.sysPop || 0, S.sysSeen); save(); }
     return chatUnread();
   }
-  const dmU = v.startsWith('dm:') ? v.slice(3) : '', R = chatRoom(dmU ? dmTopic(dmU) : chatTopic()), admin = isAdmin() && !dmU;
+  const dmU = v.startsWith('dm:') ? v.slice(3) : '', R = chatRoom(dmU ? dmTopic(dmU) : v === 'room' ? rc.topic : chatTopic()), admin = isAdmin() && !dmU && v === 'g';
   const list = roomList(R);
   L.innerHTML = (dmU ? `<div class="cdmh"><button class="small" data-back="1">→ שיחות</button><b>✉️ ${esc((S.dms[dmU] || {}).n || 'שחקן')}</b></div>` : '') +
     (list.map((o) => `<div class="cm ${o.u === S.fb.u ? 'me' : ''}"><div class="cn">${esc(nm16(o.n) || 'שחקן')}<small>${tm(o.t)}</small>` +
@@ -1576,7 +1595,7 @@ function chatRender(stick) {
   if (list.length) {
     const newest = Math.max(...list.map((o) => o.t));
     if (dmU) { const d = S.dms[dmU] || (S.dms[dmU] = { n: '', last: 0, seen: 0 }); d.seen = Math.max(d.seen || 0, newest, d.last); d.last = Math.max(d.last, newest); }
-    else { S.chatSeen = S.chatSeen || {}; S.chatSeen[chatTopic()] = newest; }
+    else { S.chatSeen = S.chatSeen || {}; S.chatSeen[v === 'room' ? rc.topic : chatTopic()] = newest; }
     save();
   }
   chatUnread();
@@ -1600,7 +1619,7 @@ function roomStream(R) {
   }).catch(() => {});
 }
 function roomsStop() { for (const R of Object.values(CHAT.rooms)) if (R.es) { R.es.close(); R.es = null; } }
-const chatCurTopic = () => (CHAT.view === 'g' ? chatTopic() : CHAT.view.startsWith('dm:') ? dmTopic(CHAT.view.slice(3)) : '');
+const chatCurTopic = () => (CHAT.view === 'room' ? (roomChat() || {}).topic || '' : CHAT.view === 'g' ? chatTopic() : CHAT.view.startsWith('dm:') ? dmTopic(CHAT.view.slice(3)) : '');
 async function chatShow(view) {
   CHAT.view = view;
   roomsStop();
@@ -1646,10 +1665,10 @@ async function chatSend() {
   if (typeof k === 'string') roomTake(R, k, { u: S.fb.u, t: Date.now(), m: JSON.stringify({ ty: 'msg', n: S.name, x }) });
   R.keys.sort(); if (chatCurTopic() === topic) chatRender(true);
 }
-$('chatBtn').onclick = () => ($('chatP').hidden ? chatOpen() : chatClose());
+$('chatBtn').onclick = () => ($('chatP').hidden ? chatOpen(roomChat() && $('hub').hidden ? 'room' : undefined) : chatClose());
 $('chatX').onclick = chatClose;
 $('chatGo').onclick = chatSend;
-['g', 'dms', 'on'].forEach((x) => { $('chatTab-' + x).onclick = () => chatShow(x); });
+['g', 'dms', 'on', 'room'].forEach((x) => { $('chatTab-' + x).onclick = () => chatShow(x); });
 $('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('chatL').addEventListener('click', (e) => {
   const m = e.target.closest('[data-mute]'), h = e.target.closest('[data-hide]'), dm = e.target.closest('[data-dm]'), op = e.target.closest('[data-open]'), bk = e.target.closest('[data-back]');
@@ -1815,6 +1834,13 @@ $('invYes').onclick = () => {
 };
 $('invNo').onclick = () => { const x = INV.in; $('invBar').hidden = true; INV.in = null; if (x) post('shin-' + x.u, { ty: 'invno', code: x.code, n: S.name || '' }); };
 $('vhInvOnline').onclick = () => { if (!S.name) return toast('קודם בוחרים שם'); chatOpen('on'); };
+setInterval(() => {   // v127: the room chat's new messages (for the badge) while a group room is on
+  const rc = document.visibilityState === 'visible' && !PRES.blocked && !DBOFF && $('chatP').hidden && roomChat();
+  if (rc) roomLoad(chatRoom(rc.topic)).then(chatUnread);
+  const scr = document.querySelector('section.screen:not([hidden])');
+  if (scr && scr.id !== 'hub') $('chatBtn').hidden = !rc && $('chatP').hidden;
+}, 5000);
+setInterval(() => { const scr = document.querySelector('section.screen:not([hidden])'); if (scr && scr.id !== 'hub' && $('chatBtn').hidden && roomChat()) $('chatBtn').hidden = false; }, 700);   // a room that just opened
 setInterval(() => { if (document.visibilityState === 'visible' && S.fb && S.fb.u && !PRES.blocked && !DBOFF && !saving()) inboxLoad().then(chatUnread); }, 4000);   // v74 (Tom: invites came too slowly): every 4 s, was 15
 
 // ---------- who is online, per game ----------
@@ -1829,7 +1855,8 @@ function presSet(id) {
   PRES.g = id === 'ext' ? extOn || 'hub' : id === 'wordle' || id === 'wboard' || id.startsWith('wv') ? 'wordle' : id.startsWith('mtv') ? 'range' : id.startsWith('amv') ? 'until' : id.startsWith('mzv') ? 'matz' : id.startsWith('arcd') ? 'arcade' : QUIZ_SCREENS.has(id) ? 'quiz' : 'hub';
   presBeat(false);
   if (id === 'hub') { presRead(); if (!chatRoom(chatTopic()).keys.length) roomLoad(chatRoom(chatTopic())).then(() => inboxLoad()).then(chatUnread); }
-  $('chatBtn').hidden = id !== 'hub'; if (id !== 'hub' && !$('chatP').hidden && !((id === 'vsWait' || id === 'mtvWait' || id === 'amvWait' || id === 'wvWait' || id === 'mzvWait') && groupCode())) chatClose();   // inviting to a group room: stays open
+  const rcOn = id !== 'hub' && !!roomChat();   // v127: in a group room the chat (room tab) stays with you
+  $('chatBtn').hidden = id !== 'hub' && !rcOn; if (id !== 'hub' && !rcOn && !$('chatP').hidden && !((id === 'vsWait' || id === 'mtvWait' || id === 'amvWait' || id === 'wvWait' || id === 'mzvWait') && groupCode())) chatClose();   // inviting to a group room: stays open
 }
 function presBeat(force) {
   if (document.visibilityState !== 'visible' || !PRES.g || PRES.blocked || DBOFF) return;
@@ -3183,7 +3210,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 126;
+const APP_V = 127;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
