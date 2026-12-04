@@ -29,7 +29,7 @@ def main():
             if not m:
                 continue
             items = m.group(2).split(";")
-            idx = [i for i, it in enumerate(items) if norm(it.split("|")[0].rsplit(":", 1)[0]) == norm(first)]
+            idx = [i for i, it in enumerate(items) if norm(first) in {norm(s) for s in it.rsplit(":", 1)[0].split("|")}]   # any spelling of the answer
             if not idx:
                 missing.append(f"{qid}/{first}")
                 found.add(k)
