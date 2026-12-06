@@ -452,7 +452,8 @@ button.ideabtn, .foot button { border: 12px solid transparent; border-image: url
 .sgbtns button:disabled { opacity: .55; }
 /* v1.86 (Tom: the home button sat on top of the name button): it is in the online row now, not floating */
 #hub .siteon { position: relative; min-height: 36px; display: flex; justify-content: center; align-items: center; }   /* v1.88: the online pill stays centred, home at the row's right end */
-.hubhome { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); box-sizing: border-box; width: 46px; height: 36px; padding: 0; margin: 0; display: flex; align-items: center; justify-content: center; line-height: 0; }
+.hubhome { position: absolute; right: 8px; top: 0; bottom: 0; box-sizing: border-box; width: 46px; height: 36px; padding: 0; margin: auto 0;   /* v1.89: no transform - a pressed button's scale replaced it and it jumped down */
+  display: flex; align-items: center; justify-content: center; line-height: 0; }
 .sgrow .v { width: 52px; } .sgrow .sgkind { font-weight: 800; white-space: nowrap; } .sgk-m { color: #f0b35e; } .sgk-c { color: #ec7a63; } .sgk-o { color: #8dbcf0; } .sgk-n { color: #8fcf6a; }
 /* v1.85 (Tom): sheet-sg pictures in place of the emoji */
 img.sgic { height: 1.3em; width: auto; vertical-align: -.3em; margin-inline-end: .25em; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .55)); }
@@ -3418,7 +3419,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 188;
+const APP_V = 189;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
