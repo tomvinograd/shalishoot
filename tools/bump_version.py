@@ -5,8 +5,10 @@
 Raises APP_V in index.html, v in version.json (with the note) and the service-worker cache name, and adds the note as
 a new line at the top of news.js (the players' "מה חדש" page; add details to its "i" list by hand if useful).
 --quiet: a technical publish - no line in news.js. Then commit + push.
+v1.91: also writes HASH in sw.js - a fingerprint of every saved file (sha1 of the bytes the site serves: text files
+with \n line ends, as git stores them), so a phone downloads only the files that changed.
 """
-import json, re, sys
+import hashlib, json, re, sys
 from datetime import datetime
 from pathlib import Path
 
@@ -30,4 +32,19 @@ if note and not quiet:
     assert head in news, "news.js: window.NEWS line not found"
     line = "  " + json.dumps({"v": ver, "d": datetime.now().strftime("%Y-%m-%d"), "t": note, "i": []}, ensure_ascii=False) + ",\n"
     (ROOT / "news.js").write_text(news.replace(head, head + line, 1), encoding="utf-8")
+def fingerprint(f):
+    d = (ROOT / f).read_bytes()
+    if b"\0" not in d:
+        d = d.replace(b"\r\n", b"\n")   # git stores text with \n (core.autocrlf); the site serves what git stores
+    return hashlib.sha1(d).hexdigest()[:12]
+sw = (ROOT / "sw.js").read_text(encoding="utf-8")
+files = json.loads(re.search(r"const FILES = (\[[^\]]*\]);", sw).group(1).replace("'", '"'))
+missing = [f for f in files if f != "./" and not (ROOT / f).is_file()]
+assert not missing, f"sw.js FILES lists files that do not exist: {missing}"
+hashes = {f: fingerprint("index.html" if f == "./" else f) for f in files}
+line = "const HASH = " + json.dumps(hashes, separators=(",", ":")) + ";   // tools/bump_version.py writes it"
+sw, n = re.subn(r"^const HASH = .*$", lambda m: line, sw, flags=re.M)
+if not n:
+    sw = re.sub(r"^(const FILES = .*)$", lambda m: m.group(1) + "\n" + line, sw, count=1, flags=re.M)
+(ROOT / "sw.js").write_text(sw, encoding="utf-8")
 print("version", f"{ver // 100}.{ver % 100:02d}", note, "(no news line)" if quiet or not note else "(+ news line)")
