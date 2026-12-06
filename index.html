@@ -3371,7 +3371,7 @@ async function installNow(howEl) {   // the browser's window if it offers one, e
   howEl.innerHTML = installHowHtml(); howEl.hidden = false;
   const cp = howEl.querySelector('#instCopy'); if (cp) cp.onclick = copyLink;
 }
-// the install popup (v62): on the games page, once per visit, for players who have not installed and did not tick
+// the install popup (v62; v1.80: first thing on opening the app, as the loading screen fades): once per visit, for players who have not installed and did not tick
 // "don't ask again"; after the new-game popup, never over another popup or the chat
 let instShown = false;
 function installPop() {
@@ -3394,7 +3394,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 179;
+const APP_V = 180;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
@@ -4250,7 +4250,9 @@ $('fullTry').onclick = () => siteGate(startApp0);
 const startApp = () => siteGate(startApp0);
 const startApp0 = () => {
   renderHub(); go('base');
-  BOOT.set(80, 'טוענים את ש.ג...'); if (typeof sgLoad === 'function') sgLoad().then(() => { sgRender(sgOn()); BOOT.end(); }); else BOOT.end(); setTimeout(BOOT.end, 4000);
+  // Tom 6 Dec: the install popup is the first thing a player sees - it opens under the loading screen as it fades
+  const bootDone = () => { BOOT.end(); if (typeof installPop === 'function') installPop(); };
+  BOOT.set(80, 'טוענים את ש.ג...'); if (typeof sgLoad === 'function') sgLoad().then(() => { sgRender(sgOn()); bootDone(); }); else bootDone(); setTimeout(bootDone, 4000);
   if (/#sg\b/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('sg'); }
   admqLoad();
   if (/wordle/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('wordle'); }
