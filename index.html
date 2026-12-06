@@ -408,6 +408,33 @@ section.screen button:where(:not(.big, .small, .link, .k, .it, .x, .rkb, .ed, .a
 .card:empty, .list:empty, .ask:empty, .vboard:empty { display: none; }
 button.ideabtn, .foot button { border: 12px solid transparent; border-image: url(ui/f-btn2.webp) 32 fill / 16px stretch; background: none; border-radius: 0; padding: 8px 6px; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .5)); }
 .emptyimg { display: block; height: 70px; margin: 6px auto 2px; opacity: .95; }
+/* ש.ג (Tom 6 Dec 2026): the home page panels, the gates, the reports */
+#base .hubhero h1 { font-size: 42px; margin: 2px 0 0; }
+.bpanel { min-height: 196px; padding: 22px 18px; margin: 14px 0; }
+.bpanel .gi { flex: 0 0 78px; height: 78px; font-size: 60px; line-height: 78px; text-align: center; }
+.bpanel .gi img { width: 78px; height: 78px; }
+.bpanel .gt b { font-size: 34px; }
+.sgmini { display: block; font-size: 16px; margin-top: 5px; color: #e9e2c2; font-weight: 700; }
+.sgate { min-height: 104px; }
+.sgate .gt b { font-size: 25px; }
+.sgst { display: block; font-size: 19px; margin-top: 4px; }
+.sgst small { display: block; font-size: 13px; color: #cfc8a4; font-weight: 400; margin-top: 2px; }
+.sgst.sg-n b { color: #8fcf6a; } .sgst.sg-m b { color: #f0b35e; } .sgst.sg-c b { color: #ec7a63; }
+.sgbig { border-radius: 18px; padding: 14px; margin: 4px 0 16px; text-align: center; border: 3px solid var(--line); background: var(--card); }
+.sgbig .w { font-size: 34px; font-weight: 900; }
+.sgbig small { display: block; font-size: 14px; color: var(--text); margin-top: 4px; }
+.sgbig.sg-n { border-color: #6fae4c; background: rgba(48, 92, 32, .75); }
+.sgbig.sg-m { border-color: #e39a3b; background: rgba(128, 74, 14, .8); }
+.sgbig.sg-c { border-color: #d0533e; background: rgba(120, 32, 22, .82); }
+.sgbtns { display: flex; flex-direction: column; gap: 16px; }
+.sgbtns button.big { font-size: 38px; font-weight: 900; padding: 26px 16px; margin: 0; border: 3px solid; border-image: none; border-radius: 18px; filter: none; }
+.sgbtns button.big.sgm { background: linear-gradient(#d18a2e, #94591a); border-color: #f4bb6a; box-shadow: 0 6px 0 #4d2d0b, inset 0 0 0 2px rgba(0, 0, 0, .25); }
+.sgbtns button.big.sgc { background: linear-gradient(#c24a34, #84281a); border-color: #f08872; box-shadow: 0 6px 0 #4a1209, inset 0 0 0 2px rgba(0, 0, 0, .25); }
+.sgbtns button.big:active { transform: translateY(3px); box-shadow: 0 3px 0 #2a1205; }
+#base .gcard .gt .sub { display: block; -webkit-line-clamp: unset; overflow: visible; font-size: 15px; }
+.sgbtns button:disabled { opacity: .55; }
+#hub { position: relative; } .hubhome { position: absolute; top: calc(6px + env(safe-area-inset-top)); right: 8px; z-index: 2; }
+.sgrow .v { width: 52px; } .sgrow .sgkind { font-weight: 800; white-space: nowrap; } .sgk-m { color: #f0b35e; } .sgk-c { color: #ec7a63; }
 </style>
 </head>
 <body>
@@ -417,6 +444,7 @@ button.ideabtn, .foot button { border: 12px solid transparent; border-image: url
 
 <div class="dbclosed" id="dbClosed" hidden>🔒 <b>חלקי האונליין נחים עד ה-1 בחודש</b><br>כדי שהאתר יישאר חינמי: צ'אט, דו-קרבות, טבלאות ושיעורי הנדירות חוזרים ב-1 לחודש. שלישות לבד, וורדל ושאר המשחקים עובדים כרגיל.</div>
 <section id="hub" class="screen" style="padding-top:calc(18px + env(safe-area-inset-top))">
+  <button class="small myname hubhome" data-go="base" title="לדף הראשי" aria-label="לדף הראשי">🏠</button>
   <div class="siteon"><span class="gon zero" data-on="all" hidden><i></i><span></span></span></div>
   <div class="toprow" style="text-align:center;margin:-2px 0 8px"><button class="small myname" id="myName"></button> <button class="small myname" id="newsBtn">🆕 מה חדש</button> <button class="small myname" id="shareSite" title="שליחת האתר לחבר">📤 שיתוף</button> <button class="small myname" id="setBtn" data-go="settings" title="הגדרות" aria-label="הגדרות">⚙️</button></div>
   <div class="hubhero"><img class="hbadge" src="ui/badge.webp" alt=""></div>
@@ -436,6 +464,37 @@ button.ideabtn, .foot button { border: 12px solid transparent; border-image: url
   </div>
   <p id="installHelp" hidden></p>
   <div style="text-align:center"><button class="link" data-go="admin" id="adminLink">🔐 כניסת מנהלים</button></div>
+</section>
+
+<section id="base" class="screen" hidden style="padding-top:calc(18px + env(safe-area-inset-top))">
+  <div class="hubhero"><img class="hbadge" src="ui/badge.webp" alt=""><h1>שלישות</h1></div>
+  <div class="card gcard bpanel" id="bSg"><div class="gi">🚧</div><div class="gt"><b>ש.ג</b><span class="sub" id="bSgSub"></span></div><div class="go">◀</div></div>
+  <div class="card gcard bpanel" id="bGames"><div class="gi"><img src="ui/e-arcade.webp" alt=""></div><div class="gt"><b>משחקים</b><span class="sub">שלישות, וורדל, מטווח, ארקייד ועוד - לבד ונגד חברים</span></div><div class="go">◀</div></div>
+</section>
+
+<section id="sg" class="screen" hidden>
+  <div class="top"><button class="small" id="sgBack">→ ראשי</button><span class="pill">🚧 ש.ג</span></div>
+  <div class="card gcard sgate" data-gate="bg"><div class="gt"><b>בן גוריון</b><span class="sgst" id="sgSt-bg"></span></div><div class="go">◀</div></div>
+  <div class="card gcard sgate" data-gate="kr"><div class="gt"><b>קריניצי</b><span class="sgst" id="sgSt-kr"></span></div><div class="go">◀</div></div>
+  <div class="card gcard sgate" id="sgRepBtn"><div class="gt"><b>📋 דיווחים</b><span class="sub" id="sgRepSub"></span></div><div class="go">◀</div></div>
+  <button class="ideabtn" id="sgPushBtn" hidden>🔔 הפעלת התראות</button>
+  <p class="note" id="sgPushNote"></p>
+  <div style="text-align:center"><button class="link" id="sgPushOff" hidden>🔕 כיבוי ההתראות</button></div>
+</section>
+
+<section id="sgGate" class="screen" hidden>
+  <div class="top"><button class="small" data-go="sg">→ ש.ג</button><span></span></div>
+  <h2 id="sgGName" style="text-align:center;font-size:26px;margin:6px 0 10px"></h2>
+  <div class="sgbig" id="sgGSt"></div>
+  <div class="sgbtns"><button class="big sgm" id="sgM">🚨 מצ</button><button class="big sgc" id="sgC">⛔ סגור</button></div>
+  <p class="note">לחיצה מעדכנת את כולם ושולחת התראה. הדיווח אנונימי.</p>
+</section>
+
+<section id="sgRep" class="screen" hidden>
+  <div class="top"><button class="small" data-go="sg">→ ש.ג</button><span class="pill" id="sgRDate"></span></div>
+  <h2 style="text-align:center">📋 דיווחים - היום</h2>
+  <div class="tabs2"><button data-sgf="" class="on">הכל</button><button data-sgf="bg">בן גוריון</button><button data-sgf="kr">קריניצי</button></div>
+  <div class="list" id="sgRList"></div>
 </section>
 
 <section id="ideas" class="screen" hidden>
@@ -483,6 +542,7 @@ button.ideabtn, .foot button { border: 12px solid transparent; border-image: url
   <p class="tag">כרגע מחוברים <b id="fullN">80</b> שחקנים - זה המקסימום, כדי שהאתר יישאר חינמי לכולם.<span id="fullMax"></span></p>
   <div class="card"><div style="font-size:18px;font-weight:800">⏳ נכנסים אוטומטית ברגע שמתפנה מקום</div><div class="sub" id="fullNext">בודקים שוב בעוד 30 שניות</div>
   <button class="big" id="fullTry">🔄 לבדוק עכשיו</button></div>
+  <button id="fullSg">🚧 ש.ג - עובד גם כשהאתר מלא</button>
 </section>
 
 <section id="ext" class="screen xscreen" hidden>
@@ -1234,7 +1294,7 @@ function fbTok(force) {
   return fbP;
 }
 async function fbCall(path, o) {
-  if (DBOFF && !path.startsWith('/t/shstatus')) throw new Error('online parts closed this month (free-plan guard)');
+  if (DBOFF && !path.startsWith('/t/shstatus') && !path.startsWith('/t/shsg')) throw new Error('online parts closed this month (free-plan guard)');
   for (let k = 0; ; k++) {
     const tok = await fbTok(k > 0);
     const r = await net(FB.db + path + (path.includes('?') ? '&' : '?') + 'auth=' + encodeURIComponent(tok), o || { cache: 'no-store' });
@@ -1419,7 +1479,7 @@ function streak() { let d = todayNo(), n = 0; if (!S.daily[d]) d--; while (S.dai
 
 // ---------- screens ----------
 // v101: screen -> painted background [file, how dark the middle is] (more pages as Tom's pictures arrive)
-const BG_ART = { welcome: ['bg-welcome.webp', .5], vsWait: ['bg-online.webp', .6], wvWait: ['bg-online.webp', .6], mtvWait: ['bg-online.webp', .6], amvWait: ['bg-online.webp', .6], mzvWait: ['bg-online.webp', .6], vsHome: ['bg-online.webp', .58], wvHome: ['bg-online.webp', .58], mtvVs: ['bg-online.webp', .58], amvVs: ['bg-online.webp', .58], mzvVs: ['bg-online.webp', .58], arcdCo: ['bg-online.webp', .58], arcdWait: ['bg-online.webp', .58],
+const BG_ART = { base: ['bg-hub.webp', .55], welcome: ['bg-welcome.webp', .5], vsWait: ['bg-online.webp', .6], wvWait: ['bg-online.webp', .6], mtvWait: ['bg-online.webp', .6], amvWait: ['bg-online.webp', .6], mzvWait: ['bg-online.webp', .6], vsHome: ['bg-online.webp', .58], wvHome: ['bg-online.webp', .58], mtvVs: ['bg-online.webp', .58], amvVs: ['bg-online.webp', .58], mzvVs: ['bg-online.webp', .58], arcdCo: ['bg-online.webp', .58], arcdWait: ['bg-online.webp', .58],
   board: ['bg-board.webp', .6], wboard: ['bg-board.webp', .6], mtvBoard: ['bg-board.webp', .6], amvBoard: ['bg-board.webp', .6], mzvBoard: ['bg-board.webp', .6], arcdBoard: ['bg-board.webp', .6],
   hub: ['bg-hub.webp', .45], home: ['bg-trivia.webp', .62], archive: ['bg-trivia.webp', .72], how: ['bg-trivia.webp', .72],
   wordle: ['bg-wordle.webp', .72],
@@ -1445,7 +1505,7 @@ const BG_MIL = new Set(['bg-hub.webp', 'bg-trivia.webp', 'bg-wordle.webp', 'bg-g
 function bgArt(id) { const el = $('bgArt'); let b = bgFor(id); if (b && BG_MIL.has(b[0]) && typeof isH === 'function' && isH()) b = ['bg-haredi.webp', Math.max(b[1], .55)]; if (!el) return; if (b) { el.style.backgroundImage = 'url(' + b[0] + ')'; el.style.setProperty('--bgdim', b[1]); } el.classList.toggle('on', !!b); document.body.classList.toggle('bgon', !!b); }
 function show(id) { bgArt(id); document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); if (typeof presSet === 'function') presSet(id); if (typeof updOnScreen === 'function') updOnScreen(id); if (id !== 'ideas' && id !== 'news' && id !== 'hub') ideaFrom = id; }   // v81: the last game screen, for a bug report
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
-function go(id) { if (id === 'stats' && !isAdmin()) id = 'hub'; if (id === 'stats' && typeof renderStats === 'function') setTimeout(() => renderStats(), 0); if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm' || id === 'mzvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id.startsWith('mzv') && typeof mzRender === 'function') mzRender(id); if (id.startsWith('arcd') && typeof arRender === 'function') arRender(id); if (id.startsWith('wv') && typeof wvRender === 'function') wvRender(id); if (id === 'hub') renderHub(); if (id === 'settings') applyMode(); if (id === 'news') renderNews(); if (id === 'ideas') renderIdeas(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); if (typeof onlineTidy === 'function') onlineTidy(); show(id); }
+function go(id) { if ((id === 'base' || /^sg/.test(id)) && typeof sgGo === 'function') sgGo(id); if (id === 'stats' && !isAdmin()) id = 'hub'; if (id === 'stats' && typeof renderStats === 'function') setTimeout(() => renderStats(), 0); if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm' || id === 'mzvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id.startsWith('mzv') && typeof mzRender === 'function') mzRender(id); if (id.startsWith('arcd') && typeof arRender === 'function') arRender(id); if (id.startsWith('wv') && typeof wvRender === 'function') wvRender(id); if (id === 'hub') renderHub(); if (id === 'settings') applyMode(); if (id === 'news') renderNews(); if (id === 'ideas') renderIdeas(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); if (typeof onlineTidy === 'function') onlineTidy(); show(id); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
 const placeOf = (score) => { let i = 0; PLACES.forEach((p, k) => { if (score >= p.at) i = k; }); return i; };
 function meter(el, score) {
@@ -1510,7 +1570,7 @@ function dmTopic(u) {
   for (const c of key) { a ^= c.charCodeAt(0); a = Math.imul(a, 16777619) >>> 0; b ^= c.charCodeAt(0); b = Math.imul(b, 2246822519) >>> 0; b ^= b >>> 13; }
   return 'shdm-' + a.toString(36) + b.toString(36);
 }
-const GAME_NAME = { quiz: 'שלישות', wordle: 'וורדל', range: 'מטווח', until: 'עד מתי (וכמה עוד)', matz: 'מצא את המצ', arcade: 'משחקי ארקייד', think: 'משחקי חשיבה', blocks: 'דו-קרב בלוקים', bricks: 'שוברים רטרו', hub: 'בדף המשחקים' };
+const GAME_NAME = { quiz: 'שלישות', wordle: 'וורדל', range: 'מטווח', until: 'עד מתי (וכמה עוד)', matz: 'מצא את המצ', arcade: 'משחקי ארקייד', think: 'משחקי חשיבה', blocks: 'דו-קרב בלוקים', bricks: 'שוברים רטרו', hub: 'בדף המשחקים', base: 'בדף הראשי', sg: 'בש.ג' };
 const CHAT = { view: 'g', rooms: {}, poll: 0, lastSend: 0, inbox: { lastKey: '', loaded: false } };
 function chatRoom(topic) {
   if (!CHAT.rooms[topic]) CHAT.rooms[topic] = { topic, msgs: new Map(), keys: [], lastKey: '', es: null };
@@ -1947,7 +2007,7 @@ var PRES = { g: '', sent: 0, sentG: '', t: 0, people: null, blocked: true };   /
 var QUIZ_SCREENS = new Set(['home', 'play', 'reveal', 'end', 'archive', 'board', 'how', 'suggest', 'vsHome', 'vsWait', 'vsPlay', 'vsRev', 'vsEnd']);
 function presSet(id) {
   if (!PRES || !QUIZ_SCREENS) return;
-  PRES.g = id === 'ext' ? extOn || 'hub' : id === 'wordle' || id === 'wboard' || id.startsWith('wv') ? 'wordle' : id.startsWith('mtv') ? 'range' : id.startsWith('amv') ? 'until' : id.startsWith('mzv') ? 'matz' : id.startsWith('arcd') ? 'arcade' : QUIZ_SCREENS.has(id) ? 'quiz' : 'hub';
+  PRES.g = id === 'base' ? 'base' : /^sg/.test(id) ? 'sg' : id === 'ext' ? extOn || 'hub' : id === 'wordle' || id === 'wboard' || id.startsWith('wv') ? 'wordle' : id.startsWith('mtv') ? 'range' : id.startsWith('amv') ? 'until' : id.startsWith('mzv') ? 'matz' : id.startsWith('arcd') ? 'arcade' : QUIZ_SCREENS.has(id) ? 'quiz' : 'hub';
   presBeat(false);
   if (id === 'hub') { presRead(); if (!chatRoom(chatTopic()).keys.length) roomLoad(chatRoom(chatTopic())).then(() => inboxLoad()).then(chatUnread); }
   const rcOn = id !== 'hub' && !!roomChat();   // v127: in a group room the chat (room tab) stays with you
@@ -3286,7 +3346,7 @@ async function installNow(howEl) {   // the browser's window if it offers one, e
 // "don't ask again"; after the new-game popup, never over another popup or the chat
 let instShown = false;
 function installPop() {
-  if (standalone || installed || S.instNo || instShown || !S.name || $('hub').hidden || !$('ngOv').hidden || !$('adOv').hidden || !$('invBar').hidden || !$('chatP').hidden) return;
+  if (standalone || installed || S.instNo || instShown || !S.name || ($('hub').hidden && $('base').hidden) || !$('ngOv').hidden || !$('adOv').hidden || !$('invBar').hidden || !$('chatP').hidden) return;
   instShown = true;
   $('instNo').checked = false; $('instHow').hidden = true; $('instGo').hidden = false; $('instLater').textContent = 'סגירה';
   $('instOv').hidden = false;
@@ -3305,7 +3365,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 176;
+const APP_V = 177;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
@@ -4160,7 +4220,8 @@ async function siteGate(then) {
 $('fullTry').onclick = () => siteGate(startApp0);
 const startApp = () => siteGate(startApp0);
 const startApp0 = () => {
-  renderHub(); show('hub');
+  renderHub(); go('base');
+  if (/#sg\b/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('sg'); }
   admqLoad();
   if (/wordle/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('wordle'); }
   const mv = location.hash.match(/#mtv(?:=([A-Z0-9]{5}))?/);
@@ -4204,6 +4265,7 @@ addEventListener('online', flush);
 <script src="matzi.js"></script>
 <script src="arcade.js"></script>
 <script src="stats.js"></script>
+<script src="sg.js"></script>
 <script>
 // ---------- v75 (Tom): "👥 משחק עם אחרים" - the online page of every game, tidy ----------
 // Two big choices: ⚔️ דו-קרב (quick match, one on one) and 👥 חדר קבוצתי (up to 8 friends). The rest (room code, a friend
