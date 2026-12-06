@@ -194,6 +194,11 @@ select.ans option { background: #141909; color: var(--text); }
   background: linear-gradient(#e8c35a, #c99a2e); color: #1b2010; font-weight: 800; box-shadow: 0 4px 16px #0008; animation: drop .35s ease; }
 @keyframes drop { from { transform: translateY(-100%); } }
 .upd .w { flex: 1; min-width: 0; }
+/* v1.88 (Tom): a progress bar while the new version downloads */
+.updbar { display: flex; align-items: center; gap: 8px; margin-top: 6px; } .updbar[hidden] { display: none; }
+.updbar i { flex: 1; height: 12px; border-radius: 99px; background: rgba(27, 32, 16, .25); border: 2px solid #1b2010; overflow: hidden; position: relative; }
+.updbar i::after { content: ''; position: absolute; inset: 0; width: var(--p, 3%); background: linear-gradient(90deg, #3f6b23, #6fae4c); transition: width .25s ease-out; }
+.updbar b { flex: none; min-width: 3.2em; font-size: 14px; font-weight: 900; text-align: left; direction: ltr; }
 .upd small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; opacity: .85; }
 .upd button { width: auto; margin: 0; padding: 8px 14px; font-size: 15px; background: #1b2010; color: #f1ead0; border-color: #1b2010; }
 .upd button.x { width: 40px; height: 40px; flex: none; padding: 0; border-radius: 50%; background: rgba(27,32,16,.18); color: #1b2010; border: 2px solid #1b2010; font-size: 20px; font-weight: 900; line-height: 1; }   /* v79 (Tom): a clear ✕ */
@@ -446,7 +451,8 @@ button.ideabtn, .foot button { border: 12px solid transparent; border-image: url
 #base .gcard .gt .sub { display: block; -webkit-line-clamp: unset; overflow: visible; font-size: 15px; }
 .sgbtns button:disabled { opacity: .55; }
 /* v1.86 (Tom: the home button sat on top of the name button): it is in the online row now, not floating */
-#hub .siteon { display: flex; justify-content: center; align-items: center; gap: 8px; } .hubhome { flex: none; padding: 2px 8px; line-height: 0; min-height: 0; height: 34px; margin: 0; }
+#hub .siteon { position: relative; min-height: 36px; display: flex; justify-content: center; align-items: center; }   /* v1.88: the online pill stays centred, home at the row's right end */
+.hubhome { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); box-sizing: border-box; width: 46px; height: 36px; padding: 0; margin: 0; display: flex; align-items: center; justify-content: center; line-height: 0; }
 .sgrow .v { width: 52px; } .sgrow .sgkind { font-weight: 800; white-space: nowrap; } .sgk-m { color: #f0b35e; } .sgk-c { color: #ec7a63; } .sgk-o { color: #8dbcf0; } .sgk-n { color: #8fcf6a; }
 /* v1.85 (Tom): sheet-sg pictures in place of the emoji */
 img.sgic { height: 1.3em; width: auto; vertical-align: -.3em; margin-inline-end: .25em; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .55)); }
@@ -454,7 +460,8 @@ img.sgic { height: 1.3em; width: auto; vertical-align: -.3em; margin-inline-end:
 #sgGName img { height: 1.7em; width: auto; vertical-align: middle; margin-inline-end: .3em; }
 .sgbig .w img.sgic { height: 1em; vertical-align: -.12em; }
 .sgkind img.sgic { height: 1.5em; }
-.hubhome img { width: 24px; height: 24px; display: block; margin: auto; }
+.hubhome img { width: 26px; height: 26px; display: block; margin: 0; }
+#hub .siteon .gon { max-width: calc(100% - 150px); white-space: nowrap; overflow: hidden; } #hub .siteon .gon > span { overflow: hidden; text-overflow: ellipsis; }   /* never under the home button */
 </style>
 </head>
 <body>
@@ -480,7 +487,7 @@ window.BOOT = (() => {
 </script>
 <div id="bgArt" aria-hidden="true"></div>
 
-<div class="upd" id="upd" hidden><img class="updi" src="ui/p-bugle.webp" alt=""><span class="w">יש גרסה חדשה של האפליקציה!<small id="updNote"></small></span><button id="updGo">עדכון</button><button class="x" id="updX" title="סגירה" aria-label="סגירה">✕</button></div>
+<div class="upd" id="upd" hidden><img class="updi" src="ui/p-bugle.webp" alt=""><span class="w">יש גרסה חדשה של האפליקציה!<small id="updNote"></small><span class="updbar" id="updBar" hidden><i></i><b></b></span></span><button id="updGo">עדכון</button><button class="x" id="updX" title="סגירה" aria-label="סגירה">✕</button></div>
 
 <div class="dbclosed" id="dbClosed" hidden>🔒 <b>חלקי האונליין נחים עד ה-1 בחודש</b><br>כדי שהאתר יישאר חינמי: צ'אט, דו-קרבות, טבלאות ושיעורי הנדירות חוזרים ב-1 לחודש. שלישות לבד, וורדל ושאר המשחקים עובדים כרגיל.</div>
 <section id="hub" class="screen" hidden style="padding-top:calc(18px + env(safe-area-inset-top))">
@@ -2093,7 +2100,7 @@ async function presRead() {
   document.querySelectorAll('[data-on]').forEach((el) => {
     const k = el.dataset.on, c = n[k] || 0;
     el.hidden = false; el.classList.toggle('zero', !c);
-    el.lastElementChild.textContent = k === 'all' ? (c === 1 ? 'מחובר/ת אחד/ת באתר עכשיו' : c + ' מחוברים באתר עכשיו') + ' · מי?'
+    el.lastElementChild.textContent = k === 'all' ? (c === 1 ? '1 מחובר/ת עכשיו' : c + ' מחוברים עכשיו')   // v1.88: short, so it stays centred next to the home button; the helmets = who
       : el.closest('.gcard') ? String(c)   // a game card: just the number, in its corner
         : c ? (c === 1 ? 'מחובר/ת אחד/ת עכשיו' : c + ' מחוברים עכשיו') : 'אף אחד לא מחובר כרגע';
     if (el.closest('.gcard')) el.title = c + ' מחוברים עכשיו';
@@ -3411,7 +3418,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 187;
+const APP_V = 188;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
@@ -3432,15 +3439,23 @@ function showUpd(force) {
   $('updNote').textContent = updInfo.note || '';
   $('upd').hidden = false;
 }
+// v1.88 (Tom): a progress bar while updating. The new sw.js reports each saved file ({updProg}); a slow creep is the
+// fallback for an older service worker that does not report.
+let updP = 0;
+function updSet(p) { updP = Math.max(updP, Math.min(1, p)); const b = $('updBar'); b.querySelector('i').style.setProperty('--p', Math.round(updP * 100) + '%'); b.querySelector('b').textContent = Math.round(updP * 100) + '%'; }
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && typeof e.data.updProg === 'number' && !$('updBar').hidden) updSet(e.data.updProg * 0.97); });
 $('updGo').onclick = async () => {
   if (inGame() && !confirm('העדכון יוציא אותך מהמשחק שבאמצע. לעדכן עכשיו?')) return;
   $('updGo').disabled = true; $('updGo').textContent = 'מעדכנים...';
+  $('updBar').hidden = false; updSet(0.03);
+  const creep = setInterval(() => updSet(updP + (0.9 - updP) * 0.03), 400);
   // v1.83: the app opens from the phone's saved copy, so wait (up to 90 s) until the new version is downloaded and active
   try {
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
     if (reg) { await reg.update(); const t0 = Date.now(); while ((reg.installing || reg.waiting) && Date.now() - t0 < 90000) await new Promise((r) => setTimeout(r, 300)); }
   } catch (e) { /* reload anyway */ }
-  location.reload();
+  clearInterval(creep); updSet(1);
+  setTimeout(() => location.reload(), 250);
 };
 $('updX').onclick = () => { updLater = +updInfo.v; $('upd').hidden = true; };   // v79 (Tom): closed = stays closed until a newer version (it came back every 15 min)
 setTimeout(checkUpdate, 3000);
