@@ -42,8 +42,9 @@ function sgStatus(reps, g, now) {
   if (s === 'o') return { s, since, until: since + SG_DIRTY_MS };
   return { s: 'n' };
 }
-const SG_ST = { n: ['🟢', 'נקי'], m: ['🟠', 'מלוכלך'], c: ['🔴', 'סגור'], o: ['🔵', 'פתוח'] };
-const SG_K = { m: '🚨 מצ', c: '⛔ סגור', o: '✅ פתוח', n: '🟢 נקי' };   // what a report says
+const sgIc = (f) => '<img class="sgic" src="ui/' + f + '.webp" alt="">';   // v1.85: the sheet-sg pictures (were emoji)
+const SG_ST = { n: [sgIc('sg-l-n'), 'נקי'], m: [sgIc('sg-l-m'), 'מלוכלך'], c: [sgIc('sg-l-c'), 'סגור'], o: [sgIc('sg-l-o'), 'פתוח'] };
+const SG_K = { m: sgIc('sg-mp') + 'מצ', c: sgIc('sg-closed') + 'סגור', o: sgIc('sg-open') + 'פתוח', n: sgIc('sg-l-n') + 'נקי' };   // what a report says (HTML)
 function sgKeyAt(ms) { let o = ''; for (let i = 0; i < 8; i++) { o = PUSHC[ms % 64] + o; ms = Math.floor(ms / 64); } return o; }
 
 // ---------- reading the reports: the day's first, then only new ones ----------
@@ -96,7 +97,7 @@ function sgRenderSg() {
 }
 function sgRenderGate() {
   const g = SG.gate, L = sgStLine(g);
-  $('sgGName').textContent = '🚧 ' + SG_GATES[g];
+  $('sgGName').innerHTML = '<img src="ui/sg-gate-' + g + '.webp" alt="">' + esc(SG_GATES[g]);
   // the buttons follow the status (Tom): סגור -> only פתוח; מלוכלך -> נקי + סגור; נקי / פתוח -> מצ + סגור
   const show = { c: ['sgO'], m: ['sgN', 'sgC'], n: ['sgM', 'sgC'], o: ['sgM', 'sgC'] }[L.o.s];
   for (const id of ['sgM', 'sgC', 'sgO', 'sgN']) $(id).hidden = !show.includes(id);
@@ -138,7 +139,8 @@ function sgPushUi() {
   const st = !sgPushOk() ? (sgIos && !standalone ? 'ios' : 'no') : Notification.permission === 'denied' ? 'denied' : Notification.permission === 'granted' && S.sgPush ? 'on' : 'off';
   b.hidden = st !== 'off'; $('sgPushOff').hidden = st !== 'on';
   n.textContent = st === 'ios' ? '📲 התראות באייפון: מוסיפים את האפליקציה למסך הבית (שיתוף ← הוספה למסך הבית) ופותחים אותה משם'
-    : st === 'no' ? 'הדפדפן הזה לא תומך בהתראות' : st === 'denied' ? '🔕 ההתראות חסומות - מאשרים אותן בהגדרות הדפדפן לאתר הזה' : st === 'on' ? '🔔 ההתראות פועלות בטלפון הזה' : 'קבלו התראה בכל פעם שמצב של שער משתנה';
+    : st === 'no' ? 'הדפדפן הזה לא תומך בהתראות' : st === 'denied' ? 'ההתראות חסומות - מאשרים אותן בהגדרות הדפדפן לאתר הזה' : st === 'on' ? 'ההתראות פועלות בטלפון הזה' : 'קבלו התראה בכל פעם שמצב של שער משתנה';
+  if (st === 'on' || st === 'denied') n.insertAdjacentHTML('afterbegin', sgIc(st === 'on' ? 'sg-bell' : 'sg-bell-off'));
 }
 async function sgSubscribe(test) {
   const reg = await navigator.serviceWorker.ready;
