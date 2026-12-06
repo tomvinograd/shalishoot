@@ -1,7 +1,7 @@
 // ---------- ש.ג: the gates of the base (Tom, 6 Dec 2026) ----------
 // The app's home page (#base) has two panels: ש.ג and משחקים (the games hub). ש.ג = the gates בן גוריון and קריניצי + the
 // day's reports. On a gate page anyone can press מצ (the gate becomes מלוכלך; back to נקי after 15 minutes with no מצ
-// report), סגור (until the next 06:00 Israel time or a פתוח report) or פתוח (15 minutes, like מצ; Tom 6 Dec evening). Reports are anonymous: /t/shsg {ty:'r', g, k}
+// report), סגור, פתוח, נקי - the rules: sgStatus (Tom 6 Dec night). Reports are anonymous: /t/shsg {ty:'r', g, k}
 // (k: 'm' = מצ, 'c' = סגור, 'o' = פתוח). Statuses: נקי / מלוכלך / סגור / פתוח (פתוח added by Tom later on 6 Dec). A report that changes a status is
 // pushed to every phone that turned notifications on: the app calls the Cloudflare Worker (shalishoot-push, its own
 // folder D:/Tom'sStuff/OrGames/shalishoot-push), which reads /t/shsg itself and sends the pushes. The status rules below
@@ -26,20 +26,24 @@ function sgMidnight(ms) { const p = sgParts(ms); return sgIlAt(p.year, p.month, 
 const sgNow = () => Date.now() + CLK.off;   // server time
 const sgHM = (ms) => { const p = sgParts(ms); return String(p.hour).padStart(2, '0') + ':' + String(p.minute).padStart(2, '0'); };
 function sgStatus(reps, g, now) {
-  // Tom 6 Dec: סגור holds until the next 06:00 or until someone reports פתוח; a מצ report does not end it.
-  // מצ = מלוכלך and פתוח = פתוח, each for 15 minutes after its last report, then נקי; between them the later report wins.
-  let gate = null, last = null, streak = 0;
+  // Tom 6 Dec night - a state machine over the reports since the last 06:00 (everything goes back to נקי at 06:00):
+  // נקי/פתוח: מצ -> מלוכלך, סגור -> סגור. מלוכלך: נקי report -> נקי, סגור -> סגור (stays מלוכלך otherwise).
+  // סגור: only a פתוח report ends it -> פתוח for 15 minutes, then נקי. Buttons follow (sgButtons), other kinds are ignored.
+  const six = sgLastSix(now);
+  let s = 'n', since = 0;
   for (const r of reps) {
-    if (r.g !== g || r.t > now + 60000) continue;   // a phone's clock may run a little behind the server's
-    if ((r.k === 'c' || r.k === 'o') && (!gate || r.t >= gate.t)) gate = r;
-    if (r.k === 'm' || r.k === 'o') { if (!last || last.k !== r.k || r.t - last.t > SG_DIRTY_MS) streak = r.t; if (!last || r.t >= last.t) last = r; }
+    if (r.g !== g || r.t < six || r.t > now + 60000) continue;   // a phone's clock may run a little behind the server's
+    if (s === 'o' && r.t - since >= SG_DIRTY_MS) s = 'n';
+    if (s === 'c') { if (r.k === 'o') { s = 'o'; since = r.t; } continue; }
+    if (r.k === 'c') { s = 'c'; since = r.t; } else if (r.k === 'm') { if (s !== 'm') { s = 'm'; since = r.t; } } else if (r.k === 'n' && s !== 'n') { s = 'n'; since = r.t; }
   }
-  if (gate && gate.k === 'c' && gate.t >= sgLastSix(now)) return { s: 'c', since: gate.t, until: sgNextSix(gate.t) };
-  if (last && now - last.t < SG_DIRTY_MS && (!gate || gate.k !== 'c' || last.t > gate.t)) return { s: last.k, since: streak, until: last.t + SG_DIRTY_MS };
+  if (s === 'o' && now - since >= SG_DIRTY_MS) s = 'n';
+  if (s === 'c' || s === 'm') return { s, since, until: sgNextSix(since) };
+  if (s === 'o') return { s, since, until: since + SG_DIRTY_MS };
   return { s: 'n' };
 }
 const SG_ST = { n: ['🟢', 'נקי'], m: ['🟠', 'מלוכלך'], c: ['🔴', 'סגור'], o: ['🔵', 'פתוח'] };
-const SG_K = { m: '🚨 מצ', c: '⛔ סגור', o: '✅ פתוח' };   // what a report says
+const SG_K = { m: '🚨 מצ', c: '⛔ סגור', o: '✅ פתוח', n: '🟢 נקי' };   // what a report says
 function sgKeyAt(ms) { let o = ''; for (let i = 0; i < 8; i++) { o = PUSHC[ms % 64] + o; ms = Math.floor(ms / 64); } return o; }
 
 // ---------- reading the reports: the day's first, then only new ones ----------
@@ -79,7 +83,7 @@ function sgRender(id) {
 }
 function sgStLine(g) {
   const o = sgStatus(SG.reps, g, sgNow()), [ic, w] = SG_ST[o.s];
-  return { o, ic, w, sub: o.s === 'm' || o.s === 'o' ? 'מאז ' + sgHM(o.since) + ' · חוזר לנקי ב-' + sgHM(o.until) + (o.s === 'm' ? ' אם אין עוד דיווחי מצ' : ' אם אין עוד דיווחי פתוח') : o.s === 'c' ? 'מאז ' + sgHM(o.since) + ' · עד 06:00 או עד דיווח פתוח' : '' };
+  return { o, ic, w, sub: o.s === 'm' ? 'מאז ' + sgHM(o.since) + ' · עד שמדווחים נקי (לכל היותר עד 06:00)' : o.s === 'o' ? 'מאז ' + sgHM(o.since) + ' · חוזר לנקי ב-' + sgHM(o.until) : o.s === 'c' ? 'מאז ' + sgHM(o.since) + ' · עד שמדווחים פתוח (לכל היותר עד 06:00)' : '' };
 }
 function sgRenderBase() {
   $('bSgSub').innerHTML = Object.keys(SG_GATES).map((g) => { const L = sgStLine(g); return '<span class="sgmini sg-' + L.o.s + '">' + esc(SG_GATES[g]) + ': ' + L.ic + ' ' + L.w + '</span>'; }).join('');
@@ -93,6 +97,9 @@ function sgRenderSg() {
 function sgRenderGate() {
   const g = SG.gate, L = sgStLine(g);
   $('sgGName').textContent = '🚧 ' + SG_GATES[g];
+  // the buttons follow the status (Tom): סגור -> only פתוח; מלוכלך -> נקי + סגור; נקי / פתוח -> מצ + סגור
+  const show = { c: ['sgO'], m: ['sgN', 'sgC'], n: ['sgM', 'sgC'], o: ['sgM', 'sgC'] }[L.o.s];
+  for (const id of ['sgM', 'sgC', 'sgO', 'sgN']) $(id).hidden = !show.includes(id);
   const box = $('sgGSt'); box.className = 'sgbig sg-' + L.o.s; box.innerHTML = '<div class="w">' + L.ic + ' ' + L.w + '</div>' + (L.sub ? '<small>' + esc(L.sub) + '</small>' : '<small>אין דיווחים פעילים</small>');
 }
 function sgRenderRep() {
@@ -108,7 +115,7 @@ function sgRenderRep() {
 let sgBusy = false;
 async function sgReport(k) {
   if (sgBusy) return;
-  sgBusy = true; $('sgM').disabled = $('sgC').disabled = $('sgO').disabled = true;
+  sgBusy = true; $('sgM').disabled = $('sgC').disabled = $('sgO').disabled = $('sgN').disabled = true;
   const g = SG.gate;
   try {
     const key = await post('shsg', { ty: 'r', g, k });
@@ -116,10 +123,10 @@ async function sgReport(k) {
     // shown at once as this gate's newest report (the phone's clock may run behind the server's); the real one replaces it
     if (typeof key === 'string' && !SG.keys.has(key)) SG.reps.push({ key, g, k, t: Math.max(sgNow(), ...SG.reps.filter((r) => r.g === g).map((r) => r.t + 1)), local: true });
     sgRenderGate();
-    toast(k === 'm' ? '✔ דווח: מצ ב' + SG_GATES[g] : '✔ דווח: ' + SG_GATES[g] + (k === 'o' ? ' פתוח' : ' סגור'));
+    toast(k === 'm' ? '✔ דווח: מצ ב' + SG_GATES[g] : '✔ דווח: ' + SG_GATES[g] + (k === 'o' ? ' פתוח' : k === 'n' ? ' נקי' : ' סגור'));
     fetch(SG_PUSH + '/sync', { method: 'POST' }).catch(() => {});   // the worker pushes it; no need to wait for it
     await sgLoad(); sgRender(sgOn());
-  } finally { sgBusy = false; $('sgM').disabled = $('sgC').disabled = $('sgO').disabled = false; }
+  } finally { sgBusy = false; $('sgM').disabled = $('sgC').disabled = $('sgO').disabled = $('sgN').disabled = false; }
 }
 
 // ---------- notifications ----------
@@ -131,7 +138,7 @@ function sgPushUi() {
   const st = !sgPushOk() ? (sgIos && !standalone ? 'ios' : 'no') : Notification.permission === 'denied' ? 'denied' : Notification.permission === 'granted' && S.sgPush ? 'on' : 'off';
   b.hidden = st !== 'off'; $('sgPushOff').hidden = st !== 'on';
   n.textContent = st === 'ios' ? '📲 התראות באייפון: מוסיפים את האפליקציה למסך הבית (שיתוף ← הוספה למסך הבית) ופותחים אותה משם'
-    : st === 'no' ? 'הדפדפן הזה לא תומך בהתראות' : st === 'denied' ? '🔕 ההתראות חסומות - מאשרים אותן בהגדרות הדפדפן לאתר הזה' : st === 'on' ? '🔔 ההתראות פועלות בטלפון הזה' : 'קבלו התראה על כל דיווח: מצ, שער סגור או שער פתוח';
+    : st === 'no' ? 'הדפדפן הזה לא תומך בהתראות' : st === 'denied' ? '🔕 ההתראות חסומות - מאשרים אותן בהגדרות הדפדפן לאתר הזה' : st === 'on' ? '🔔 ההתראות פועלות בטלפון הזה' : 'קבלו התראה בכל פעם שמצב של שער משתנה';
 }
 async function sgSubscribe(test) {
   const reg = await navigator.serviceWorker.ready;
@@ -182,6 +189,7 @@ document.querySelectorAll('[data-sgf]').forEach((b) => { b.onclick = () => { SG.
 $('sgM').onclick = () => sgReport('m');
 $('sgC').onclick = () => sgReport('c');
 $('sgO').onclick = () => sgReport('o');
+$('sgN').onclick = () => sgReport('n');
 $('sgPushBtn').onclick = sgPushOn;
 $('sgPushOff').onclick = sgPushOff;
 $('sgBack').onclick = () => { if (PRES.blocked) siteGate(startApp0); else go('base'); };   // came in from the "site full" page
