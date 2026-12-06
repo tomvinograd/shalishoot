@@ -23,6 +23,14 @@ body {
 /* v101: a painted background per page (Gemini art by Tom), behind everything, darkened so text stays readable */
 #bgArt { position: fixed; inset: 0; z-index: -1; background: #1b2010 center / cover no-repeat; opacity: 0; transition: opacity .35s; pointer-events: none; }
 #bgArt.on { opacity: 1; }
+/* the loading screen (Tom 6 Dec 2026): covers the app until the home page is ready */
+#boot { position: fixed; inset: 0; z-index: 9999; background: radial-gradient(ellipse at 50% 38%, #333d1c, #141a0b 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .35s; }
+#boot.done { opacity: 0; pointer-events: none; }
+#boot img { width: 104px; height: 104px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .75)); }
+#boot .bt { font-size: 52px; font-weight: 900; color: #e7d9a8; letter-spacing: 2px; margin: 4px 0 26px; text-shadow: 0 3px 0 #0e1208; }
+#bootBar { width: 72%; max-width: 280px; height: 16px; border-radius: 99px; background: rgba(0, 0, 0, .55); border: 2px solid #8c8a6a; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .6); }
+#bootBar i { display: block; height: 100%; width: 4%; border-radius: 99px; background: linear-gradient(90deg, #6fae4c, #e8c35a); transition: width .25s ease-out; }
+#bootTxt { margin-top: 12px; color: #cfc8a4; font-size: 15px; min-height: 20px; }
 /* v106: Tom's painted emblems and icons (ui/*.webp, cut from his Gemini sheet) */
 img.uic { width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -.28em; margin-inline-end: .2em; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .55)); }
 img.uie { height: 1.05em; width: auto; vertical-align: -.16em; margin-inline-end: .14em; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .65)); }
@@ -438,6 +446,26 @@ button.ideabtn, .foot button { border: 12px solid transparent; border-image: url
 </style>
 </head>
 <body>
+<div id="boot"><img src="ui/badge.webp" alt=""><div class="bt">שלישות</div><div id="bootBar"><i></i></div><div id="bootTxt">טוענים...</div></div>
+<script>
+// The loading bar: real steps (each file of the app loaded, the page ready, the server reached, ש.ג read) push it on;
+// between them it creeps toward 90%. BOOT.end() fills it and fades it out - when the home page has its gate statuses,
+// when any other page opens (a game link, the name page, "site full"), or after 15 s whatever happens.
+window.BOOT = (() => {
+  let p = 4, done = false; const t0 = Date.now();
+  const set = (x, txt) => { if (done) return; p = Math.min(100, Math.max(p, x)); const b = document.querySelector('#bootBar i'); if (b) b.style.width = p + '%'; if (txt) { const t = document.getElementById('bootTxt'); if (t) t.textContent = txt; } };
+  const creep = setInterval(() => set(p + (90 - p) * 0.03), 100);
+  document.addEventListener('load', (e) => { if (e.target && e.target.tagName === 'SCRIPT') set(p + 1); }, true);
+  addEventListener('DOMContentLoaded', () => set(55, 'מתחברים...'));
+  const end = () => {
+    if (done) return;
+    set(100); done = true; clearInterval(creep);
+    setTimeout(() => { const el = document.getElementById('boot'); if (!el) return; el.classList.add('done'); setTimeout(() => el.remove(), 400); }, Math.max(200, 600 - (Date.now() - t0)));
+  };
+  setTimeout(end, 15000);
+  return { set, end };
+})();
+</script>
 <div id="bgArt" aria-hidden="true"></div>
 
 <div class="upd" id="upd" hidden><img class="updi" src="ui/p-bugle.webp" alt=""><span class="w">יש גרסה חדשה של המשחק!<small id="updNote"></small></span><button id="updGo">עדכון</button><button class="x" id="updX" title="סגירה" aria-label="סגירה">✕</button></div>
@@ -1504,7 +1532,7 @@ function bgFor(id) {
 // Haredi mode (Tom's beit midrash painting): the military-looking paintings give way to it; the neutral ones stay
 const BG_MIL = new Set(['bg-hub.webp', 'bg-trivia.webp', 'bg-wordle.webp', 'bg-general.webp', 'bg-online.webp', 'bg-results.webp', 'bg-welcome.webp']);
 function bgArt(id) { const el = $('bgArt'); let b = bgFor(id); if (b && BG_MIL.has(b[0]) && typeof isH === 'function' && isH()) b = ['bg-haredi.webp', Math.max(b[1], .55)]; if (!el) return; if (b) { el.style.backgroundImage = 'url(' + b[0] + ')'; el.style.setProperty('--bgdim', b[1]); } el.classList.toggle('on', !!b); document.body.classList.toggle('bgon', !!b); }
-function show(id) { bgArt(id); document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); if (typeof presSet === 'function') presSet(id); if (typeof updOnScreen === 'function') updOnScreen(id); if (id !== 'ideas' && id !== 'news' && id !== 'hub') ideaFrom = id; }   // v81: the last game screen, for a bug report
+function show(id) { if (id !== 'base' && window.BOOT) BOOT.end(); bgArt(id); document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); if (typeof presSet === 'function') presSet(id); if (typeof updOnScreen === 'function') updOnScreen(id); if (id !== 'ideas' && id !== 'news' && id !== 'hub') ideaFrom = id; }   // v81: the last game screen, for a bug report
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
 function go(id) { if ((id === 'base' || /^sg/.test(id)) && typeof sgGo === 'function') sgGo(id); if (id === 'stats' && !isAdmin()) id = 'hub'; if (id === 'stats' && typeof renderStats === 'function') setTimeout(() => renderStats(), 0); if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm' || id === 'mzvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id.startsWith('mzv') && typeof mzRender === 'function') mzRender(id); if (id.startsWith('arcd') && typeof arRender === 'function') arRender(id); if (id.startsWith('wv') && typeof wvRender === 'function') wvRender(id); if (id === 'hub') renderHub(); if (id === 'settings') applyMode(); if (id === 'news') renderNews(); if (id === 'ideas') renderIdeas(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); if (typeof onlineTidy === 'function') onlineTidy(); show(id); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
@@ -3366,7 +3394,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 178;
+const APP_V = 179;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
@@ -4222,6 +4250,7 @@ $('fullTry').onclick = () => siteGate(startApp0);
 const startApp = () => siteGate(startApp0);
 const startApp0 = () => {
   renderHub(); go('base');
+  BOOT.set(80, 'טוענים את ש.ג...'); if (typeof sgLoad === 'function') sgLoad().then(() => { sgRender(sgOn()); BOOT.end(); }); else BOOT.end(); setTimeout(BOOT.end, 4000);
   if (/#sg\b/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('sg'); }
   admqLoad();
   if (/wordle/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('wordle'); }
