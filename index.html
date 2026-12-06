@@ -443,7 +443,7 @@ button.ideabtn, .foot button { border: 12px solid transparent; border-image: url
 <div class="upd" id="upd" hidden><img class="updi" src="ui/p-bugle.webp" alt=""><span class="w">יש גרסה חדשה של המשחק!<small id="updNote"></small></span><button id="updGo">עדכון</button><button class="x" id="updX" title="סגירה" aria-label="סגירה">✕</button></div>
 
 <div class="dbclosed" id="dbClosed" hidden>🔒 <b>חלקי האונליין נחים עד ה-1 בחודש</b><br>כדי שהאתר יישאר חינמי: צ'אט, דו-קרבות, טבלאות ושיעורי הנדירות חוזרים ב-1 לחודש. שלישות לבד, וורדל ושאר המשחקים עובדים כרגיל.</div>
-<section id="hub" class="screen" style="padding-top:calc(18px + env(safe-area-inset-top))">
+<section id="hub" class="screen" hidden style="padding-top:calc(18px + env(safe-area-inset-top))">
   <button class="small myname hubhome" data-go="base" title="לדף הראשי" aria-label="לדף הראשי">🏠</button>
   <div class="siteon"><span class="gon zero" data-on="all" hidden><i></i><span></span></span></div>
   <div class="toprow" style="text-align:center;margin:-2px 0 8px"><button class="small myname" id="myName"></button> <button class="small myname" id="newsBtn">🆕 מה חדש</button> <button class="small myname" id="shareSite" title="שליחת האתר לחבר">📤 שיתוף</button> <button class="small myname" id="setBtn" data-go="settings" title="הגדרות" aria-label="הגדרות">⚙️</button></div>
@@ -466,7 +466,7 @@ button.ideabtn, .foot button { border: 12px solid transparent; border-image: url
   <div style="text-align:center"><button class="link" data-go="admin" id="adminLink">🔐 כניסת מנהלים</button></div>
 </section>
 
-<section id="base" class="screen" hidden style="padding-top:calc(18px + env(safe-area-inset-top))">
+<section id="base" class="screen" style="padding-top:calc(18px + env(safe-area-inset-top))">
   <div class="hubhero"><img class="hbadge" src="ui/badge.webp" alt=""><h1>שלישות</h1></div>
   <div class="card gcard bpanel" id="bSg"><div class="gi">🚧</div><div class="gt"><b>ש.ג</b><span class="sub" id="bSgSub"></span></div><div class="go">◀</div></div>
   <div class="card gcard bpanel" id="bGames"><div class="gi"><img src="ui/e-arcade.webp" alt=""></div><div class="gt"><b>משחקים</b><span class="sub">שלישות, וורדל, מטווח, ארקייד ועוד - לבד ונגד חברים</span></div><div class="go">◀</div></div>
@@ -602,6 +602,7 @@ button.ideabtn, .foot button { border: 12px solid transparent; border-image: url
 </section>
 
 <section id="welcome" class="screen" hidden>
+  <div class="top"><button class="small" id="wBack" hidden>→ ראשי</button><span></span></div>
   <h1>שלישות</h1>
   <p class="tag">משחקים צבאיים קטנים: טריוויה של תשובות נדירות, וורדל צבאי ועוד.</p>
   <div class="card">
@@ -1922,7 +1923,7 @@ async function vsInvite(u, n) {
   setTimeout(() => { if (V && V.code === code && !(V.st && V.st.start)) $('vwText').textContent = INV.out.n + ' לא ענה/תה. אפשר לחכות, או לשלוח את הקוד למישהו אחר.'; }, 120000);
 }
 function invTake(o, u, t) {
-  if (Date.now() - t > 120000 || !/^[A-Z0-9]{5}$/.test(String(o.code))) return;
+  if (!S.name || Date.now() - t > 120000 || !/^[A-Z0-9]{5}$/.test(String(o.code))) return;
   const n = nm16(o.n) || 'שחקן';
   if (o.ty === 'invno') {
     if (extOn === 'blocks') toast('😕 ' + n + (o.busy ? ' באמצע משחק כרגע' : ' לא יכול/ה עכשיו'));   // v84: my Block Duel invite
@@ -3346,7 +3347,7 @@ async function installNow(howEl) {   // the browser's window if it offers one, e
 // "don't ask again"; after the new-game popup, never over another popup or the chat
 let instShown = false;
 function installPop() {
-  if (standalone || installed || S.instNo || instShown || !S.name || ($('hub').hidden && $('base').hidden) || !$('ngOv').hidden || !$('adOv').hidden || !$('invBar').hidden || !$('chatP').hidden) return;
+  if (standalone || installed || S.instNo || instShown || !$('welcome').hidden || ($('hub').hidden && $('base').hidden) || !$('ngOv').hidden || !$('adOv').hidden || !$('invBar').hidden || !$('chatP').hidden) return;
   instShown = true;
   $('instNo').checked = false; $('instHow').hidden = true; $('instGo').hidden = false; $('instLater').textContent = 'סגירה';
   $('instOv').hidden = false;
@@ -3365,7 +3366,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 177;
+const APP_V = 178;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
@@ -4250,7 +4251,7 @@ const startApp0 = () => {
 };
 flush();
 if (!S.name && S.gameV == null) { const t = NEWS_L().reduce((m, x) => Math.max(m, +x.v || 0), 0); S.gameV = t; S.newsV = t; save(); }   // a brand-new player
-if (!S.name) askName(startApp); else { lbBackfill(); startApp(); }
+if (!S.name && location.hash && !/^#sg\b/.test(location.hash)) askName(startApp); else { if (S.name) lbBackfill(); startApp(); }   // Tom 6 Dec: no name popup on entry - it comes with the first tap on משחקים (a game link still asks first)
 addEventListener('online', flush);
 </script>
 <script src="wordle.js"></script>

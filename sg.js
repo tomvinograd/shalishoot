@@ -166,7 +166,12 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
 
 // ---------- wiring ----------
 $('bSg').onclick = () => go('sg');
-$('bGames').onclick = () => go('hub');
+$('bGames').onclick = () => {   // Tom 6 Dec: the name popup comes with the first visit to the games, not on entering the app
+  if (S.name) { go('hub'); return; }
+  askName(() => { $('wBack').hidden = true; go('hub'); });
+  $('wBack').hidden = false;
+};
+$('wBack').onclick = () => { $('wBack').hidden = true; go('base'); };
 document.querySelectorAll('[data-gate]').forEach((el) => { el.onclick = () => { SG.gate = el.dataset.gate; go('sgGate'); }; });
 $('sgRepBtn').onclick = () => go('sgRep');
 document.querySelectorAll('[data-sgf]').forEach((b) => { b.onclick = () => { SG.filt = b.dataset.sgf; sgRenderRep(); }; });
