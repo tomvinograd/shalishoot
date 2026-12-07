@@ -3443,12 +3443,16 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 201;
+const APP_V = 202;
 let updInfo = null, updLater = 0, updRunning = false;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
 const PLAY_SCREENS = new Set(['play', 'reveal', 'vsWait', 'vsPlay', 'vsRev', 'wordle', 'wvWait', 'mtvPlay', 'mtvRev', 'mtvWait', 'amvPlay', 'amvRev', 'amvWait', 'mzvPlay', 'mzvPic', 'mzvWait', 'ext', 'arcdPlay', 'arcdWait', 'msvPlay', 'msvWait']);
-function inGame(id) { id = id || ((document.querySelector('section.screen:not([hidden])') || {}).id); return PLAY_SCREENS.has(id) || !!(V && !V.over && !V.dead); }
+// v2.02 (Tom: "an update must not reload and take you out of an ongoing duel"): also every online game that is still on,
+// whatever page is showing (chat, the games list, Block Duel left open behind), and a search for an opponent
+const DUEL_BUSY = ['mtBusy', 'amBusy', 'wvBusy', 'zvBusy', 'scBusy', 'msBusy', 'bdBusy'];
+function duelOn() { try { return DUEL_BUSY.some((f) => typeof window[f] === 'function' && window[f]()) || !!(typeof PRES !== 'undefined' && PRES.w); } catch (e) { return false; } }
+function inGame(id) { id = id || ((document.querySelector('section.screen:not([hidden])') || {}).id); return PLAY_SCREENS.has(id) || !!(V && !V.over && !V.dead) || duelOn(); }
 function updOnScreen(id) { if (!updInfo) return; if (inGame(id)) $('upd').hidden = true; else showUpd(); }
 // v1.95 (Tom: "why press update if I left the app, there was an update, and I came back?"): when the app opens or
 // comes back to the screen and a newer version is out, it updates by itself - unless a game is on (then the banner
