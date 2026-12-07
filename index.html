@@ -200,6 +200,7 @@ select.ans option { background: #141909; color: var(--text); }
 .updbar i::after { content: ''; position: absolute; inset: 0; width: var(--p, 3%); background: linear-gradient(90deg, #3f6b23, #6fae4c); transition: width .25s ease-out; }
 .updbar b { flex: none; min-width: 3.2em; font-size: 14px; font-weight: 900; text-align: left; direction: ltr; }
 .upd small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; opacity: .85; }
+.upd button small.sub { display: block; font-size: 11px; font-weight: 600; opacity: .8; -webkit-line-clamp: none; }
 .upd button { width: auto; margin: 0; padding: 8px 14px; font-size: 15px; background: #1b2010; color: #f1ead0; border-color: #1b2010; }
 .upd button.x { width: 40px; height: 40px; flex: none; padding: 0; border-radius: 50%; background: rgba(27,32,16,.18); color: #1b2010; border: 2px solid #1b2010; font-size: 20px; font-weight: 900; line-height: 1; }   /* v79 (Tom): a clear ✕ */
 .modesw { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: -6px auto 10px; padding: 8px 14px; border-radius: 99px; background: var(--card); border: 2px solid var(--line); width: fit-content; cursor: pointer; font-weight: 800; }
@@ -506,7 +507,7 @@ window.BOOT = (() => {
 </script>
 <div id="bgArt" aria-hidden="true"></div>
 
-<div class="upd" id="upd" hidden><img class="updi" src="ui/p-bugle.webp" alt=""><span class="w">יש גרסה חדשה של האפליקציה!<small id="updNote"></small><span class="updbar" id="updBar" hidden><i></i><b></b></span></span><button id="updGo">עדכון</button><button class="x" id="updX" title="סגירה" aria-label="סגירה">✕</button></div>
+<div class="upd" id="upd" hidden><img class="updi" src="ui/p-bugle.webp" alt=""><span class="w"><span id="updT">יש גרסה חדשה של האפליקציה!</span><small id="updNote"></small><span class="updbar" id="updBar" hidden><i></i><b></b></span></span><button id="updGo">עדכון</button><button id="updApply" hidden>הפעלה<small class="sub">(טעינה מחדש)</small></button><button class="x" id="updX" title="סגירה" aria-label="סגירה">✕</button></div>
 
 <div class="dbclosed" id="dbClosed" hidden>🔒 <b>חלקי האונליין נחים עד ה-1 בחודש</b><br>כדי שהאתר יישאר חינמי: צ'אט, דו-קרבות, טבלאות ושיעורי הנדירות חוזרים ב-1 לחודש. שלישות לבד, וורדל ושאר המשחקים עובדים כרגיל.</div>
 <section id="hub" class="screen" hidden style="padding-top:calc(18px + env(safe-area-inset-top))">
@@ -3443,8 +3444,8 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 208;
-let updInfo = null, updLater = 0, updRunning = false;
+const APP_V = 209;
+let updInfo = null, updLater = 0, updRunning = false, updDone = 0;   // updDone = the version the banner already downloaded (v2.09)
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
 const PLAY_SCREENS = new Set(['play', 'reveal', 'vsWait', 'vsPlay', 'vsRev', 'wordle', 'wvWait', 'mtvPlay', 'mtvRev', 'mtvWait', 'amvPlay', 'amvRev', 'amvWait', 'mzvPlay', 'mzvPic', 'mzvWait', 'ext', 'arcdPlay', 'arcdWait', 'msvPlay', 'msvWait']);
@@ -3483,7 +3484,7 @@ async function updRun(v) {
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
     if (reg) { await reg.update(); const t0 = Date.now(); while ((reg.installing || reg.waiting) && Date.now() - t0 < 90000) await new Promise((r) => setTimeout(r, 300)); }
   } catch (e) { /* reload anyway */ }
-  BOOT.set(100, 'מפעילים...');
+  BOOT.set(100, 'מפעילים...'); updKeepPlace();
   setTimeout(() => location.reload(), 250);
 }
 async function checkUpdate(auto) {
@@ -3501,7 +3502,10 @@ async function checkUpdate(auto) {
 function showUpd(force) {
   if (!updInfo || updRunning || (!force && updLater === +updInfo.v)) return;
   if (!force && inGame()) return;
-  $('updNote').textContent = updInfo.note || '';
+  const ready = updDone === +updInfo.v;
+  $('updT').textContent = ready ? '✓ הגרסה החדשה מוכנה' : 'יש גרסה חדשה של האפליקציה!';
+  $('updNote').textContent = ready ? 'מפעילים - וחוזרים בדיוק לאותו מקום' : (updInfo.note || '');
+  $('updGo').hidden = ready; $('updApply').hidden = !ready; $('updBar').hidden = true;
   $('upd').hidden = false;
 }
 // v1.88 (Tom): a progress bar while updating. The new sw.js reports each saved file ({updProg}); a slow creep is the
@@ -3509,19 +3513,44 @@ function showUpd(force) {
 let updP = 0;
 function updSet(p) { updP = Math.max(updP, Math.min(1, p)); const b = $('updBar'); b.querySelector('i').style.setProperty('--p', Math.round(updP * 100) + '%'); b.querySelector('b').textContent = Math.round(updP * 100) + '%'; }
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && typeof e.data.updProg === 'number' && !$('updBar').hidden) updSet(e.data.updProg * 0.97); });
+// v2.09 (Tom: "clicking update should not reload the page"): the button only downloads the new version (with the bar);
+// the page stays as it is. The new version starts by itself the next time the app opens or comes back to the screen
+// (outside a game - checkUpdate(true) -> updRun, now instant: the files are already on the phone).
 $('updGo').onclick = async () => {
-  if (inGame() && !confirm('העדכון יוציא אותך מהמשחק שבאמצע. לעדכן עכשיו?')) return;
-  $('updGo').disabled = true; $('updGo').textContent = 'מעדכנים...';
+  $('updGo').disabled = true; $('updGo').textContent = 'מורידים...';
   $('updBar').hidden = false; updSet(0.03);
   const creep = setInterval(() => updSet(updP + (0.9 - updP) * 0.03), 400);
-  // v1.83: the app opens from the phone's saved copy, so wait (up to 90 s) until the new version is downloaded and active
+  // v1.83: wait (up to 90 s) until the new version is downloaded and saved on the phone
+  let ok = false;
   try {
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
-    if (reg) { await reg.update(); const t0 = Date.now(); while ((reg.installing || reg.waiting) && Date.now() - t0 < 90000) await new Promise((r) => setTimeout(r, 300)); }
-  } catch (e) { /* reload anyway */ }
-  clearInterval(creep); updSet(1);
-  setTimeout(() => location.reload(), 250);
+    if (reg) { await reg.update(); const t0 = Date.now(); while ((reg.installing || reg.waiting) && Date.now() - t0 < 90000) await new Promise((r) => setTimeout(r, 300)); ok = !reg.installing && !reg.waiting; }
+  } catch (e) { ok = false; }
+  clearInterval(creep);
+  if (!ok) { updSet(0); $('updBar').hidden = true; $('updGo').disabled = false; $('updGo').textContent = 'עדכון'; toast('ההורדה לא הצליחה - נסו שוב'); return; }
+  updSet(1); updDone = updInfo ? +updInfo.v : 0;
+  $('updGo').disabled = false; $('updGo').textContent = 'עדכון';
+  setTimeout(() => showUpd(true), 300);   // the banner turns into 'downloaded' with the apply button
 };
+// Tom 7 Dec: "a button to apply that says (reload), shown when the update finished; it reloads quickly and brings you
+// back to where you were": the page and its scroll are kept for the reload; the loading screen is skipped (updBackGo)
+function updKeepPlace() {
+  const id = (document.querySelector('section.screen:not([hidden])') || {}).id;
+  try { if (id) sessionStorage.setItem('updBack', JSON.stringify({ id, y: Math.round(scrollY), t: Date.now() })); } catch (e) {}
+}
+$('updApply').onclick = () => {
+  if (inGame() && !confirm('הטעינה תוציא אותך מהמשחק שבאמצע. להפעיל עכשיו?')) return;
+  updKeepPlace(); $('updApply').disabled = true; $('updApply').firstChild.textContent = 'טוענים...';
+  location.reload();
+};
+// after such a reload: straight back to the same page (not one that lives only inside a game: then the usual start)
+const UPD_NO_BACK = /^(base|sg.*)$|(Play|Rev|Wait|End|Pic|Co|Board|Adm)$/;
+function updBackGo() {
+  let b = null; try { b = JSON.parse(sessionStorage.getItem('updBack') || 'null'); sessionStorage.removeItem('updBack'); } catch (e) {}
+  if (!b || Date.now() - b.t > 120000 || !document.getElementById(b.id) || PLAY_SCREENS.has(b.id) || UPD_NO_BACK.test(b.id)) return false;
+  go(b.id); BOOT.end(); setTimeout(() => scrollTo(0, b.y || 0), 60);
+  return true;
+}
 $('updX').onclick = () => { updLater = +updInfo.v; $('upd').hidden = true; };   // v79 (Tom): closed = stays closed until a newer version (it came back every 15 min)
 setTimeout(checkUpdate, 3000);   // opening the app: the loading screen already updated (BOOT.ver) - this is only the banner if that check timed out
 setInterval(checkUpdate, 120000);   // while playing: the banner only (no reload under the player's hands)
@@ -4354,7 +4383,8 @@ const startApp1 = () => {
   renderHub(); go('base');
   // Tom 6 Dec: the install popup is the first thing a player sees - it opens under the loading screen as it fades
   const bootDone = () => { BOOT.end(); if (typeof installPop === 'function') installPop(); };
-  BOOT.set(80, 'טוענים את ש.ג...'); if (typeof sgLoad === 'function') sgLoad().then(() => { sgRender(sgOn()); bootDone(); }); else bootDone(); setTimeout(bootDone, 4000);
+  const back = updBackGo();   // reloaded by an update: back on the page the player was on, no loading screen, no popup
+  BOOT.set(80, 'טוענים את ש.ג...'); if (typeof sgLoad === 'function') sgLoad().then(() => { sgRender(sgOn()); if (!back) bootDone(); }); else if (!back) bootDone(); if (!back) setTimeout(bootDone, 4000);
   if (/#sg\b/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('sg'); }
   admqLoad();
   if (/wordle/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('wordle'); }

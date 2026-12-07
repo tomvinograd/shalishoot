@@ -237,7 +237,7 @@ AR_GAMES.push({
     this.F = { ox: 0, oy: 0, dx: 1 }; this.place(); this.bombT = 1.5; this.api.flash('גל ' + this.wave);
   },
   foe(id) { const r = Math.floor(id / 6), c = id % 6; return { id, bx: 50 + c * 48, by: 70 + r * 38, k: r, x: 0, y: 0 }; },
-  place() { for (const e of this.en) { e.x = e.bx + this.F.ox; e.y = e.by + this.F.oy; } },
+  place() { const oy = this.F.cy == null ? this.F.oy : this.F.cy; for (const e of this.en) { e.x = e.bx + this.F.ox; e.y = e.by + oy; } },   // cy = the drawn height, easing to oy
   boss() { return !this.co || this.co.host; },   // this phone decides the waves, the bombs and the end
   sp() { return 26 + this.wave * 9; },
   onDown(x, y, id) { this.drag = { x, y, id }; },   // touching only grabs: the plane moves with the finger's movement, from where it is (no jump)
@@ -268,8 +268,13 @@ AR_GAMES.push({
   },
   update(dt) {
     const co = this.co, F = this.F, sp = this.sp();
-    F.ox += F.dx * sp * dt; this.place();
-    if (this.en.some((e) => e.x < 18)) { F.dx = 1; F.oy += 16; this.place(); } else if (this.en.some((e) => e.x > this.w - 18)) { F.dx = -1; F.oy += 16; this.place(); }
+    // v2.09 (Tom: "enemies move forward smoothly, not in jumps"): at a wall the formation turns and slides the 16 px down
+    // over about a quarter second (cy follows oy) instead of jumping; it turns only when heading into that wall
+    F.ox += F.dx * sp * dt;
+    if (F.cy == null) F.cy = F.oy;
+    F.cy += Math.sign(F.oy - F.cy) * Math.min(Math.abs(F.oy - F.cy), Math.max(64, sp * 1.5) * dt);
+    this.place();
+    if (F.dx < 0 && this.en.some((e) => e.x < 18)) { F.dx = 1; F.oy += 16; } else if (F.dx > 0 && this.en.some((e) => e.x > this.w - 18)) { F.dx = -1; F.oy += 16; }
     if (this.boss() && this.en.some((e) => e.y > this.h - 80)) { arTone(110, 0.5, 'sawtooth'); return this.finish(); }
     const alive = !(co && co.out);
     if (alive) { this.fire -= dt; if (this.fire <= 0) { this.fire = 0.34; this.shots.push({ x: this.x, y: this.y - 10 }); arTone(1200, 0.02, 'square', 0.02); } }
@@ -367,12 +372,17 @@ AR_GAMES.push({
 
 // 🚁 טיסה
 AR_GAMES.push({
-  id: 'fly', ico: '🚁', name: 'טיסה', w: 360, h: 600, desc: 'לוחצים כדי לעלות, עוזבים כדי לרדת. עוברים בין האנטנות בלי להיתקע. כל מעבר = נקודה.',
-  init(api) { this.api = api; this.y = 280; this.vy = 0; this.score = 0; this.pipes = []; this.dist = 0; this.started = false; },
-  onDown() { this.started = true; this.vy = -390; arTone(660, 0.04, 'triangle'); },
+  id: 'fly', ico: '🚁', name: 'טיסה', w: 360, h: 600, desc: 'מחזיקים את האצבע על המסך כדי לעלות, עוזבים כדי לרדת. עוברים בין האנטנות בלי להיתקע. כל מעבר = נקודה.',
+  // v2.09 (Tom): the helicopter climbs while the finger is held and sinks when it lets go (it was a jump per tap);
+  // the rotor turns while held and stops when let go
+  init(api) { this.api = api; this.y = 280; this.vy = 0; this.score = 0; this.pipes = []; this.dist = 0; this.started = false; this.hold = false; this.rot = 0; this.spin = 0; },
+  onDown() { if (!this.started) arTone(660, 0.04, 'triangle'); this.started = true; this.hold = true; },
+  onUp() { this.hold = false; },
   update(dt) {
+    this.spin += ((this.hold ? 34 : 0) - this.spin) * Math.min(1, dt * (this.hold ? 6 : 9)); if (this.spin < 1 && !this.hold) this.spin = 0;
+    this.rot += this.spin * dt;
     if (!this.started) { this.y = 280 + Math.sin(performance.now() / 300) * 8; return; }
-    this.vy += 1300 * dt; this.y += this.vy * dt;
+    this.vy += (this.hold ? -1500 : 1100) * dt; this.vy = Math.max(-320, Math.min(430, this.vy)); this.y += this.vy * dt;
     const sp = Math.min(250, 145 + this.score * 3), gap = Math.max(128, 185 - this.score * 2);
     this.dist += sp * dt;
     if (!this.pipes.length || this.pipes[this.pipes.length - 1].x < this.w - 210) this.pipes.push({ x: this.w + 30, top: 70 + Math.random() * (this.h - 200 - gap), gap, done: false });
@@ -394,8 +404,14 @@ AR_GAMES.push({
         g.save(); g.translate(p.x, p.top - 8); g.scale(1, -1); arSprPart(g, 'mast2', 0, 0, cap[2], 74, -36, -8, 72, 30); g.restore();
         arSprPart(g, 'mast2', 0, 0, cap[2], 74, p.x - 36, p.top + p.gap, 72, 30);
       }
-      g.save(); g.translate(90, this.y); g.rotate(Math.max(-0.4, Math.min(0.6, this.vy / 800))); arSpr(g, 'heli', 0, 0, 62); g.restore();
-      if (!this.started) arText(g, '👆 לוחצים כדי לעוף', this.w / 2, this.h / 2 + 80, 20, '#fff');
+      g.save(); g.translate(90, this.y); g.rotate(Math.max(-0.4, Math.min(0.6, this.vy / 800))); arSpr(g, 'heli', 0, 0, 62);
+      // the main rotor (side view: a blade turning round the mast looks like a line growing and shrinking), a blur disc while fast
+      const mx = 5.5, my = -12.5, L = 27, k = Math.cos(this.rot);
+      if (this.spin > 8) { g.fillStyle = `rgba(40,44,30,${Math.min(0.28, this.spin / 120)})`; g.beginPath(); g.ellipse(mx, my, L, 2.6, 0, 0, 7); g.fill(); }
+      g.strokeStyle = '#2b2f22'; g.lineCap = 'round'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(mx - L * k, my); g.lineTo(mx + L * k, my); g.stroke();
+      g.fillStyle = '#4a4f38'; g.beginPath(); g.arc(mx, my, 2.4, 0, 7); g.fill();
+      g.restore();
+      if (!this.started) arText(g, '👆 מחזיקים כדי לעוף', this.w / 2, this.h / 2 + 80, 20, '#fff');
       return;
     }
     const sky = g.createLinearGradient(0, 0, 0, this.h); sky.addColorStop(0, '#3a5a7a'); sky.addColorStop(1, '#9fb7a0'); g.fillStyle = sky; g.fillRect(0, 0, this.w, this.h);
@@ -405,7 +421,7 @@ AR_GAMES.push({
     }
     g.fillStyle = '#6b5a3a'; g.fillRect(0, this.h - 30, this.w, 30);
     g.save(); g.translate(90, this.y); g.rotate(Math.max(-0.4, Math.min(0.6, this.vy / 800))); g.scale(-1, 1); arEmoji(g, '🚁', 0, 0, 34); g.restore();
-    if (!this.started) arText(g, '👆 לוחצים כדי לעוף', this.w / 2, this.h / 2 + 80, 20, '#fff');
+    if (!this.started) arText(g, '👆 מחזיקים כדי לעוף', this.w / 2, this.h / 2 + 80, 20, '#fff');
   },
 });
 
