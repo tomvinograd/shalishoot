@@ -1541,10 +1541,11 @@ const BG_ART = { base: ['bg-hub.webp', .55], welcome: ['bg-welcome.webp', .5], v
   mtv: ['bg-range.webp', .5], mtvArch: ['bg-range.webp', .68],
   amv: ['bg-until.webp', .55], amvArch: ['bg-until.webp', .7],
   mzv: ['bg-matz.webp', .58], mzvArch: ['bg-matz.webp', .7],
-  arcd: ['bg-arcade.webp', .5], };
+  arcd: ['bg-arcade.webp', .5],
+  msv: ['bg-music.webp', .5], };
 // v105: the rest of a game's pages (results, online...) take that game's painting; every other page the camouflage net.
 // Nothing during play (PLAY_SCREENS) or over the full-screen pages.
-const BG_PRE = [['mtv', 'bg-range.webp'], ['amv', 'bg-until.webp'], ['mzv', 'bg-matz.webp'], ['arcd', 'bg-arcade.webp'], ['wv', 'bg-wordle.webp'], ['vs', 'bg-trivia.webp'], ['end', 'bg-trivia.webp']];
+const BG_PRE = [['mtv', 'bg-range.webp'], ['amv', 'bg-until.webp'], ['mzv', 'bg-matz.webp'], ['arcd', 'bg-arcade.webp'], ['msv', 'bg-music.webp'], ['wv', 'bg-wordle.webp'], ['vs', 'bg-trivia.webp'], ['end', 'bg-trivia.webp']];
 function playScr(id) { try { return PLAY_SCREENS.has(id); } catch (e) { return false; } }   // show() may run before PLAY_SCREENS exists
 function bgFor(id) {
   if (BG_ART[id]) return BG_ART[id];
@@ -3425,7 +3426,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 193;
+const APP_V = 194;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
@@ -4430,7 +4431,7 @@ function onlineTidy() { ['vhName', 'wvName', 'mtVsName', 'amVsName', 'zvName'].f
 // v106 (Tom): painted icons in place of the emoji on buttons and headers. A text that starts with one of these emoji
 // gets the picture instead; an observer keeps it so for everything the games write later.
 (() => {
-  const IC = [['🏆', 'i-trophy'], ['♾', 'i-infinity'], ['📚', 'i-archive'], ['🎖', 'i-manual', /^\s*איך/],['👥', 'i-helmets'], ['📤', 'i-plane'], ['⚙', 'i-gear'], ['🆕', 'i-news'], ['🔥', 'i-flame'], ['💡', 'i-idea'], ['🐞', 'i-bug'], ['🔐', 'i-lock'], ['👤', 'i-tag'], ['✏️', 'i-pencil'], ['✏', 'i-pencil'], ['🔁', 'i-again'], ['🔄', 'i-again']];
+  const IC = [['🏆', 'i-trophy'], ['♾', 'i-infinity'], ['📚', 'i-archive'], ['🎖', 'i-manual', /^\s*איך/],['👥', 'i-helmets'], ['📤', 'i-plane'], ['⚙', 'i-gear'], ['🆕', 'i-news'], ['🔥', 'i-flame'], ['💡', 'i-idea'], ['🐞', 'i-bug'], ['🔐', 'i-lock'], ['👤', 'i-tag'], ['✏️', 'i-pencil'], ['✏', 'i-pencil'], ['🔁', 'i-again'], ['🔄', 'i-again'], ['🎵', 'e-music'], ['🔊', 'i-speaker'], ['🎧', 'i-phones']];
   const EM = [['🎯', 'e-range'], ['⏳', 'e-until'], ['🔍', 'e-matz'], ['🕹', 'e-arcade'], ['🟩', 'e-wordle']];
   const SEL = 'button, summary, .hsec, h2, .pill, h1.homeh1, #wdH';
   function swap(tn, list, cls) {   // v126: every listed emoji in the text (not only the first one) becomes its picture

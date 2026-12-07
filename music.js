@@ -11,6 +11,7 @@
 // the messages in key (server time) order, so every phone gets the same timelines. Practice alone = the same engine on
 // this phone, no network, no timer.
 'use strict';
+const msIc = (f, big) => `<img class="uic" src="ui/${f}.webp" alt=""${big ? ' style="width:1.9em;height:1.9em;vertical-align:-.6em"' : ''}>`;   // painted icons (Tom's sheet-music)
 const MS_SEC = 40, MS_MAX = 8, MS_CLIP = 'https://p.scdn.co/mp3-preview/', MS_SP = 'https://open.spotify.com/track/';
 const MSX = { pack: 'mix', win: 10 };
 let MS = null;
@@ -274,7 +275,7 @@ function msLobby() {
   msWait('🎵 חדר ציר השירים', host ? 'הטלפון שלך משמיע את השירים - הגבירו! שלחו לחברים את הקוד או את הקישור, וכשכולם בפנים - מתחילים.' : 'אתם בחדר! השירים יתנגנו בטלפון של ' + nm16(st.host.n) + '. ממתינים שיתחיל.', v.code);
   $('mswInv').hidden = !host || lobby.length >= MS_MAX;
   $('mswPlayers').hidden = false;
-  $('mswPlayers').innerHTML = `<div class="it"><span class="t"><b>בחדר: ${lobby.length}/${MS_MAX}</b><small>שירים: ${PACKS[pk] || 'הכול'} · עד ${win === 6 ? 6 : 10} שירים בציר</small></span></div>` + lobby.map((m, k) => `<div class="it"><span class="t">${k ? '🎧' : '🔊'} ${esc(nm16(m.n))}${m.u === v.me ? ' (אתם)' : ''}${k ? '' : ' · משמיע/ה'}</span></div>`).join('');
+  $('mswPlayers').innerHTML = `<div class="it"><span class="t"><b>בחדר: ${lobby.length}/${MS_MAX}</b><small>שירים: ${PACKS[pk] || 'הכול'} · עד ${win === 6 ? 6 : 10} שירים בציר</small></span></div>` + lobby.map((m, k) => `<div class="it"><span class="t">${msIc(k ? 'i-phones' : 'i-speaker', 1)}${esc(nm16(m.n))}${m.u === v.me ? ' (אתם)' : ''}${k ? '' : ' · משמיע/ה'}</span></div>`).join('');
   $('mswStart').hidden = !host;
   $('mswStart').disabled = lobby.length < 2;
   $('mswStart').textContent = lobby.length < 2 ? 'ממתינים לשחקן נוסף...' : '▶ התחלת המשחק (' + lobby.length + ' שחקנים)';
@@ -357,15 +358,15 @@ function msMusicUi() {
   let h = '';
   if (host || v.here) {
     const can = r && !r.rev && !MSA.bad;
-    if (!r) h = `<button class="big" id="msGo">▶ השיר הראשון</button><div class="note">${v.solo ? 'הגבירו את הסאונד 🔊' : 'כולם מוכנים? הגבירו את הסאונד 🔊 - הטלפון שלך משמיע'}</div>`;
+    if (!r) h = `<button class="big" id="msGo">▶ השיר הראשון</button><div class="note">${v.solo ? 'הגבירו את הסאונד ' + msIc('i-speaker') : 'כולם מוכנים? הגבירו את הסאונד ' + msIc('i-speaker') + ' - הטלפון שלך משמיע'}</div>`;
     else if (r.rev) h = host ? `<button class="big" id="msGo">▶ השיר הבא</button>` : `<div class="note">ממתינים ל${esc(nm16(v.st.host.n))} שיעביר/תעביר לשיר הבא</div>`;
     else if (MSA.bad && host) h = `<div class="fb">השיר לא נטען 😕</div><button class="big" id="msSkip">⏭ שיר אחר</button>`;
     else h = `<div class="row"><button id="msPP">${msPlaying() && MSA.s === r.s ? '⏸ עצירה' : '▶ השמעה'}</button><button id="msAgain">⏮ מההתחלה</button></div><div class="msbar"><i></i></div>`;
     if (!host && r && !r.rev) h += `<button class="link" id="msHere">🔇 לא להשמיע אצלי</button>`;
     if (!can && !host && !r) h = '';
   } else {
-    h = r && !r.rev ? `<div>🎧 השיר מתנגן אצל <b>${esc(nm16(v.st.host.n))}</b></div><button class="link" id="msHere">🔊 להשמיע גם אצלי (מי שלא באותו חדר)</button>`
-      : r ? `<div class="note">ממתינים ל${esc(nm16(v.st.host.n))} שיעביר/תעביר לשיר הבא</div>` : `<div>🎧 ממתינים ש<b>${esc(nm16(v.st.host.n))}</b> ישמיע/תשמיע את השיר הראשון</div>`;
+    h = r && !r.rev ? `<div>${msIc('i-phones')}השיר מתנגן אצל <b>${esc(nm16(v.st.host.n))}</b></div><button class="link" id="msHere">🔊 להשמיע גם אצלי (מי שלא באותו חדר)</button>`
+      : r ? `<div class="note">ממתינים ל${esc(nm16(v.st.host.n))} שיעביר/תעביר לשיר הבא</div>` : `<div>${msIc('i-phones')}ממתינים ש<b>${esc(nm16(v.st.host.n))}</b> ישמיע/תשמיע את השיר הראשון</div>`;
   }
   box.innerHTML = h;
   const b = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
@@ -401,7 +402,7 @@ function msDraw() {
     rv.hidden = false;
     rv.innerHTML = `<span class="y">${x.y}</span><div class="tt">${esc(x.t)}</div><div class="aa">${esc(x.a)}</div>`
       + `<div class="res ${mine && mine.ok ? 'ok' : 'no'}">${mine && mine.ok ? '✔ צדקת! השיר נכנס לציר שלך' : mine && mine.pos !== undefined ? '✖ לא במקום - השיר הולך' : '⏱ לא נעלת מקום בזמן'}</div>`
-      + `<a href="${MS_SP + x.id}" target="_blank" rel="noopener">🎧 לשמוע את כל השיר בספוטיפיי</a>`;
+      + `<a href="${MS_SP + x.id}" target="_blank" rel="noopener">${msIc('i-phones')}לשמוע את כל השיר בספוטיפיי</a>`;
   } else rv.hidden = true;
   // my timeline
   const placing = r && !r.rev, myPos = placing ? r.pl[me] : undefined, locked = myPos !== undefined;
