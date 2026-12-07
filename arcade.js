@@ -426,6 +426,16 @@ AR_GAMES.push({
     this.b.forEach((r, y) => r.forEach((v, x) => {
       const px = ox + x * (s + gap), py = oy + y * (s + gap), k = this.pop[x + ',' + y] ? 0.85 : 1;
       const vv = Math.min(v, 16), pl = art && v ? AR_PLATE[vv - 1] : '';
+      const rk = v && arPic('ui/arc3.webp');   // v2.06: Tom's sheet-ranks - a painted badge per rank, the name on its bottom band
+      if (rk) {
+        const i = vv - 1, z = s * k + 2, row = Math.floor(i / 4), t = AR_RANKS[i];
+        g.drawImage(rk, (i % 4) * 130, row * 130, 128, 128, px + s / 2 - z / 2, py + s / 2 - z / 2, z, z);
+        const fs = t.length > 4 ? 12 : 14, ty = py + s / 2 + z * 0.365, dark = row === 0 || row === 3;
+        g.font = '900 ' + fs + 'px Rubik, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+        g.lineWidth = 3.5; g.strokeStyle = dark ? 'rgba(255,248,220,.85)' : 'rgba(18,16,8,.9)'; g.strokeText(t, px + s / 2, ty);
+        g.fillStyle = dark ? '#2e2508' : '#f6ecc4'; g.fillText(t, px + s / 2, ty);
+        return;
+      }
       if (pl) arSpr(g, pl, px + s / 2, py + s / 2, s * k + 2, s * k + 2);
       else if (art && !v) { g.globalAlpha = 0.45; arSpr(g, 'dirt', px + s / 2, py + s / 2, s, s); g.globalAlpha = 1; }
       else { g.fillStyle = v ? AR_RCOL[vv - 1] : 'rgba(255,255,255,.06)'; arRR(g, px + s * (1 - k) / 2, py + s * (1 - k) / 2, s * k, s * k, 10); g.fill(); }
@@ -629,7 +639,7 @@ function arOverlay(html) { $('arOv').innerHTML = html; $('arOv').hidden = !html;
 function arOpen(id) {
   const g = arGame(id); if (!g) return;
   arStop(); AR.g = g; AR.score = 0; AR.mode = '';
-  arArt(); ['bg-arc-pong.webp', 'bg-arc-space.webp', 'bg-arc-sky.webp'].forEach(arPic);   // load the painted pieces early
+  arArt(); ['ui/arc3.webp', 'bg-arc-pong.webp', 'bg-arc-space.webp', 'bg-arc-sky.webp'].forEach(arPic);   // load the painted pieces early
   $('arName').textContent = g.ico; $('arName').title = g.name; $('arScore').textContent = '0'; $('arBest').textContent = arSt().best[id] || 0;
   show('arcdPlay'); arFit();
   g.init(arApi(), (g.modes && g.modes[0][0]) || ''); arDraw();
