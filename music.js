@@ -53,7 +53,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .mscard.bad { border: 2px dashed var(--bad); background: rgba(224, 112, 90, .12); }
 #msTl .msslot { margin: 3px 0; padding: 2px 8px; font-size: 13px; font-weight: 700; border: 1px dashed var(--line); border-image: none; background: none; box-shadow: none; color: var(--dim); border-radius: 10px; min-height: 26px; }
 #msTl .msslot:active { background: rgba(232, 195, 90, .15); }
-#msLock { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 3; }
+/* v1.99 (Tom): with many songs only the timeline scrolls - the song, the players and the lock button stay put */
+#msvPlay:not([hidden]) { display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; height: 100dvh; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+#msvPlay > * { flex: none; }
+#msvPlay > #msTl { flex: 1 1 auto; min-height: 110px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; position: relative; margin-bottom: 0; padding: 4px 2px;
+  -webkit-mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent); mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent); }
+#msLock { margin-top: 8px; }
 .msrules { text-align: right; font-size: 14px; line-height: 1.55; color: var(--dim); }
 .msrules b { color: var(--text); }
 </style>`);
@@ -387,7 +392,7 @@ function msCardHtml(s, cls) { const x = msSong(s); return `<div class="mscard ${
 function msDraw() {
   const v = MS, g = v.g, r = msCur(v), me = v.me, tl = g.tl[me];
   if (r && r.i !== v.lastI) { v.lastI = r.i; v.sel = -1; if (!msIsHost(v) && v.here && !r.rev) msPlay(r.s, (msNow() - r.at) / 1000); }
-  if (r && r.rev && v.revShown !== r.i) { v.revShown = r.i; if (!msIsHost(v) && v.here) msPause(); scrollTo(0, 0); }
+  if (r && r.rev && v.revShown !== r.i) { v.revShown = r.i; if (!msIsHost(v) && v.here) msPause(); v.tlJump = 1; }
   $('msRound').textContent = r ? '🎵 שיר ' + (r.i + 1) : '🎵 ציר השירים';
   $('msFoes').innerHTML = g.players.map((p) => {
     const res = r && r.rev ? r.res[p.u] : null, placed = r && !r.rev && r.pl[p.u] !== undefined;
@@ -419,6 +424,10 @@ function msDraw() {
   if (r && r.rev && r.res[me] && !r.res[me].ok && r.res[me].pos !== undefined) h += '';
   h += '<div class="end">⬇ חדש יותר</div>';
   $('msTl').innerHTML = h;
+  if (v.tlJump) {   // the reveal: the list shows the song that just went in (or stays where it was)
+    v.tlJump = 0; const L = $('msTl'), c = L.querySelector('.mscard.new');
+    if (c) L.scrollTop = Math.max(0, c.offsetTop - (L.clientHeight - c.offsetHeight) / 2);
+  }
   $('msTl').querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { v.sel = +b.dataset.k; msDraw(); }; });
   const lk = $('msLock');
   lk.hidden = !placing;
