@@ -1576,7 +1576,7 @@ function bgFor(id) {
 // Haredi mode (Tom's beit midrash painting): the military-looking paintings give way to it; the neutral ones stay
 const BG_MIL = new Set(['bg-hub.webp', 'bg-trivia.webp', 'bg-wordle.webp', 'bg-general.webp', 'bg-online.webp', 'bg-results.webp', 'bg-welcome.webp']);
 function bgArt(id) { const el = $('bgArt'); let b = bgFor(id); if (b && BG_MIL.has(b[0]) && typeof isH === 'function' && isH()) b = ['bg-haredi.webp', Math.max(b[1], .55)]; if (!el) return; if (b) { el.style.backgroundImage = 'url(' + b[0] + ')'; el.style.setProperty('--bgdim', b[1]); } el.classList.toggle('on', !!b); document.body.classList.toggle('bgon', !!b); }
-function show(id) { if (id !== 'base' && window.BOOT) BOOT.end(); bgArt(id); document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); if (typeof presSet === 'function') presSet(id); if (typeof updOnScreen === 'function') updOnScreen(id); if (id !== 'ideas' && id !== 'news' && id !== 'hub') ideaFrom = id; }   // v81: the last game screen, for a bug report
+function show(id) { if (id !== 'base' && window.BOOT) BOOT.end(); bgArt(id); document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); if (typeof presSet === 'function') presSet(id); if (typeof navNote === 'function') navNote(id); if (typeof updOnScreen === 'function') updOnScreen(id); if (id !== 'ideas' && id !== 'news' && id !== 'hub') ideaFrom = id; }   // v81: the last game screen, for a bug report
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
 function go(id) { if ((id === 'base' || /^sg/.test(id)) && typeof sgGo === 'function') sgGo(id); if (id === 'stats' && !isAdmin()) id = 'hub'; if (id === 'stats' && typeof renderStats === 'function') setTimeout(() => renderStats(), 0); if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm' || id === 'mzvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id.startsWith('mzv') && typeof mzRender === 'function') mzRender(id); if (id.startsWith('arcd') && typeof arRender === 'function') arRender(id); if (id.startsWith('msv') && typeof msRender === 'function') msRender(id); if (id.startsWith('wv') && typeof wvRender === 'function') wvRender(id); if (id === 'hub') renderHub(); if (id === 'settings') applyMode(); if (id === 'news') renderNews(); if (id === 'ideas') renderIdeas(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); if (typeof onlineTidy === 'function') onlineTidy(); show(id); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
@@ -3454,11 +3454,55 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 210;
+const APP_V = 211;
 let updInfo = null, updLater = 0, updRunning = false, updDone = 0;   // updDone = the version the banner already downloaded (v2.09)
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
 const PLAY_SCREENS = new Set(['play', 'reveal', 'vsWait', 'vsPlay', 'vsRev', 'wordle', 'wvWait', 'mtvPlay', 'mtvRev', 'mtvWait', 'amvPlay', 'amvRev', 'amvWait', 'mzvPlay', 'mzvPic', 'mzvWait', 'ext', 'arcdPlay', 'arcdWait', 'msvPlay', 'msvWait']);
+// ---------- the phone's back button (v2.11, Tom: "back on the phone takes you to the previous page in the app") ----------
+// One extra history entry stays on top of the app's page; a back press lands on it (popstate) and the app moves back
+// itself, then puts the entry back. Order: 1) an open popup closes, 2) in a game, a room or a results page the screen's own
+// exit button is pressed (it leaves cleanly and asks when it should), 3) else the page you came from (NAV, newest last;
+// coming back to a page in the list cuts it there, so there are no loops), 4) the page's own back button, 5) the main
+// page. On the main page with nothing behind it, back leaves the app as before.
+var NAV = [], navOn = false;
+const NAV_SKIP = /^(play|reveal|end|full|welcome|sgGate)$|(Play|Rev|Wait|End|Pic|Co|Vs|Adm)$/;   // never a back target
+function navNote(id) {
+  const i = NAV.indexOf(id);
+  if (i >= 0) NAV.length = i + 1; else NAV.push(id);
+  if (NAV.length > 30) NAV.splice(0, NAV.length - 30);
+}
+function navVisible(el) { return el && !el.hidden && el.offsetParent !== null; }
+function navOwnBack(scr, exitOnly) {   // the screen's back / exit button: the first visible one in it
+  const bs = [...scr.querySelectorAll('button')].filter(navVisible);
+  return bs.find((b) => b.classList.contains('xexit')) || bs.find((b) => /^\s*(→|✕)/.test(b.textContent) && !b.closest('.chatp'))
+    || (exitOnly ? bs.find((b) => /ביטול|יציאה|לעזוב/.test(b.textContent)) : null);
+}
+function navBack() {
+  for (const [ov, x] of [['ngOv', 'ngClose'], ['instOv', 'instLater'], ['adOv', 'adX'], ['chatP', 'chatX']]) {
+    if (!$(ov) || $(ov).hidden) continue;
+    if (navVisible($(x))) $(x).click();
+    return true;   // an ad still counting down: back waits, like the screen does
+  }
+  const scr = document.querySelector('section.screen:not([hidden])'); if (!scr) return false;
+  const id = scr.id;
+  if (PLAY_SCREENS.has(id) || NAV_SKIP.test(id) || (typeof roomOn === 'function' && roomOn())) {
+    const b = navOwnBack(scr, true); if (b) { b.click(); return true; }
+    return true;   // no way out on this screen (a duel in the middle): stay
+  }
+  while (NAV.length && (NAV[NAV.length - 1] === id || NAV_SKIP.test(NAV[NAV.length - 1]))) NAV.pop();
+  if (NAV.length) { go(NAV[NAV.length - 1]); return true; }
+  const b = navOwnBack(scr, false); if (b) { b.click(); return true; }
+  if (id !== 'base' && $('base')) { go('base'); return true; }
+  return false;   // the main page: leave the app
+}
+function navArm() { if (navOn) return; navOn = true; try { history.pushState({ shNav: 1 }, ''); } catch (e) { navOn = false; } }
+addEventListener('popstate', () => {
+  if (!navOn) return; navOn = false;
+  let stay = true; try { stay = navBack(); } catch (e) { console.warn('back', e); }
+  if (stay) navArm(); else history.back();
+});
+addEventListener('pointerdown', navArm, true);   // the entry is added on a touch: Chrome skips entries added with no touch
 // v2.02 (Tom: "an update must not reload and take you out of an ongoing duel"): also every online game that is still on,
 // whatever page is showing (chat, the games list, Block Duel left open behind), and a search for an opponent
 const DUEL_BUSY = ['mtBusy', 'amBusy', 'wvBusy', 'zvBusy', 'scBusy', 'msBusy', 'bdBusy'];
