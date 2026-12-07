@@ -58,6 +58,29 @@ function arSkin(g, size) {
   for (const [mx, my] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { x.save(); x.translate(q, q); x.scale(mx, my); x.drawImage(im, sx, sy, sw, sh, 0, 0, q, q); x.restore(); }
   return (AR_PAT[size] = g.createPattern(cv, 'repeat'));
 }
+// the snake's path: through the cell centres C, every turn a curve (a quadratic from the middle of the edge in, through the
+// cell, to the middle of the edge out); points every 1/8 cell from u0 to u1 (u = 0 at C[0], 1 at C[1]...)
+function arSnakePath(C, u0, u1, c) {
+  const N = C.length, h = c / 2;
+  if (N < 2) return [C[0], C[0]];
+  const dir = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return l < 0.01 ? null : [dx / l, dy / l]; };
+  const K = C.map((p, k) => {
+    if (k <= 0 || k >= N - 1) return null;
+    const a = dir(C[k - 1], p), b = dir(p, C[k + 1]);
+    if (!a || !b || (Math.abs(a[0] - b[0]) < 0.01 && Math.abs(a[1] - b[1]) < 0.01)) return null;
+    return [[p[0] - a[0] * h, p[1] - a[1] * h], p, [p[0] + b[0] * h, p[1] + b[1] * h]];
+  });
+  const Q = (q, t) => { const m = 1 - t; return [m * m * q[0][0] + 2 * m * t * q[1][0] + t * t * q[2][0], m * m * q[0][1] + 2 * m * t * q[1][1] + t * t * q[2][1]]; };
+  const L = (a, b, s) => [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s];
+  const at = (u) => {
+    const k = Math.min(N - 2, Math.max(0, Math.floor(u))), s = u - k;
+    if (s < 0.5) return K[k] ? Q(K[k], 0.5 + s) : L(C[k], C[k + 1], s);
+    return K[k + 1] ? Q(K[k + 1], s - 0.5) : L(C[k], C[k + 1], s);
+  };
+  const pts = []; for (let u = u0; u < u1 - 1e-6; u += 0.125) pts.push(at(u)); pts.push(at(u1));
+  if (pts.length < 2) pts.push(pts[0]);
+  return pts;
+}
 function arHearts(g, n, x, y, s = 14) { for (let i = 0; i < n; i++) arSpr(g, 'heart', x + i * (s + 3), y, s); }
 
 // ---------- the games ----------
@@ -110,9 +133,10 @@ AR_GAMES.push({
     const f = this.moved ? Math.min(1, this.t / this.step) : 1, S2 = this.s, n = S2.length;
     const P = (q) => [(q.x + 0.5) * c, (q.y + 0.5) * c], L = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
     if (this.eaten && f < 0.5) apple((this.eaten.x + 0.5) * c, (this.eaten.y + 0.55) * c, 21 * (1 - f * 1.6));   // eaten as the head gets there
-    const pts = [this.moved ? L(P(S2[1]), P(S2[0]), f) : P(S2[0])];
-    for (let i = 1; i < n; i++) pts.push(P(S2[i]));
-    if (this.moved && this.oldTail) pts.push(L(P(this.oldTail), P(S2[n - 1]), f));   // v2.03: an extra point - the last cell stays a corner (it cut turns diagonally)
+    // v2.07 (Tom): round turns - the path goes through the cell centres, each turn is a curve inside its cell; the head and
+    // the tail end slide along that path (u = how many cells from the head cell)
+    const C = S2.map(P); if (this.moved && this.oldTail) C.push(P(this.oldTail));
+    const pts = arSnakePath(C, this.moved ? 1 - f : 0, this.moved && this.oldTail ? n - f : n - 1, c);
     if (art) { this.drawArt(g, pts, c); if (!this.go) arText(g, '👆 מחליקים או לוחצים כדי להתחיל', this.w / 2, this.h / 2 + 60, 18, '#fff'); return; }
     const line = (w, col) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineWidth = w; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
     line(c - 2, '#4f7a2c'); line(c - 7, '#7fb24a');
@@ -122,17 +146,16 @@ AR_GAMES.push({
     for (const sd of [-1, 1]) { g.beginPath(); g.arc(cx + ex * 5 + ey * sd * 5, cy + ey * 5 + ex * sd * 5, 2.7, 0, 7); g.fill(); }
     if (!this.go) arText(g, '👆 מחליקים או לוחצים כדי להתחיל', this.w / 2, this.h / 2 + 60, 18, '#fff');
   },
-  drawArt(g, pts, c) {   // the painted snake: the tail piece, the body as a thick line in the painted skin, the head piece
-    const line = (w, st) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineWidth = w; g.strokeStyle = st; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
-    let k = pts.length - 1, T = pts[k], Q = pts[k - 1];
-    while (k > 1 && Math.hypot(T[0] - Q[0], T[1] - Q[1]) < 2) Q = pts[--k - 1];
-    const ul = Math.hypot(T[0] - Q[0], T[1] - Q[1]) || 1, u = [(T[0] - Q[0]) / ul, (T[1] - Q[1]) / ul];
-    const tw = c * 0.8, th = c * 1.35, top = [T[0] - u[0] * c * 0.45, T[1] - u[1] * c * 0.45];
-    arSpr(g, 'stail', top[0] + u[0] * th / 2, top[1] + u[1] * th / 2, tw, th, Math.atan2(u[1], u[0]) - Math.PI / 2);
-    line(c - 3, '#2e4214'); line(c - 6, arSkin(g, Math.round(c * 0.7)) || '#7fb24a');
-    g.setLineDash([2, 6]); line(c - 16, 'rgba(40,60,18,.35)'); g.setLineDash([]);
-    const H = pts[0], S2 = this.s; let ex = S2[0].x - S2[1].x, ey = S2[0].y - S2[1].y;
-    const hd = Math.hypot(H[0] - pts[1][0], H[1] - pts[1][1]); if (hd > 2) { ex = (H[0] - pts[1][0]) / hd; ey = (H[1] - pts[1][1]) / hd; }
+  drawArt(g, pts, c) {   // the painted snake: the body in the painted skin, thinning to a pointed tail, then the head piece
+    const W = c - 6, d = [0]; for (let i = pts.length - 1; i > 0; i--) d.unshift(d[0] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));   // d[i] = distance to the tail end
+    const tl = Math.min(c * 1.6, d[0] * 0.6); let j = pts.length - 1; while (j > 0 && d[j] < tl) j--;   // the tail = the last tl px
+    const skin = arSkin(g, Math.round(c * 0.7)) || '#7fb24a';
+    const main = (w, st) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i <= j; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineWidth = w; g.strokeStyle = st; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
+    const tail = (extra, st) => { g.lineCap = 'round'; g.strokeStyle = st; for (let i = j; i < pts.length - 1; i++) { const k = Math.pow(d[i + 1] / tl, 0.75); g.lineWidth = Math.max(1.5, W * k) + extra; g.beginPath(); g.moveTo(pts[i][0], pts[i][1]); g.lineTo(pts[i + 1][0], pts[i + 1][1]); g.stroke(); } };
+    main(W + 3, '#2e4214'); tail(3, '#2e4214'); main(W, skin); tail(0, skin);
+    g.setLineDash([2, 6]); main(W - 10, 'rgba(40,60,18,.35)'); g.setLineDash([]);
+    const H = pts[0], S2 = this.s, P2 = pts[Math.min(3, pts.length - 1)]; let ex = S2[0].x - S2[1].x, ey = S2[0].y - S2[1].y;
+    const hd = Math.hypot(H[0] - P2[0], H[1] - P2[1]); if (hd > 2) { ex = (H[0] - P2[0]) / hd; ey = (H[1] - P2[1]) / hd; }
     const hw = c * 1.2, hh = hw * 128 / 82;
     arSpr(g, 'shead', H[0] + ex * c * 0.12, H[1] + ey * c * 0.12, hw, hh, Math.atan2(ey, ex) + Math.PI / 2);
     this.hp = H;
