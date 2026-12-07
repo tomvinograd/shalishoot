@@ -22,6 +22,44 @@ function arRR(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x +
 function arEmoji(g, e, x, y, size) { g.fillStyle = '#000'; g.globalAlpha = 1; g.font = size + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, x, y); }
 function arText(g, t, x, y, size, color, weight = 800) { g.font = weight + ' ' + size + 'px Rubik, Arial, sans-serif'; g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); }
 
+// v2.05 (Tom 7 Dec): painted pieces from Tom's Gemini sheets sheet-arc1 (pieces) and sheet-arc2 (boards and tiles), cut by
+// the scratch cutarc1.py / cutarc2.py into two pictures. [x, y, w, h] in the picture. Until a picture loads the games draw in code.
+const AR_SP = {shead: [0, 0, 82, 128], sbody: [84, 0, 128, 128], stail: [214, 0, 43, 128], apple: [259, 0, 118, 128], padg: [379, 0, 128, 36], padr: [509, 0, 128, 36], ball: [639, 0, 75, 74], plane: [716, 0, 128, 114], plane2: [846, 0, 128, 114], drone1: [0, 130, 128, 128], drone2: [130, 130, 128, 119], bomb: [260, 130, 93, 99], boom: [355, 130, 128, 125], heli: [485, 130, 128, 57], soldier: [615, 130, 79, 128], shot: [696, 130, 34, 123], heart: [732, 130, 111, 99], jeep: [845, 130, 128, 79], truck: [0, 260, 256, 118], car: [258, 260, 128, 70], log: [388, 260, 185, 80], mine: [575, 260, 118, 118], flag: [695, 260, 88, 125]};
+const AR_SP2 = {grass: [0, 0, 127, 128], plate: [129, 0, 128, 128], dirt: [259, 0, 128, 126], canvas: [389, 0, 127, 128], bronze: [518, 0, 128, 128], silver: [648, 0, 128, 128], gold: [778, 0, 128, 128], laurel: [0, 130, 128, 120], tray: [130, 130, 127, 128], sand: [259, 130, 128, 127], road: [389, 130, 512, 77], river: [0, 260, 512, 78], grass2: [0, 340, 512, 77], mast: [514, 340, 62, 368], mast2: [578, 340, 176, 368]};
+const AR_PIC = {};
+function arPic(f) { let i = AR_PIC[f]; if (!i) { i = AR_PIC[f] = new Image(); i.decoding = 'async'; i.onload = () => { try { if (AR.g && !AR.run && !$('arcdPlay').hidden) arDraw(); } catch (e) {} }; i.src = f; } return i.complete && i.naturalWidth ? i : null; }
+const arArt = () => !!(arPic('ui/arc1.webp') && arPic('ui/arc2.webp'));
+// a painted background (Tom's bg-arc-*.jpg, made 720x1200) over the whole game
+function arBg(g, f, w, h) { const im = arPic(f); if (!im) return false; g.drawImage(im, 0, 0, w, h); return true; }
+// a piece with its centre at x, y, w x h (h left out = keeps the shape), turned by rot, mirrored when fx
+function arSpr(g, n, x, y, w, h, rot = 0, fx = false) {
+  const r = AR_SP[n] || AR_SP2[n], im = arPic(AR_SP[n] ? 'ui/arc1.webp' : 'ui/arc2.webp'); if (!r || !im) return false;
+  if (h == null) h = w * r[3] / r[2];
+  if (!rot && !fx) { g.drawImage(im, r[0], r[1], r[2], r[3], x - w / 2, y - h / 2, w, h); return true; }
+  g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (fx) g.scale(-1, 1); g.drawImage(im, r[0], r[1], r[2], r[3], -w / 2, -h / 2, w, h); g.restore(); return true;
+}
+// a part of a piece (sx, sy, sw, sh inside it) into a box
+function arSprPart(g, n, sx, sy, sw, sh, x, y, w, h) { const r = AR_SP[n] || AR_SP2[n], im = arPic(AR_SP[n] ? 'ui/arc1.webp' : 'ui/arc2.webp'); if (r && im) g.drawImage(im, r[0] + sx, r[1] + sy, sw, sh, x, y, w, h); }
+// a long strip repeated across a lane, keeping its shape
+function arStrip(g, n, y, h, W, off = 0) { const r = AR_SP2[n], tw = h * r[2] / r[3]; for (let x = -((off % tw) + tw) % tw; x < W; x += tw - 1) arSprPart(g, n, 0, 0, r[2], r[3], x, y, tw, h); }
+// a tile's inside (its painted edge cut off by inset of its size) repeated over a box
+function arTile(g, n, x0, y0, w, h, size, inset = 0.12) {
+  const r = AR_SP2[n]; if (!r) return; const ix = r[2] * inset, iy = r[3] * inset, sw = r[2] - 2 * ix, sh = r[3] - 2 * iy;
+  for (let y = y0; y < y0 + h; y += size) for (let x = x0; x < x0 + w; x += size) { const cw = Math.min(size, x0 + w - x), ch = Math.min(size, y0 + h - y); arSprPart(g, n, ix, iy, sw * cw / size, sh * ch / size, x, y, cw + 0.5, ch + 0.5); }
+}
+// the snake's skin as a repeating pattern (the middle of the round body piece)
+const AR_PAT = {};
+function arSkin(g, size) {
+  if (AR_PAT[size]) return AR_PAT[size];
+  const im = arPic('ui/arc1.webp'), r = AR_SP.sbody; if (!im) return null;
+  const cv = document.createElement('canvas'); cv.width = cv.height = Math.round(size * 2); const x = cv.getContext('2d');
+  // a 2x2 mirror of the skin's middle, so the pattern joins without seams
+  const sx = r[0] + r[2] * 0.22, sy = r[1] + r[3] * 0.22, sw = r[2] * 0.28, sh = r[3] * 0.28, q = cv.width / 2;
+  for (const [mx, my] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { x.save(); x.translate(q, q); x.scale(mx, my); x.drawImage(im, sx, sy, sw, sh, 0, 0, q, q); x.restore(); }
+  return (AR_PAT[size] = g.createPattern(cv, 'repeat'));
+}
+function arHearts(g, n, x, y, s = 14) { for (let i = 0; i < n; i++) arSpr(g, 'heart', x + i * (s + 3), y, s); }
+
 // ---------- the games ----------
 const AR_GAMES = [];
 
@@ -59,18 +97,23 @@ AR_GAMES.push({
     }
   },
   draw(g) {
-    const c = this.cell;
-    g.fillStyle = '#1e2410'; g.fillRect(0, 0, this.w, this.h);
-    g.fillStyle = 'rgba(255,255,255,.035)';
+    const c = this.cell, art = arArt();
+    if (art) {   // painted grass, a soft checker on top so the cells still show
+      arTile(g, 'grass', 0, 0, this.w, this.h, 96, 0.1);
+      g.fillStyle = 'rgba(16,22,8,.32)'; g.fillRect(0, 0, this.w, this.h);
+      g.fillStyle = 'rgba(0,0,0,.09)';
+    } else { g.fillStyle = '#1e2410'; g.fillRect(0, 0, this.w, this.h); g.fillStyle = 'rgba(255,255,255,.035)'; }
     for (let y = 0; y < this.R; y++) for (let x = 0; x < this.C; x++) if ((x + y) % 2) g.fillRect(x * c, y * c, c, c);
-    arEmoji(g, '🍎', (this.food.x + 0.5) * c, (this.food.y + 0.55) * c, 21);
+    const apple = (x, y, sz) => (art ? arSpr(g, 'apple', x, y - 1, sz) : arEmoji(g, '🍎', x, y, sz));
+    apple((this.food.x + 0.5) * c, (this.food.y + 0.55) * c, 21);
     // smooth: the head slides from the cell before into its cell and the tail end slides after it, over one step
     const f = this.moved ? Math.min(1, this.t / this.step) : 1, S2 = this.s, n = S2.length;
     const P = (q) => [(q.x + 0.5) * c, (q.y + 0.5) * c], L = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-    if (this.eaten && f < 0.5) arEmoji(g, '🍎', (this.eaten.x + 0.5) * c, (this.eaten.y + 0.55) * c, 21 * (1 - f * 1.6));   // eaten as the head gets there
+    if (this.eaten && f < 0.5) apple((this.eaten.x + 0.5) * c, (this.eaten.y + 0.55) * c, 21 * (1 - f * 1.6));   // eaten as the head gets there
     const pts = [this.moved ? L(P(S2[1]), P(S2[0]), f) : P(S2[0])];
     for (let i = 1; i < n; i++) pts.push(P(S2[i]));
     if (this.moved && this.oldTail) pts.push(L(P(this.oldTail), P(S2[n - 1]), f));   // v2.03: an extra point - the last cell stays a corner (it cut turns diagonally)
+    if (art) { this.drawArt(g, pts, c); if (!this.go) arText(g, '👆 מחליקים או לוחצים כדי להתחיל', this.w / 2, this.h / 2 + 60, 18, '#fff'); return; }
     const line = (w, col) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineWidth = w; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
     line(c - 2, '#4f7a2c'); line(c - 7, '#7fb24a');
     g.setLineDash([3, 9]); line(c - 16, '#6c9b3c'); g.setLineDash([]);   // a few stripes along the back
@@ -78,6 +121,21 @@ AR_GAMES.push({
     const ex = S2[0].x - S2[1].x, ey = S2[0].y - S2[1].y; g.fillStyle = '#1b2010';
     for (const sd of [-1, 1]) { g.beginPath(); g.arc(cx + ex * 5 + ey * sd * 5, cy + ey * 5 + ex * sd * 5, 2.7, 0, 7); g.fill(); }
     if (!this.go) arText(g, '👆 מחליקים או לוחצים כדי להתחיל', this.w / 2, this.h / 2 + 60, 18, '#fff');
+  },
+  drawArt(g, pts, c) {   // the painted snake: the tail piece, the body as a thick line in the painted skin, the head piece
+    const line = (w, st) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineWidth = w; g.strokeStyle = st; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
+    let k = pts.length - 1, T = pts[k], Q = pts[k - 1];
+    while (k > 1 && Math.hypot(T[0] - Q[0], T[1] - Q[1]) < 2) Q = pts[--k - 1];
+    const ul = Math.hypot(T[0] - Q[0], T[1] - Q[1]) || 1, u = [(T[0] - Q[0]) / ul, (T[1] - Q[1]) / ul];
+    const tw = c * 0.8, th = c * 1.35, top = [T[0] - u[0] * c * 0.45, T[1] - u[1] * c * 0.45];
+    arSpr(g, 'stail', top[0] + u[0] * th / 2, top[1] + u[1] * th / 2, tw, th, Math.atan2(u[1], u[0]) - Math.PI / 2);
+    line(c - 3, '#2e4214'); line(c - 6, arSkin(g, Math.round(c * 0.7)) || '#7fb24a');
+    g.setLineDash([2, 6]); line(c - 16, 'rgba(40,60,18,.35)'); g.setLineDash([]);
+    const H = pts[0], S2 = this.s; let ex = S2[0].x - S2[1].x, ey = S2[0].y - S2[1].y;
+    const hd = Math.hypot(H[0] - pts[1][0], H[1] - pts[1][1]); if (hd > 2) { ex = (H[0] - pts[1][0]) / hd; ey = (H[1] - pts[1][1]) / hd; }
+    const hw = c * 1.2, hh = hw * 128 / 82;
+    arSpr(g, 'shead', H[0] + ex * c * 0.12, H[1] + ey * c * 0.12, hw, hh, Math.atan2(ey, ex) + Math.PI / 2);
+    this.hp = H;
   },
 });
 
@@ -91,7 +149,7 @@ AR_GAMES.push({
   },
   serve(towards) { this.b = { x: 180, y: 300, vx: (Math.random() < 0.5 ? -1 : 1) * 110, vy: 240 * towards }; this.wait = 0.8; },
   onDown(x, y) { this.onMove(x, y); },
-  onMove(x, y) { const p = this.mode === 'two' && y < this.h / 2 ? this.top : this.bot; p.x = Math.max(this.pw / 2, Math.min(this.w - this.pw / 2, x)); },
+  onMove(x, y) { const p = this.mode === 'two' && y < this.h / 2 ? this.top : this.bot; p.x = Math.max(22 + this.pw / 2, Math.min(this.w - 22 - this.pw / 2, x)); },   // 22 = the table's wooden frame
   update(dt) {
     if (this.wait > 0) { this.wait -= dt; return; }
     const b = this.b;
@@ -100,8 +158,8 @@ AR_GAMES.push({
       this.top.x += Math.max(-spd * dt, Math.min(spd * dt, aim - this.top.x));
     }
     b.x += b.vx * dt; b.y += b.vy * dt;
-    if (b.x < 8) { b.x = 8; b.vx = Math.abs(b.vx); arTone(300, 0.03); }
-    if (b.x > this.w - 8) { b.x = this.w - 8; b.vx = -Math.abs(b.vx); arTone(300, 0.03); }
+    if (b.x < 30) { b.x = 30; b.vx = Math.abs(b.vx); arTone(300, 0.03); }
+    if (b.x > this.w - 30) { b.x = this.w - 30; b.vx = -Math.abs(b.vx); arTone(300, 0.03); }
     const hit = (p, py, dirUp) => {
       if (Math.abs(b.x - p.x) <= this.pw / 2 + 7 && Math.abs(b.y - py) < 12 && (dirUp ? b.vy > 0 : b.vy < 0)) {
         const off = (b.x - p.x) / (this.pw / 2), sp = Math.min(720, Math.hypot(b.vx, b.vy) * 1.06);
@@ -119,10 +177,14 @@ AR_GAMES.push({
     }
   },
   draw(g) {
-    g.fillStyle = '#16200f'; g.fillRect(0, 0, this.w, this.h);
-    g.strokeStyle = 'rgba(231,217,168,.25)'; g.setLineDash([8, 10]); g.lineWidth = 2; g.beginPath(); g.moveTo(0, this.h / 2); g.lineTo(this.w, this.h / 2); g.stroke(); g.setLineDash([]);
-    if (this.mode === 'cpu') { arText(g, '❤️'.repeat(this.lives), 50, this.h / 2 + 22, 14, '#fff'); arText(g, '🤖', this.w - 24, this.h / 2 - 22, 18, '#fff'); }
+    const art = arArt() && arBg(g, 'bg-arc-pong.webp', this.w, this.h);   // v2.05: Tom's painted table + pieces
+    if (!art) {
+      g.fillStyle = '#16200f'; g.fillRect(0, 0, this.w, this.h);
+      g.strokeStyle = 'rgba(231,217,168,.25)'; g.setLineDash([8, 10]); g.lineWidth = 2; g.beginPath(); g.moveTo(0, this.h / 2); g.lineTo(this.w, this.h / 2); g.stroke(); g.setLineDash([]);
+    }
+    if (this.mode === 'cpu') { if (art) arHearts(g, this.lives, 40, this.h / 2 + 22, 14); else arText(g, '❤️'.repeat(this.lives), 50, this.h / 2 + 22, 14, '#fff'); arText(g, '🤖', this.w - 40, this.h / 2 - 22, 18, '#fff'); }
     else { arText(g, String(this.pb), this.w / 2, this.h / 2 - 40, 44, 'rgba(231,217,168,.35)'); arText(g, String(this.pa), this.w / 2, this.h / 2 + 40, 44, 'rgba(231,217,168,.35)'); }
+    if (art) { arSpr(g, 'padg', this.bot.x, this.h - 34, this.pw + 6, 22); arSpr(g, 'padr', this.top.x, 34, this.pw + 6, 22); arSpr(g, 'ball', this.b.x, this.b.y, 17, 17); return; }
     g.fillStyle = '#e8c35a'; arRR(g, this.bot.x - this.pw / 2, this.h - 40, this.pw, 12, 6); g.fill();
     g.fillStyle = this.mode === 'cpu' ? '#e0705a' : '#6fb7e8'; arRR(g, this.top.x - this.pw / 2, 28, this.pw, 12, 6); g.fill();
     g.fillStyle = '#fff'; g.beginPath(); g.arc(this.b.x, this.b.y, 7, 0, 7); g.fill();
@@ -257,23 +319,26 @@ AR_GAMES.push({
   },
   draw(g) {
     const co = this.co;
-    g.fillStyle = '#0d1208'; g.fillRect(0, 0, this.w, this.h);
-    g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 40; i++) g.fillRect((i * 97) % this.w, (i * 53 + performance.now() / 40) % this.h, 1.5, 1.5);
+    const art = arArt() && arBg(g, 'bg-arc-space.webp', this.w, this.h);   // v2.05: Tom's painted night sky + pieces
+    if (!art) { g.fillStyle = '#0d1208'; g.fillRect(0, 0, this.w, this.h); }
+    g.fillStyle = art ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.5)'; for (let i = 0; i < 40; i++) g.fillRect((i * 97) % this.w, (i * 53 + performance.now() / 40) % this.h, 1.5, 1.5);
     const C = ['#e0705a', '#e8a33a', '#e8c35a', '#8fcf6a', '#6fb7e8'];
-    for (const e of this.en) { g.fillStyle = C[e.k % 5]; arRR(g, e.x - 15, e.y - 10, 30, 20, 6); g.fill(); g.fillStyle = '#0d1208'; g.fillRect(e.x - 8, e.y - 3, 4, 4); g.fillRect(e.x + 4, e.y - 3, 4, 4); }
-    g.fillStyle = '#ffe680'; for (const s of this.shots) g.fillRect(s.x - 1.5, s.y - 8, 3, 10);
-    const plane = (x, y, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x + 16, y + 12); g.lineTo(x, y + 6); g.lineTo(x - 16, y + 12); g.closePath(); g.fill(); };
+    if (art) for (const e of this.en) arSpr(g, e.k % 2 ? 'drone2' : 'drone1', e.x, e.y, e.k % 2 ? 36 : 30);
+    else for (const e of this.en) { g.fillStyle = C[e.k % 5]; arRR(g, e.x - 15, e.y - 10, 30, 20, 6); g.fill(); g.fillStyle = '#0d1208'; g.fillRect(e.x - 8, e.y - 3, 4, 4); g.fillRect(e.x + 4, e.y - 3, 4, 4); }
+    if (art) for (const s of this.shots) arSpr(g, 'shot', s.x, s.y - 3, 5, 16);
+    else { g.fillStyle = '#ffe680'; for (const s of this.shots) g.fillRect(s.x - 1.5, s.y - 8, 3, 10); }
+    const plane = (x, y, col) => { if (art && arSpr(g, col === '#6fb7e8' ? 'plane2' : 'plane', x, y, 40)) return; g.fillStyle = col; g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x + 16, y + 12); g.lineTo(x, y + 6); g.lineTo(x - 16, y + 12); g.closePath(); g.fill(); };
     if (co) {
       const m = co.mate;
-      g.fillStyle = '#9fd4ff'; for (const s of m.shots) g.fillRect(s.x - 1.5, s.y - 8, 3, 10);
+      if (art) for (const s of m.shots) arSpr(g, 'shot', s.x, s.y - 3, 5, 16); else { g.fillStyle = '#9fd4ff'; for (const s of m.shots) g.fillRect(s.x - 1.5, s.y - 8, 3, 10); }
       if (!m.gone && m.l > 0) { plane(m.x, m.y, '#6fb7e8'); arText(g, m.n, m.x, m.y + 24, 11, '#9fd4ff', 700); }
       arText(g, m.n + ' ' + (m.gone ? '📴' : '❤️'.repeat(m.l) || '💀'), this.w - 70, this.h - 14, 12, '#9fd4ff', 700);
     }
-    g.fillStyle = '#ff6b5a'; for (const b of this.bombs) { g.beginPath(); g.arc(b.x, b.y, 4, 0, 7); g.fill(); }
-    for (const b of this.boom) arEmoji(g, '💥', b.x, b.y, 26);
+    if (art) { for (const b of this.bombs) arSpr(g, 'bomb', b.x, b.y, 12); for (const b of this.boom) arSpr(g, 'boom', b.x, b.y, 34); }
+    else { g.fillStyle = '#ff6b5a'; for (const b of this.bombs) { g.beginPath(); g.arc(b.x, b.y, 4, 0, 7); g.fill(); } for (const b of this.boom) arEmoji(g, '💥', b.x, b.y, 26); }
     if (!(co && co.out) && (this.inv <= 0 || Math.floor(this.inv * 10) % 2)) plane(this.x, this.y, '#c9d6a3');   // my plane (blinks after a hit)
     if (co && co.out) arText(g, '👀 צופים ב' + co.mate.n, this.w / 2, this.h - 40, 16, '#fff');
-    arText(g, '❤️'.repeat(Math.max(0, this.lives)), 46, this.h - 14, 13, '#fff');
+    if (art) arHearts(g, Math.max(0, this.lives), 14, this.h - 14, 13); else arText(g, '❤️'.repeat(Math.max(0, this.lives)), 46, this.h - 14, 13, '#fff');
   },
 });
 
@@ -297,6 +362,19 @@ AR_GAMES.push({
     if (this.y > this.h - 30 || this.y < 0) { arTone(110, 0.4, 'sawtooth'); return this.api.end(this.score); }
   },
   draw(g) {
+    const art = arArt() && arBg(g, 'bg-arc-sky.webp', this.w, this.h);   // v2.05: Tom's painted sky over the base + the masts and the helicopter
+    if (art) {
+      const m = AR_SP2.mast, lat = [6, 70, m[2] - 12, m[3] - 72], cap = AR_SP2.mast2;   // the lattice part of the thin mast, the wide cap of the other one
+      const mastPart = (x, y0, y1) => { const tw = 56, th = tw * lat[3] / lat[2]; g.save(); g.beginPath(); g.rect(x - 30, y0, 60, y1 - y0); g.clip(); for (let y = y0; y < y1; y += th - 1) arSprPart(g, 'mast', lat[0], lat[1], lat[2], lat[3], x - tw / 2, y, tw, th); g.restore(); };
+      for (const p of this.pipes) {
+        mastPart(p.x, -2, p.top - 12); mastPart(p.x, p.top + p.gap + 12, this.h);
+        g.save(); g.translate(p.x, p.top - 8); g.scale(1, -1); arSprPart(g, 'mast2', 0, 0, cap[2], 74, -36, -8, 72, 30); g.restore();
+        arSprPart(g, 'mast2', 0, 0, cap[2], 74, p.x - 36, p.top + p.gap, 72, 30);
+      }
+      g.save(); g.translate(90, this.y); g.rotate(Math.max(-0.4, Math.min(0.6, this.vy / 800))); arSpr(g, 'heli', 0, 0, 62); g.restore();
+      if (!this.started) arText(g, '👆 לוחצים כדי לעוף', this.w / 2, this.h / 2 + 80, 20, '#fff');
+      return;
+    }
     const sky = g.createLinearGradient(0, 0, 0, this.h); sky.addColorStop(0, '#3a5a7a'); sky.addColorStop(1, '#9fb7a0'); g.fillStyle = sky; g.fillRect(0, 0, this.w, this.h);
     for (const p of this.pipes) {
       g.fillStyle = '#5b6b35'; g.fillRect(p.x - 30, 0, 60, p.top); g.fillRect(p.x - 30, p.top + p.gap, 60, this.h);
@@ -310,6 +388,7 @@ AR_GAMES.push({
 
 // 🎖️ דרגות (merge)
 const AR_RANKS = ['טוראי', 'רב״ט', 'סמל', 'סמ״ר', 'רס״ל', 'רס״ר', 'סג״ם', 'סגן', 'סרן', 'רס״ן', 'סא״ל', 'אל״ם', 'תא״ל', 'אלוף', 'רא״ל', 'רא״ל⭐'];
+const AR_PLATE = ['canvas', 'canvas', 'canvas', 'plate', 'plate', 'plate', 'bronze', 'bronze', 'bronze', 'silver', 'silver', 'silver', 'gold', 'gold', 'gold', 'laurel'];   // each 3 ranks a better plate
 const AR_RCOL = ['#c9b97a', '#b9c46a', '#8fcf6a', '#6fbf8a', '#5fb0b0', '#6f9fe8', '#8f86e8', '#b07ae0', '#d06ec0', '#e06a8a', '#e8803a', '#e8a33a', '#e8c35a', '#ffd84a', '#fff07a', '#ffffff'];
 AR_GAMES.push({
   id: 'merge', ico: '🎖️', name: 'דרגות', w: 360, h: 380, desc: 'מחליקים - כל האריחים זזים. שתי דרגות זהות מתאחדות לדרגה הבאה: טוראי + טוראי = רב״ט... עד כמה גבוה תגיעו?',
@@ -341,13 +420,20 @@ AR_GAMES.push({
   update(dt) { for (const k in this.pop) { this.pop[k] -= dt; if (this.pop[k] <= 0) delete this.pop[k]; } },
   draw(g) {
     g.fillStyle = '#1e2410'; g.fillRect(0, 0, this.w, this.h);
+    const art = arArt();   // v2.05: Tom's painted plates
     const s = 82, gap = 6, ox = (this.w - (4 * s + 3 * gap)) / 2, oy = 14;
     g.fillStyle = '#2a3219'; arRR(g, ox - 6, oy - 6, 4 * s + 3 * gap + 12, 4 * s + 3 * gap + 12, 12); g.fill();
     this.b.forEach((r, y) => r.forEach((v, x) => {
       const px = ox + x * (s + gap), py = oy + y * (s + gap), k = this.pop[x + ',' + y] ? 0.85 : 1;
-      g.fillStyle = v ? AR_RCOL[Math.min(v, 16) - 1] : 'rgba(255,255,255,.06)';
-      arRR(g, px + s * (1 - k) / 2, py + s * (1 - k) / 2, s * k, s * k, 10); g.fill();
-      if (v) { const t = AR_RANKS[Math.min(v, 16) - 1]; arText(g, t, px + s / 2, py + s / 2 - 4, t.length > 4 ? 17 : 21, '#1b2010', 900); arText(g, String(2 ** v), px + s / 2, py + s - 13, 11, 'rgba(27,32,16,.6)', 700); }
+      const vv = Math.min(v, 16), pl = art && v ? AR_PLATE[vv - 1] : '';
+      if (pl) arSpr(g, pl, px + s / 2, py + s / 2, s * k + 2, s * k + 2);
+      else if (art && !v) { g.globalAlpha = 0.45; arSpr(g, 'dirt', px + s / 2, py + s / 2, s, s); g.globalAlpha = 1; }
+      else { g.fillStyle = v ? AR_RCOL[vv - 1] : 'rgba(255,255,255,.06)'; arRR(g, px + s * (1 - k) / 2, py + s * (1 - k) / 2, s * k, s * k, 10); g.fill(); }
+      if (v) {
+        const t = AR_RANKS[vv - 1], light = pl === 'plate' || pl === 'bronze', fs = t.length > 4 ? 17 : 21;
+        if (pl) { g.font = '900 ' + fs + 'px Rubik, Arial, sans-serif'; g.lineWidth = 4; g.strokeStyle = light ? 'rgba(20,24,10,.8)' : 'rgba(255,250,225,.75)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText(t, px + s / 2, py + s / 2 - 4); }
+        arText(g, t, px + s / 2, py + s / 2 - 4, fs, pl && light ? '#f6ecc4' : '#1b2010', 900); arText(g, String(2 ** v), px + s / 2, py + s - 13, 11, pl && light ? 'rgba(246,236,196,.75)' : 'rgba(27,32,16,.6)', 700);
+      }
     }));
   },
 });
@@ -397,9 +483,19 @@ AR_GAMES.push({
   },
   die(t) { this.dead = true; arTone(110, 0.4, 'sawtooth'); this.api.end(this.score, t); },
   draw(g) {
-    const c = this.cell, H = this.h, yOf = (r) => H - (r - this.cam + 1) * c;
+    const c = this.cell, H = this.h, yOf = (r) => H - (r - this.cam + 1) * c, art = arArt();   // v2.05: Tom's painted lanes, cars, logs and soldier
     for (let r = Math.floor(this.cam) - 1; r < this.cam + H / c + 1; r++) {
       const L = this.lane(r), y = yOf(r);
+      if (art) {
+        arStrip(g, L.t === 'grass' ? 'grass2' : L.t, y, c + 0.5, this.w, r * 97);
+        if (L.t === 'grass' && r % 2) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, y, this.w, c); }
+        for (const o of L.obj) {
+          const bw = o.len * 40;
+          if (L.t === 'road') { const n = o.len > 1 ? 'truck' : L.col === '#6fb7e8' || L.col === '#b07ae0' ? 'car' : 'jeep', r2 = AR_SP[n], h2 = Math.min(c - 6, (bw - 2) * r2[3] / r2[2]); arSpr(g, n, o.x + bw / 2, y + c / 2, h2 * r2[2] / r2[3], h2, 0, L.dir < 0); }
+          else arSpr(g, 'log', o.x + bw / 2, y + c / 2, bw + 4, c - 10, 0, (o.len + r) % 2 === 1);
+        }
+        continue;
+      }
       g.fillStyle = L.t === 'grass' ? (r % 2 ? '#4f6b2a' : '#557330') : L.t === 'road' ? '#3b3b3b' : '#2f6f9f';
       g.fillRect(0, y, this.w, c);
       if (L.t === 'road') { g.fillStyle = 'rgba(255,255,255,.35)'; for (let x = 0; x < this.w; x += 40) g.fillRect(x, y + c / 2 - 1, 20, 2); }
@@ -409,7 +505,7 @@ AR_GAMES.push({
       }
     }
     const jump = this.hop > 0 ? Math.sin((this.hop / 0.09) * Math.PI) * 6 : 0;
-    arEmoji(g, '🚶', this.px, yOf(this.row) + c / 2 - jump, 28);
+    if (!(art && arSpr(g, 'soldier', this.px, yOf(this.row) + c / 2 - jump, 24))) arEmoji(g, '🚶', this.px, yOf(this.row) + c / 2 - jump, 28);
   },
 });
 
@@ -449,15 +545,15 @@ AR_GAMES.push({
   draw(g) {
     const c = this.cell;
     g.fillStyle = '#1e2410'; g.fillRect(0, 0, this.w, this.h);
-    const NC = ['', '#6fb7e8', '#8fcf6a', '#e0705a', '#b07ae0', '#e8a33a', '#5fb0b0', '#fff', '#aaa'];
+    const NC = ['', '#6fb7e8', '#8fcf6a', '#e0705a', '#b07ae0', '#e8a33a', '#5fb0b0', '#fff', '#aaa'], art = arArt();   // v2.05: Tom's painted plates, earth, flag and mine
     for (let y = 0; y < this.R; y++) for (let x = 0; x < this.C; x++) {
       const q = this.cells ? this.cells[y][x] : null, px = x * c, py = y * c;
-      g.fillStyle = q && q.o ? '#2a3219' : (x + y) % 2 ? '#5b6b35' : '#66773c';
-      g.fillRect(px + 1, py + 1, c - 2, c - 2);
+      if (art) { arSpr(g, q && q.o ? 'dirt' : 'plate', px + c / 2, py + c / 2, c, c); if ((x + y) % 2 && !(q && q.o)) { g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(px, py, c, c); } }
+      else { g.fillStyle = q && q.o ? '#2a3219' : (x + y) % 2 ? '#5b6b35' : '#66773c'; g.fillRect(px + 1, py + 1, c - 2, c - 2); }
       if (!q) continue;
-      if (q.o && q.n) arText(g, String(q.n), px + c / 2, py + c / 2 + 1, 20, NC[q.n], 900);
-      if (!q.o && q.f) arEmoji(g, '🚩', px + c / 2, py + c / 2 + 1, 20);
-      if (this.over && q.m) arEmoji(g, q === this.boom ? '💥' : '💣', px + c / 2, py + c / 2 + 1, 20);
+      if (q.o && q.n) { if (art) { g.font = '900 20px Rubik, Arial, sans-serif'; g.lineWidth = 4; g.strokeStyle = 'rgba(10,8,4,.85)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText(String(q.n), px + c / 2, py + c / 2 + 1); } arText(g, String(q.n), px + c / 2, py + c / 2 + 1, 20, NC[q.n], 900); }
+      if (!q.o && q.f && !(art && arSpr(g, 'flag', px + c / 2 + 2, py + c / 2, 22))) arEmoji(g, '🚩', px + c / 2, py + c / 2 + 1, 20);
+      if (this.over && q.m) { const bm = q === this.boom; if (!(art && arSpr(g, bm ? 'boom' : 'mine', px + c / 2, py + c / 2, bm ? 38 : 28))) arEmoji(g, bm ? '💥' : '💣', px + c / 2, py + c / 2 + 1, 20); }
     }
     const by = this.R * c;
     g.fillStyle = this.flagMode ? '#e8c35a' : '#343d20'; arRR(g, 70, by + 10, this.w - 140, 40, 12); g.fill();
@@ -533,6 +629,7 @@ function arOverlay(html) { $('arOv').innerHTML = html; $('arOv').hidden = !html;
 function arOpen(id) {
   const g = arGame(id); if (!g) return;
   arStop(); AR.g = g; AR.score = 0; AR.mode = '';
+  arArt(); ['bg-arc-pong.webp', 'bg-arc-space.webp', 'bg-arc-sky.webp'].forEach(arPic);   // load the painted pieces early
   $('arName').textContent = g.ico; $('arName').title = g.name; $('arScore').textContent = '0'; $('arBest').textContent = arSt().best[id] || 0;
   show('arcdPlay'); arFit();
   g.init(arApi(), (g.modes && g.modes[0][0]) || ''); arDraw();
