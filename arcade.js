@@ -32,6 +32,7 @@ AR_GAMES.push({
     this.api = api; this.C = 15; this.R = 22; this.cell = 24;
     const m = 11; this.s = [{ x: 6, y: m }, { x: 5, y: m }, { x: 4, y: m }];
     this.dir = { x: 1, y: 0 }; this.q = []; this.t = 0; this.step = 0.16; this.score = 0; this.food = this.place(); this.go = false;   // waits for the first swipe / tap
+    this.moved = false; this.oldTail = this.s[2]; this.eaten = null;   // v2.01 (Tom): drawn sliding between the cells (the game itself still moves cell by cell)
   },
   place() { for (;;) { const f = { x: 1 + arRnd(this.C - 2), y: 1 + arRnd(this.R - 2) }; /* never on the edge row or column */ if (!this.s.some((p) => p.x === f.x && p.y === f.y)) return f; } },
   turn(v) {
@@ -52,9 +53,9 @@ AR_GAMES.push({
       if (this.q.length) this.dir = this.q.shift();
       const h = { x: this.s[0].x + this.dir.x, y: this.s[0].y + this.dir.y };
       if (h.x < 0 || h.y < 0 || h.x >= this.C || h.y >= this.R || this.s.some((p, i) => i < this.s.length - 1 && p.x === h.x && p.y === h.y)) { arTone(110, 0.4, 'sawtooth'); return this.api.end(this.score); }
-      this.s.unshift(h);
-      if (h.x === this.food.x && h.y === this.food.y) { this.score += 10; this.api.setScore(this.score); this.step = Math.max(0.065, this.step - 0.003); this.food = this.place(); arTone(880, 0.06); }
-      else this.s.pop();
+      this.s.unshift(h); this.moved = true; this.eaten = null;
+      if (h.x === this.food.x && h.y === this.food.y) { this.score += 10; this.api.setScore(this.score); this.eaten = this.food; this.step = Math.max(0.065, this.step - 0.003); this.food = this.place(); arTone(880, 0.06); this.oldTail = this.s[this.s.length - 1]; }
+      else this.oldTail = this.s.pop();
     }
   },
   draw(g) {
@@ -63,9 +64,18 @@ AR_GAMES.push({
     g.fillStyle = 'rgba(255,255,255,.035)';
     for (let y = 0; y < this.R; y++) for (let x = 0; x < this.C; x++) if ((x + y) % 2) g.fillRect(x * c, y * c, c, c);
     arEmoji(g, '🍎', (this.food.x + 0.5) * c, (this.food.y + 0.55) * c, 21);
-    this.s.forEach((p, i) => { g.fillStyle = i ? (i % 2 ? '#7fb24a' : '#6c9b3c') : '#a6d466'; arRR(g, p.x * c + 1, p.y * c + 1, c - 2, c - 2, 6); g.fill(); });
-    const h = this.s[0]; g.fillStyle = '#1b2010';
-    const ex = this.dir.x, ey = this.dir.y, cx = (h.x + 0.5) * c, cy = (h.y + 0.5) * c;
+    // smooth: the head slides from the cell before into its cell and the tail end slides after it, over one step
+    const f = this.moved ? Math.min(1, this.t / this.step) : 1, S2 = this.s, n = S2.length;
+    const P = (q) => [(q.x + 0.5) * c, (q.y + 0.5) * c], L = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    if (this.eaten && f < 0.5) arEmoji(g, '🍎', (this.eaten.x + 0.5) * c, (this.eaten.y + 0.55) * c, 21 * (1 - f * 1.6));   // eaten as the head gets there
+    const pts = [this.moved ? L(P(S2[1]), P(S2[0]), f) : P(S2[0])];
+    for (let i = 1; i < n; i++) pts.push(P(S2[i]));
+    if (this.moved && this.oldTail) pts[pts.length - 1] = L(P(this.oldTail), P(S2[n - 1]), f);
+    const line = (w, col) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineWidth = w; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
+    line(c - 2, '#4f7a2c'); line(c - 7, '#7fb24a');
+    g.setLineDash([3, 9]); line(c - 16, '#6c9b3c'); g.setLineDash([]);   // a few stripes along the back
+    const [cx, cy] = pts[0]; this.hp = pts[0]; g.fillStyle = '#a6d466'; g.beginPath(); g.arc(cx, cy, (c - 3) / 2, 0, 7); g.fill();
+    const ex = S2[0].x - S2[1].x, ey = S2[0].y - S2[1].y; g.fillStyle = '#1b2010';
     for (const sd of [-1, 1]) { g.beginPath(); g.arc(cx + ex * 5 + ey * sd * 5, cy + ey * 5 + ex * sd * 5, 2.7, 0, 7); g.fill(); }
     if (!this.go) arText(g, '👆 מחליקים או לוחצים כדי להתחיל', this.w / 2, this.h / 2 + 60, 18, '#fff');
   },
