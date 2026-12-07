@@ -618,6 +618,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .argame .e { font-size: 38px; line-height: 1.1; }
 .argame b { font-size: 18px; }
 .argame small { color: var(--dim); font-size: 12px; font-weight: 600; }
+.argame .arpl { position: absolute; top: 8px; right: 8px; margin: 0; font-size: 13px; padding: 1px 8px; direction: ltr; }
+.argame .arpl.zero { display: none; }   /* like the games list: only games someone plays now */
 .argame .tr { position: absolute; top: 6px; left: 6px; font-size: 15px; padding: 2px 6px; border-radius: 8px; background: rgba(0,0,0,.25); }
 #arcdPlay:not([hidden]) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; box-sizing: border-box; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 #arcdPlay .top { flex: none; }
@@ -654,7 +656,8 @@ const arGame = (id) => AR_GAMES.find((x) => x.id === id);
 const arIco = (x, px) => `<img class="arico" src="ui/a-${x.id}.webp" alt="" style="width:${px}px;height:${px}px;vertical-align:middle;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))">`;
 function arRenderList() {
   const B = arSt().best;
-  $('arList').innerHTML = AR_GAMES.map((x) => `<button class="argame" data-ar="${x.id}"><span class="tr" data-arb="${x.id}" title="טבלה"><img src="ui/i-trophy.webp" alt="🏆" style="width:20px;height:20px;vertical-align:-4px"></span><span class="e">${arIco(x, 56)}</span><b>${x.name}</b><small>${B[x.id] ? 'השיא שלך: ' + B[x.id] : 'עוד לא שיחקתם'}</small></button>`).join('');
+  $('arList').innerHTML = AR_GAMES.map((x) => `<button class="argame" data-ar="${x.id}"><span class="tr" data-arb="${x.id}" title="טבלה"><img src="ui/i-trophy.webp" alt="🏆" style="width:20px;height:20px;vertical-align:-4px"></span><span class="e">${arIco(x, 56)}</span><span class="gon zero arpl" data-on="arc:${x.id}" title="משחקים עכשיו" hidden><i></i><span>0</span></span><b>${x.name}</b><small>${B[x.id] ? 'השיא שלך: ' + B[x.id] : 'עוד לא שיחקתם'}</small></button>`).join('');
+  if (typeof presPaint === 'function') presPaint();   // v2.10: how many play each game now (from the presence beats)
 }
 $('arList').addEventListener('click', (e) => {
   const tb = e.target.closest('[data-arb]'); if (tb) { AR.board = tb.dataset.arb; go('arcdBoard'); return; }
