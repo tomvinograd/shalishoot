@@ -472,10 +472,17 @@ img.sgic { height: 1.3em; width: auto; vertical-align: -.3em; margin-inline-end:
 // The loading bar: real steps (each file of the app loaded, the page ready, the server reached, ש.ג read) push it on;
 // between them it creeps toward 90%. BOOT.end() fills it and fades it out - when the home page has its gate statuses,
 // when any other page opens (a game link, the name page, "site full"), or after 15 s whatever happens.
+// v1.97 (Tom: "updates load as part of the loading bar at the start, not after the home page shows"): version.json is
+// asked for here, first thing; the app starts only when it answered (4 s at most) - a newer version is downloaded
+// under this same bar (updRun) and the page reloads straight into it.
 window.BOOT = (() => {
-  let p = 4, done = false; const t0 = Date.now();
+  let p = 4, done = false, rate = 0.03; const t0 = Date.now();
+  const ver = new Promise((res) => {
+    const t = setTimeout(() => res(0), 4000);
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { clearTimeout(t); res(j ? +j.v || 0 : 0); }, () => { clearTimeout(t); res(0); });
+  });
   const set = (x, txt) => { if (done) return; p = Math.min(100, Math.max(p, x)); const b = document.querySelector('#bootBar i'); if (b) b.style.width = p + '%'; if (txt) { const t = document.getElementById('bootTxt'); if (t) t.textContent = txt; } };
-  const creep = setInterval(() => set(p + (90 - p) * 0.03), 100);
+  let creep = setInterval(() => set(p + (90 - p) * rate), 100);
   document.addEventListener('load', (e) => { if (e.target && e.target.tagName === 'SCRIPT') set(p + 1); }, true);
   addEventListener('DOMContentLoaded', () => set(55, 'מתחברים...'));
   const end = () => {
@@ -483,8 +490,17 @@ window.BOOT = (() => {
     set(100); done = true; clearInterval(creep);
     setTimeout(() => { const el = document.getElementById('boot'); if (!el) return; el.classList.add('done'); setTimeout(() => el.remove(), 400); }, Math.max(200, 600 - (Date.now() - t0)));
   };
-  setTimeout(end, 15000);
-  return { set, end };
+  const fallback = setTimeout(end, 15000);
+  // an update: the loading screen again (also when the app comes back to the screen), a slow creep - the real
+  // progress comes from the new sw.js
+  const open = (txt) => {
+    clearTimeout(fallback);
+    if (!document.getElementById('boot')) document.body.insertAdjacentHTML('beforeend', '<div id="boot"><img src="ui/badge.webp" alt=""><div class="bt">שלישות</div><div id="bootBar"><i></i></div><div id="bootTxt"></div></div>');
+    document.getElementById('boot').classList.remove('done');
+    done = false; rate = 0.004; clearInterval(creep); creep = setInterval(() => set(p + (90 - p) * rate), 100);
+    p = 0; set(6, txt);
+  };
+  return { set, end, ver, open };
 })();
 </script>
 <div id="bgArt" aria-hidden="true"></div>
@@ -3426,8 +3442,8 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 196;
-let updInfo = null, updLater = 0;
+const APP_V = 197;
+let updInfo = null, updLater = 0, updRunning = false;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
 const PLAY_SCREENS = new Set(['play', 'reveal', 'vsWait', 'vsPlay', 'vsRev', 'wordle', 'wvWait', 'mtvPlay', 'mtvRev', 'mtvWait', 'amvPlay', 'amvRev', 'amvWait', 'mzvPlay', 'mzvPic', 'mzvWait', 'ext', 'arcdPlay', 'arcdWait', 'msvPlay', 'msvWait']);
@@ -3438,6 +3454,19 @@ function updOnScreen(id) { if (!updInfo) return; if (inGame(id)) $('upd').hidden
 // after it, as before) or something is half-typed. Once per version per tab, so a failed update cannot loop.
 function updTyping() { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.value.trim()) return true; return [...document.querySelectorAll('section.screen:not([hidden]) textarea, #chatIn')].some((t) => t.value.trim()); }
 function updAutoOk(v) { try { if (sessionStorage.getItem('updTried') === String(v)) return false; } catch (e) {} return !inGame() && !updTyping() && !!navigator.serviceWorker; }
+async function updRun(v) {
+  if (updRunning) return; updRunning = true;
+  try { sessionStorage.setItem('updTried', String(v)); } catch (e) {}
+  $('upd').hidden = true;
+  BOOT.open('מורידים את הגרסה החדשה...');
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && typeof e.data.updProg === 'number') BOOT.set(6 + e.data.updProg * 88); });
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) { await reg.update(); const t0 = Date.now(); while ((reg.installing || reg.waiting) && Date.now() - t0 < 90000) await new Promise((r) => setTimeout(r, 300)); }
+  } catch (e) { /* reload anyway */ }
+  BOOT.set(100, 'מפעילים...');
+  setTimeout(() => location.reload(), 250);
+}
 async function checkUpdate(auto) {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -3445,13 +3474,13 @@ async function checkUpdate(auto) {
     const j = await r.json();
     if (+j.v > APP_V) {
       updInfo = j;
-      if (auto === true && updAutoOk(j.v) && !$('updGo').disabled) { try { sessionStorage.setItem('updTried', String(j.v)); } catch (e) {} showUpd(true); $('updGo').onclick(); }
+      if (auto === true && updAutoOk(j.v) && !$('updGo').disabled) updRun(j.v);
       else showUpd();
     }
   } catch (e) { /* offline */ }
 }
 function showUpd(force) {
-  if (!updInfo || (!force && updLater === +updInfo.v)) return;
+  if (!updInfo || updRunning || (!force && updLater === +updInfo.v)) return;
   if (!force && inGame()) return;
   $('updNote').textContent = updInfo.note || '';
   $('upd').hidden = false;
@@ -3475,7 +3504,7 @@ $('updGo').onclick = async () => {
   setTimeout(() => location.reload(), 250);
 };
 $('updX').onclick = () => { updLater = +updInfo.v; $('upd').hidden = true; };   // v79 (Tom): closed = stays closed until a newer version (it came back every 15 min)
-setTimeout(() => checkUpdate(true), 1500);   // opening the app: update by itself
+setTimeout(checkUpdate, 3000);   // opening the app: the loading screen already updated (BOOT.ver) - this is only the banner if that check timed out
 setInterval(checkUpdate, 120000);   // while playing: the banner only (no reload under the player's hands)
 addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(true); });   // back to the app: by itself
 
@@ -4301,7 +4330,8 @@ async function siteGate(then) {
 }
 $('fullTry').onclick = () => siteGate(startApp0);
 const startApp = () => siteGate(startApp0);
-const startApp0 = () => {
+const startApp0 = () => BOOT.ver.then((v) => { if (v > APP_V && updAutoOk(v)) updRun(v); else startApp1(); }, startApp1);
+const startApp1 = () => {
   renderHub(); go('base');
   // Tom 6 Dec: the install popup is the first thing a player sees - it opens under the loading screen as it fades
   const bootDone = () => { BOOT.end(); if (typeof installPop === 'function') installPop(); };
