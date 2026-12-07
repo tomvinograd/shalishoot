@@ -70,7 +70,7 @@ AR_GAMES.push({
     if (this.eaten && f < 0.5) arEmoji(g, '🍎', (this.eaten.x + 0.5) * c, (this.eaten.y + 0.55) * c, 21 * (1 - f * 1.6));   // eaten as the head gets there
     const pts = [this.moved ? L(P(S2[1]), P(S2[0]), f) : P(S2[0])];
     for (let i = 1; i < n; i++) pts.push(P(S2[i]));
-    if (this.moved && this.oldTail) pts[pts.length - 1] = L(P(this.oldTail), P(S2[n - 1]), f);
+    if (this.moved && this.oldTail) pts.push(L(P(this.oldTail), P(S2[n - 1]), f));   // v2.03: an extra point - the last cell stays a corner (it cut turns diagonally)
     const line = (w, col) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineWidth = w; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
     line(c - 2, '#4f7a2c'); line(c - 7, '#7fb24a');
     g.setLineDash([3, 9]); line(c - 16, '#6c9b3c'); g.setLineDash([]);   // a few stripes along the back
