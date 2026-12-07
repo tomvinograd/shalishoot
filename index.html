@@ -501,6 +501,7 @@ window.BOOT = (() => {
   <div class="card gcard" id="gMtv"><div class="gi"><img src="ui/e-range.webp" alt=""></div><div class="gt"><b>מטווח</b><span class="sub" id="gMtvSub">כמה שניות יש ביממה? כוונו טווח - צר ופגע = הרבה נקודות. משימה יומית ודו-קרב</span><span class="gon zero" data-on="range" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gAm"><div class="gi"><img src="ui/e-until.webp" alt=""></div><div class="gt"><b>עד מתי (וכמה עוד)</b><span class="sub" id="gAmSub">מחזיקים, המספר עולה - ועוזבים כמה שיותר קרוב לתשובה. משימה יומית ודו-קרב</span><span class="gon zero" data-on="until" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gMz"><div class="gi"><img src="ui/e-matz.webp" alt=""></div><div class="gt"><b>מצא את המצ</b><span class="sub" id="gMzSub">📝 טקסטים + 🖼️ תמונות: מוצאים את המ״צ</span><span class="gon zero" data-on="matz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
+  <div class="card gcard" id="gMs"><div class="gi"><img src="ui/e-music.webp" alt=""></div><div class="gt"><b>ציר השירים</b><span class="sub">שיר מתנגן מספוטיפיי - ואתם מנחשים איפה הוא נכנס בציר הזמן שלכם. טלפון אחד משמיע, כולם משחקים</span><span class="gon zero" data-on="music" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="gsec">עוד משחקים</div>
   <div class="card gcard" id="gArc"><div class="gi"><img src="ui/e-arcade.webp" alt=""></div><div class="gt"><b>משחקי ארקייד</b><span class="sub">נחש, פונג, קרב יריות, טיסה, דרגות, חצייה ושדה מוקשים - משחקים קלאסיים קצרים עם טבלת שיאים</span><span class="gon zero" data-on="arcade" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" data-ext="think"><div class="gi"><img src="ui/e-think.webp" alt=""></div><div class="gt"><b>משחקי חשיבה</b><span class="sub">סודוקו ועוד משחקי זיכרון וחשיבה, אימון יומי ומרוץ סודוקו נגד חבר</span><span class="gon zero" data-on="think" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
@@ -549,7 +550,7 @@ window.BOOT = (() => {
   <h2>💡 רעיונות ודיווחים</h2>
   <div class="tabs2"><button id="ideaK-game" class="on">🎮 משחק</button><button id="ideaK-fix">🔧 שיפור</button><button id="ideaK-bug">🐞 באג</button></div>
   <p class="note" style="text-align:center" id="ideaNote"></p>
-  <select class="ans" id="ideaG" hidden style="margin-bottom:8px"><option value="">על איזה משחק? (לא חובה)</option><option value="site">האתר כולו</option><option value="quiz">שלישות</option><option value="wordle">וורדל צבאי</option><option value="range">מטווח</option><option value="until">עד מתי (וכמה עוד)</option><option value="matz">מצא את המצ</option><option value="arcade">משחקי ארקייד</option><option value="think">משחקי חשיבה</option><option value="blocks">דו-קרב בלוקים</option><option value="bricks">שוברים רטרו</option><option value="chat">הצ'אט</option></select>
+  <select class="ans" id="ideaG" hidden style="margin-bottom:8px"><option value="">על איזה משחק? (לא חובה)</option><option value="site">האתר כולו</option><option value="quiz">שלישות</option><option value="wordle">וורדל צבאי</option><option value="range">מטווח</option><option value="until">עד מתי (וכמה עוד)</option><option value="matz">מצא את המצ</option><option value="arcade">משחקי ארקייד</option><option value="music">ציר השירים</option><option value="think">משחקי חשיבה</option><option value="blocks">דו-קרב בלוקים</option><option value="bricks">שוברים רטרו</option><option value="chat">הצ'אט</option></select>
   <textarea class="ans" id="ideaIn" rows="6" maxlength="600" dir="auto"></textarea>
   <p class="fb" id="ideaFb"></p>
   <button class="big" id="ideaGo">📨 שליחת הרעיון</button>
@@ -1558,7 +1559,7 @@ const BG_MIL = new Set(['bg-hub.webp', 'bg-trivia.webp', 'bg-wordle.webp', 'bg-g
 function bgArt(id) { const el = $('bgArt'); let b = bgFor(id); if (b && BG_MIL.has(b[0]) && typeof isH === 'function' && isH()) b = ['bg-haredi.webp', Math.max(b[1], .55)]; if (!el) return; if (b) { el.style.backgroundImage = 'url(' + b[0] + ')'; el.style.setProperty('--bgdim', b[1]); } el.classList.toggle('on', !!b); document.body.classList.toggle('bgon', !!b); }
 function show(id) { if (id !== 'base' && window.BOOT) BOOT.end(); bgArt(id); document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); scrollTo(0, 0); if (typeof presSet === 'function') presSet(id); if (typeof updOnScreen === 'function') updOnScreen(id); if (id !== 'ideas' && id !== 'news' && id !== 'hub') ideaFrom = id; }   // v81: the last game screen, for a bug report
 document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
-function go(id) { if ((id === 'base' || /^sg/.test(id)) && typeof sgGo === 'function') sgGo(id); if (id === 'stats' && !isAdmin()) id = 'hub'; if (id === 'stats' && typeof renderStats === 'function') setTimeout(() => renderStats(), 0); if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm' || id === 'mzvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id.startsWith('mzv') && typeof mzRender === 'function') mzRender(id); if (id.startsWith('arcd') && typeof arRender === 'function') arRender(id); if (id.startsWith('wv') && typeof wvRender === 'function') wvRender(id); if (id === 'hub') renderHub(); if (id === 'settings') applyMode(); if (id === 'news') renderNews(); if (id === 'ideas') renderIdeas(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); if (typeof onlineTidy === 'function') onlineTidy(); show(id); }
+function go(id) { if ((id === 'base' || /^sg/.test(id)) && typeof sgGo === 'function') sgGo(id); if (id === 'stats' && !isAdmin()) id = 'hub'; if (id === 'stats' && typeof renderStats === 'function') setTimeout(() => renderStats(), 0); if ((id === 'suggest' || id === 'mtvAdm' || id === 'amvAdm' || id === 'mzvAdm') && !isAdmin()) id = 'home'; stopTimer(); if (id.startsWith('mtv') && typeof mtRender === 'function') mtRender(id); if (id.startsWith('amv') && typeof amRender === 'function') amRender(id); if (id.startsWith('mzv') && typeof mzRender === 'function') mzRender(id); if (id.startsWith('arcd') && typeof arRender === 'function') arRender(id); if (id.startsWith('msv') && typeof msRender === 'function') msRender(id); if (id.startsWith('wv') && typeof wvRender === 'function') wvRender(id); if (id === 'hub') renderHub(); if (id === 'settings') applyMode(); if (id === 'news') renderNews(); if (id === 'ideas') renderIdeas(); if (id === 'wordle' && typeof wRender === 'function') wRender(); if (id === 'wboard' && typeof wbRender === 'function') wbRender(); if (id === 'home') renderHome(); if (id === 'how') renderHow(); if (id === 'archive') renderArchive(); if (id === 'suggest') { if (!$('fRows').children.length) fReset(); $('sH').value = isH() ? 'h' : 'r'; renderMine(); renderPrev(); } if (id === 'vsHome') renderVsHome(); if (id === 'board') renderBoard(); if (id === 'admin') renderAdmin(); if (typeof onlineTidy === 'function') onlineTidy(); show(id); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
 const placeOf = (score) => { let i = 0; PLACES.forEach((p, k) => { if (score >= p.at) i = k; }); return i; };
 function meter(el, score) {
@@ -1604,6 +1605,7 @@ $('gMtv').onclick = () => go('mtv');
 $('gAm').onclick = () => go('amv');
 $('gMz').onclick = () => go('mzv');
 $('gArc').onclick = () => go('arcd');
+$('gMs').onclick = () => go('msv');
 // ---------- chat: the general room, personal chats, who is online ----------
 // General room per mode: /t/shchat (Haredi mode /t/shchath), messages { ty: 'msg', n: name, x: text (200 max) }; an
 // admin hides one for everyone with { ty: 'hide', n: admin name, k2: message key } (trusted by the admin's name - a light
@@ -1623,7 +1625,7 @@ function dmTopic(u) {
   for (const c of key) { a ^= c.charCodeAt(0); a = Math.imul(a, 16777619) >>> 0; b ^= c.charCodeAt(0); b = Math.imul(b, 2246822519) >>> 0; b ^= b >>> 13; }
   return 'shdm-' + a.toString(36) + b.toString(36);
 }
-const GAME_NAME = { quiz: 'שלישות', wordle: 'וורדל', range: 'מטווח', until: 'עד מתי (וכמה עוד)', matz: 'מצא את המצ', arcade: 'משחקי ארקייד', think: 'משחקי חשיבה', blocks: 'דו-קרב בלוקים', bricks: 'שוברים רטרו', hub: 'בדף המשחקים', base: 'בדף הראשי', sg: 'בש.ג' };
+const GAME_NAME = { quiz: 'שלישות', wordle: 'וורדל', range: 'מטווח', until: 'עד מתי (וכמה עוד)', matz: 'מצא את המצ', arcade: 'משחקי ארקייד', music: 'ציר השירים', think: 'משחקי חשיבה', blocks: 'דו-קרב בלוקים', bricks: 'שוברים רטרו', hub: 'בדף המשחקים', base: 'בדף הראשי', sg: 'בש.ג' };
 const CHAT = { view: 'g', rooms: {}, poll: 0, lastSend: 0, inbox: { lastKey: '', loaded: false } };
 function chatRoom(topic) {
   if (!CHAT.rooms[topic]) CHAT.rooms[topic] = { topic, msgs: new Map(), keys: [], lastKey: '', es: null };
@@ -1773,7 +1775,7 @@ function chatRender(stick) {
     L.innerHTML = ppl.length ? ppl.map((x) => `<div class="cpl"><i></i><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}<small>${esc(x.w ? '⚔️ מחפש/ת יריב בשלישות' : GAME_NAME[x.g] || '')}</small></span>` +
       (x.u !== S.fb.u && x.named ? (gc ? (INV.gsent.has(x.u + gc) ? '<button class="small" disabled>✔ הוזמן/ה</button>' : `<button class="small" data-ginv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לחדר הקבוצתי">📨 להזמין</button>`)
         : `<button class="small${CHAT.pick === x.u ? ' on' : ''}" data-pick="${esc(x.u)}" title="הזמנה לדו-קרב">⚔️</button>`) + `<button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️</button>` : '') + '</div>' +
-      (!gc && CHAT.pick === x.u && x.u !== S.fb.u && x.named ? `<div class="cpick"><span>לאיזה משחק?</span><button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}">🎖️ שלישות</button><button class="small" data-wvinv="${esc(x.u)}" data-n="${esc(x.n)}">🟩 וורדל</button><button class="small" data-mtinv="${esc(x.u)}" data-n="${esc(x.n)}">🎯 מטווח</button><button class="small" data-aminv="${esc(x.u)}" data-n="${esc(x.n)}">⏳ עד מתי</button><button class="small" data-mzinv="${esc(x.u)}" data-n="${esc(x.n)}">🔍 מצא את המצ</button><button class="small" data-bdinv="${esc(x.u)}" data-n="${esc(x.n)}">🧱 בלוקים</button><button class="small" data-scinv="${esc(x.u)}" data-n="${esc(x.n)}">🚀 קרב יריות ביחד</button></div>` : '')).join('') +
+      (!gc && CHAT.pick === x.u && x.u !== S.fb.u && x.named ? `<div class="cpick"><span>לאיזה משחק?</span><button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}">🎖️ שלישות</button><button class="small" data-wvinv="${esc(x.u)}" data-n="${esc(x.n)}">🟩 וורדל</button><button class="small" data-mtinv="${esc(x.u)}" data-n="${esc(x.n)}">🎯 מטווח</button><button class="small" data-aminv="${esc(x.u)}" data-n="${esc(x.n)}">⏳ עד מתי</button><button class="small" data-mzinv="${esc(x.u)}" data-n="${esc(x.n)}">🔍 מצא את המצ</button><button class="small" data-bdinv="${esc(x.u)}" data-n="${esc(x.n)}">🧱 בלוקים</button><button class="small" data-scinv="${esc(x.u)}" data-n="${esc(x.n)}">🚀 קרב יריות ביחד</button><button class="small" data-msinv="${esc(x.u)}" data-n="${esc(x.n)}">🎵 ציר השירים</button></div>` : '')).join('') +
       (gc ? '<p class="note">' + (inviteRoom() && !inviteRoom().g ? '📨 = הזמנה לדו-קרב שלך - אפשר להזמין כמה, הראשון שמאשר משחק איתך' : '📨 = הזמנה לחדר הקבוצתי שלך (' + gc + ') - מופיעה אצלם במשחק') + ' · ✉️ = הודעה פרטית</p>' : '<p class="note">⚔️ = הזמנה לדו-קרב (בוחרים משחק) · ✉️ = הודעה פרטית. ההזמנה מופיעה אצלם במשחק. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>') : '<p class="note">טוענים...</p>';
     return chatUnread();
   }
@@ -1905,6 +1907,8 @@ $('chatL').addEventListener('click', (e) => {
   if (bi) { CHAT.pick = ''; return bdInvite(bi.dataset.bdinv, bi.dataset.n); }
   const zi = e.target.closest('[data-mzinv]');
   if (zi) { CHAT.pick = ''; return mzInvite(zi.dataset.mzinv, zi.dataset.n); }
+  const msi = e.target.closest('[data-msinv]');
+  if (msi) { CHAT.pick = ''; return msInvite(msi.dataset.msinv, msi.dataset.n); }
   const si = e.target.closest('[data-scinv]');
   if (si) { CHAT.pick = ''; return scInvite(si.dataset.scinv, si.dataset.n); }
   const wi = e.target.closest('[data-wvinv]');
@@ -1944,7 +1948,7 @@ function inviteRoom() {   // v82: the room of the waiting screen that is on the 
   if (scr === 'ext' && extOn === 'blocks') {   // Block Duel's own room, opened from its online page and still waiting
     try { const c = document.getElementById('xf-blocks').contentWindow.eval("typeof ON !== 'undefined' && ON && ON.host && !ON.started ? ON.code : ''"); return c ? { code: c, gm: 'bd', g: 0 } : null; } catch (e) { return null; }
   }
-  const R = { mtvWait: ['mtv', typeof MV !== 'undefined' && MV], amvWait: ['amv', typeof AV !== 'undefined' && AV], wvWait: ['wv', typeof WV !== 'undefined' && WV], mzvWait: ['mzv', typeof ZV !== 'undefined' && ZV] }[scr];
+  const R = { mtvWait: ['mtv', typeof MV !== 'undefined' && MV], amvWait: ['amv', typeof AV !== 'undefined' && AV], wvWait: ['wv', typeof WV !== 'undefined' && WV], mzvWait: ['mzv', typeof ZV !== 'undefined' && ZV], msvWait: ['ms', typeof MS !== 'undefined' && MS && !MS.solo && MS] }[scr];
   if (!R) return null;
   const [gm, v] = R;
   return v && !v.dead && !v.over && v.st && v.st.host && !v.st.start && (v.grp || v.st.host.u === v.me) ? { code: v.code, gm, g: v.grp ? 1 : 0 } : null;
@@ -2005,10 +2009,11 @@ function invTake(o, u, t) {
     }
     return;
   }
-  if ((V && !V.over && V.kind !== 'bot' && V.st && V.st.start) || (typeof mtBusy === 'function' && mtBusy()) || (typeof amBusy === 'function' && amBusy()) || (typeof wvBusy === 'function' && wvBusy()) || (typeof zvBusy === 'function' && zvBusy()) || (typeof scBusy === 'function' && scBusy()) || bdBusy()) { post('shin-' + u, { ty: 'invno', code: o.code, n: S.name || '', busy: 1 }); return; }   // in a duel now
-  INV.in = { u, n, code: o.code, h: !!o.h, q: !!o.q, g: !!o.g, gm: ['mtv', 'amv', 'wv', 'mzv', 'bd', 'sc'].includes(o.gm) ? o.gm : '' };
+  if ((V && !V.over && V.kind !== 'bot' && V.st && V.st.start) || (typeof mtBusy === 'function' && mtBusy()) || (typeof amBusy === 'function' && amBusy()) || (typeof wvBusy === 'function' && wvBusy()) || (typeof zvBusy === 'function' && zvBusy()) || (typeof scBusy === 'function' && scBusy()) || (typeof msBusy === 'function' && msBusy()) || bdBusy()) { post('shin-' + u, { ty: 'invno', code: o.code, n: S.name || '', busy: 1 }); return; }   // in a duel now
+  INV.in = { u, n, code: o.code, h: !!o.h, q: !!o.q, g: !!o.g, gm: ['mtv', 'amv', 'wv', 'mzv', 'bd', 'sc', 'ms'].includes(o.gm) ? o.gm : '' };
   if (o.gm === 'wv') $('invT').innerHTML = o.g ? '🟩 ' + esc(n) + ' מזמין/ה אותך לחדר וורדל!<small>חדר עם חברים - עד 8 שחקנים, אותה מילה לכולם</small>'
     : '🟩 ' + esc(n) + ' מזמין/ה אותך לדו-קרב וורדל!<small>עכשיו, אחד על אחד - מי שמפצח את המילה ראשון מנצח</small>';
+  else if (o.gm === 'ms') $('invT').innerHTML = '🎵 ' + esc(n) + ' מזמין/ה אותך לציר השירים!<small>חדר עם חברים - השירים מתנגנים אצל ' + esc(n) + ', לכל אחד ציר משלו</small>';
   else if (o.gm === 'sc') $('invT').innerHTML = '🚀 ' + esc(n) + ' מזמין/ה אותך לקרב יריות ביחד!<small>עכשיו, שני מטוסים נגד אותם גלים - ניקוד משותף</small>';
   else if (o.gm === 'bd') $('invT').innerHTML = '🧱 ' + esc(n) + ' מזמין/ה אותך לדו-קרב בלוקים!<small>עכשיו, אחד על אחד - טטריס לשניים בזמן אמת</small>';
   else if (o.gm === 'mzv') $('invT').innerHTML = o.g ? '🔍 ' + esc(n) + ' מזמין/ה אותך לחדר מצא את המצ!<small>חדר עם חברים - עד 8 שחקנים, טקסטים ותמונות</small>'
@@ -2031,6 +2036,7 @@ $('invYes').onclick = () => {
   if (x.gm === 'amv') { chatClose(); return amJoinCode(x.code); }
   if (x.gm === 'mzv') { chatClose(); return mzJoinCode(x.code); }
   if (x.gm === 'sc') { chatClose(); return scJoinCode(x.code); }
+  if (x.gm === 'ms') { chatClose(); go('msv'); return msJoinCode(x.code); }
   if (x.gm === 'bd') { chatClose(); return openExtWith('blocks', 'bd=join&code=' + x.code + '&n=' + encodeURIComponent(S.name || '') + '&foe=' + encodeURIComponent(x.n)); }
   if (x.gm === 'wv') { chatClose(); return wvJoinCode(x.code); }
   const want = x.h ? 'h' : 'r';
@@ -2060,7 +2066,7 @@ var PRES = { g: '', sent: 0, sentG: '', t: 0, people: null, blocked: true };   /
 var QUIZ_SCREENS = new Set(['home', 'play', 'reveal', 'end', 'archive', 'board', 'how', 'suggest', 'vsHome', 'vsWait', 'vsPlay', 'vsRev', 'vsEnd']);
 function presSet(id) {
   if (!PRES || !QUIZ_SCREENS) return;
-  PRES.g = id === 'base' ? 'base' : /^sg/.test(id) ? 'sg' : id === 'ext' ? extOn || 'hub' : id === 'wordle' || id === 'wboard' || id.startsWith('wv') ? 'wordle' : id.startsWith('mtv') ? 'range' : id.startsWith('amv') ? 'until' : id.startsWith('mzv') ? 'matz' : id.startsWith('arcd') ? 'arcade' : QUIZ_SCREENS.has(id) ? 'quiz' : 'hub';
+  PRES.g = id === 'base' ? 'base' : /^sg/.test(id) ? 'sg' : id === 'ext' ? extOn || 'hub' : id === 'wordle' || id === 'wboard' || id.startsWith('wv') ? 'wordle' : id.startsWith('mtv') ? 'range' : id.startsWith('amv') ? 'until' : id.startsWith('mzv') ? 'matz' : id.startsWith('arcd') ? 'arcade' : id.startsWith('msv') ? 'music' : QUIZ_SCREENS.has(id) ? 'quiz' : 'hub';
   presBeat(false);
   if (id === 'hub') { presRead(); if (!chatRoom(chatTopic()).keys.length) roomLoad(chatRoom(chatTopic())).then(() => inboxLoad()).then(chatUnread); }
   const rcOn = id !== 'hub' && !!roomChat();   // v127: in a group room the chat (room tab) stays with you
@@ -3419,11 +3425,11 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 192;
+const APP_V = 193;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
-const PLAY_SCREENS = new Set(['play', 'reveal', 'vsWait', 'vsPlay', 'vsRev', 'wordle', 'wvWait', 'mtvPlay', 'mtvRev', 'mtvWait', 'amvPlay', 'amvRev', 'amvWait', 'mzvPlay', 'mzvPic', 'mzvWait', 'ext', 'arcdPlay', 'arcdWait']);
+const PLAY_SCREENS = new Set(['play', 'reveal', 'vsWait', 'vsPlay', 'vsRev', 'wordle', 'wvWait', 'mtvPlay', 'mtvRev', 'mtvWait', 'amvPlay', 'amvRev', 'amvWait', 'mzvPlay', 'mzvPic', 'mzvWait', 'ext', 'arcdPlay', 'arcdWait', 'msvPlay', 'msvWait']);
 function inGame(id) { id = id || ((document.querySelector('section.screen:not([hidden])') || {}).id); return PLAY_SCREENS.has(id) || !!(V && !V.over && !V.dead); }
 function updOnScreen(id) { if (!updInfo) return; if (inGame(id)) $('upd').hidden = true; else showUpd(); }
 async function checkUpdate() {
@@ -3829,11 +3835,11 @@ $('ngLater').onclick = () => { $('ngOv').hidden = true; };
 // ideas from players: /t/shidea {n, x: the idea, at, k: 'game' (a new game) | 'fix' (an improvement, v60), g: which game};
 // admins read them on the admin page, Claude with tools/game_ideas.py
 let ideaLast = 0, ideaK = 'game';
-const IDEA_G = { site: 'האתר כולו', quiz: 'שלישות', wordle: 'וורדל צבאי', range: 'מטווח', until: 'עד מתי (וכמה עוד)', matz: 'מצא את המצ', arcade: 'משחקי ארקייד', think: 'משחקי חשיבה', blocks: 'דו-קרב בלוקים', bricks: 'שוברים רטרו', chat: "הצ'אט" };
+const IDEA_G = { site: 'האתר כולו', quiz: 'שלישות', wordle: 'וורדל צבאי', range: 'מטווח', until: 'עד מתי (וכמה עוד)', matz: 'מצא את המצ', arcade: 'משחקי ארקייד', music: 'ציר השירים', think: 'משחקי חשיבה', blocks: 'דו-קרב בלוקים', bricks: 'שוברים רטרו', chat: "הצ'אט" };
 const ideaTag = (o) => (o.k === 'fix' || o.k === 'bug' ? (o.k === 'bug' ? '🐞 באג' : '🔧 שיפור') + (IDEA_G[o.g] ? ' · ' + IDEA_G[o.g] : '') + (o.k === 'bug' && o.v ? ' · גרסה ' + verName(+o.v) + (o.scr ? ' · ' + o.scr : '') : '') : '🎮 משחק חדש');
 // v81: the screen the player came from (show() keeps it) - a bug report gets it, and the game is chosen for them
 var ideaFrom = '';   // var: show() may run before this line
-const IDEA_OF = (id) => (!id ? '' : id === 'wordle' || id === 'wboard' || id.startsWith('wv') ? 'wordle' : id.startsWith('mtv') ? 'range' : id.startsWith('amv') ? 'until' : id.startsWith('mzv') ? 'matz' : id.startsWith('arcd') ? 'arcade' : id === 'ext' ? (typeof extOn !== 'undefined' && extOn) || '' : QUIZ_SCREENS.has(id) ? 'quiz' : id === 'hub' ? 'site' : '');
+const IDEA_OF = (id) => (!id ? '' : id === 'wordle' || id === 'wboard' || id.startsWith('wv') ? 'wordle' : id.startsWith('mtv') ? 'range' : id.startsWith('amv') ? 'until' : id.startsWith('mzv') ? 'matz' : id.startsWith('arcd') ? 'arcade' : id.startsWith('msv') ? 'music' : id === 'ext' ? (typeof extOn !== 'undefined' && extOn) || '' : QUIZ_SCREENS.has(id) ? 'quiz' : id === 'hub' ? 'site' : '');
 function ideaKind(k) {
   ideaK = k;
   ['game', 'fix', 'bug'].forEach((x) => $('ideaK-' + x).classList.toggle('on', x === k));
@@ -4302,6 +4308,8 @@ const startApp0 = () => {
   const sch = location.hash.match(/#sc=([A-Z0-9]{5})/);
   if (sch) { history.replaceState(null, '', location.pathname + location.search); go('arcdCo'); if (S.name) scJoinCode(sch[1]); else $('scCode').value = sch[1]; }
   if (/#arcd\b/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); go('arcd'); }
+  const msh = location.hash.match(/#msv?(?:=([A-Z0-9]{5}))?\b/);
+  if (msh) { history.replaceState(null, '', location.pathname + location.search); go('msv'); if (msh[1]) msJoinCode(msh[1]); }
   const zh = location.hash.match(/#mzv(?:=([A-Z0-9]{5}))?\b/);
   if (zh) { history.replaceState(null, '', location.pathname + location.search); go('mzv'); if (zh[1]) mzJoinCode(zh[1]); }
   const xg = location.hash.match(/#(think|blocks|bricks)\b/);
@@ -4333,6 +4341,8 @@ addEventListener('online', flush);
 <script src="matzi-data.js"></script>
 <script src="matzi.js"></script>
 <script src="arcade.js"></script>
+<script src="music-q.js"></script>
+<script src="music.js"></script>
 <script src="stats.js"></script>
 <script src="sg.js"></script>
 <script>
