@@ -74,6 +74,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <button class="big" id="msRoomBtn">👥 פתיחת חדר - הטלפון שלי משמיע</button>
   <div class="row"><input class="ans" id="msCode" maxlength="5" placeholder="קוד חדר" style="direction:ltr;text-transform:uppercase;flex:1;min-width:0"><button id="msJoinBtn">הצטרפות</button></div>
   <button id="msSoloBtn">🎧 תרגול לבד</button>
+  <button id="msBoardBtn">🏆 טבלת ניצחונות</button>
   <details class="card"><summary>איך משחקים?</summary><div class="msrules">
     <p>• טלפון אחד <b>פותח חדר ומשמיע את השירים</b> (מומלץ להגביר!). כל השאר מצטרפים עם הקוד - ולכל אחד יש ציר זמן משלו בטלפון.</p>
     <p>• כל אחד מתחיל עם שיר אחד בציר, עם השנה שלו.</p>
@@ -101,15 +102,22 @@ document.body.insertAdjacentHTML('beforeend', `
   <div class="mstl" id="msTl"></div>
   <button class="big" id="msLock" hidden></button>
 </section>
+<section id="msvBoard" class="screen" hidden>
+  <div class="top"><button class="small" data-go="msv">→ לציר השירים</button><span class="pill" id="msbMe"></span></div>
+  <h2>🏆 טבלת ציר השירים</h2>
+  <p class="note">כמה משחקים עם אחרים כל אחד ניצח (תרגול לבד לא נכנס; תיקו בצמרת לא נחשב ניצחון)</p>
+  <div class="list" id="msbList"></div>
+</section>
 <section id="msvEnd" class="screen" hidden>
   <h2 id="mseTitle" style="text-align:center;font-size:26px"></h2>
   <p class="note" id="mseSub"></p>
   <div class="list" id="mseList"></div>
   <button class="big" id="mseAgain">🔁 משחק חוזר</button>
-  <button id="mseBack">→ לדף המשחק</button>
+  <div class="row"><button id="mseBoard" style="flex:1">🏆 טבלת ניצחונות</button><button id="mseBack" style="flex:1">→ לדף המשחק</button></div>
   <h2 style="font-size:16px;text-align:center">הציר שלי</h2>
   <div class="mstl" id="mseTl"></div>
 </section>`);
+document.querySelectorAll('#msvBoard [data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
 document.querySelectorAll('#msv [data-go]').forEach((b) => { b.onclick = () => { msStop(); go(b.dataset.go); }; });
 
 // ---------- the music (only the phone that plays) ----------
@@ -473,6 +481,11 @@ function msEnd() {
     v.view = 'end';
     const m = msSt(); m.games = (m.games || 0) + 1;
     if (v.solo) { const n = g.rounds.length, key = g.pk + g.win; if (!m.best[key] || n < m.best[key]) m.best[key] = n; }
+    else if (g.players.length > 1 && g.players.some((p) => p.u === v.me)) {
+      // v2.13 (Tom: "a leaderboard of how many games with others each one won"): each player posts their own result once
+      const R0 = g.players.map((p) => ({ u: p.u, n: g.tl[p.u].length })), top0 = Math.max(...R0.map((x) => x.n)), w0 = R0.filter((x) => x.n === top0 && x.n >= g.win);
+      if (w0.length) { const r = w0.some((x) => x.u === v.me) ? (w0.length > 1 ? 'd' : 'w') : 'l'; S.pend.push({ tp: 'shmsw', m: { r, n: S.name || '', p: g.players.length } }); flush(); if (LBC.shmsw) delete LBC.shmsw; }
+    }
     save();
     go('msvEnd');
   }
@@ -503,6 +516,30 @@ $('mseAgain').onclick = async () => {
   if (msIsHost(v)) { const code = rid(5); await msSend({ ty: 'next', code }); msHost(code); return; }
   if (v.st.next) msJoinCode(v.st.next);
 };
+$('mseBoard').onclick = () => { if (MS && !MS.solo) post(MS.topic, { ty: 'bye' }); msStop(); go('msvBoard'); };
+$('msBoardBtn').onclick = () => go('msvBoard');
+// ---------- the wins board: /t/shmsw {r: w|l|d, n, p: players}, one line per player per game with others ----------
+async function msRenderBoard() {
+  $('msbList').innerHTML = '<div class="lbrow"><span class="t">טוענים...</span></div>'; $('msbMe').textContent = '';
+  await namesLoad();
+  const msgs = await lbRead('shmsw');
+  if ($('msvBoard').hidden && !msgs) return;
+  if (!msgs) { $('msbList').innerHTML = '<div class="lbrow"><span class="t">אין חיבור לאינטרנט</span></div>'; return; }
+  const P = new Map();
+  for (const o of msgs) {
+    if (!['w', 'l', 'd'].includes(o.r)) continue;
+    const x = P.get(o.u) || { v: 0, games: 0 };
+    if (o.r === 'w') x.v++; x.games++;
+    if (o.n) x.n = String(o.n).slice(0, 16); P.set(o.u, x);
+  }
+  const rows = [...P.entries()].map(([u, x]) => ({ u, ...x, n: x.n || 'שחקן' })).sort((a, b) => b.v - a.v || a.games - b.games);
+  const meI = rows.findIndex((x) => x.u === S.fb.u);
+  $('msbMe').textContent = meI >= 0 ? 'המקום שלך: ' + (meI + 1) + ' מתוך ' + rows.length : rows.length + ' שחקנים';
+  const row = (x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(boardName(x))}${x.u === S.fb.u ? ' (אתם)' : ''} <small style="color:var(--dim)">· ${x.games === 1 ? 'משחק אחד' : x.games + ' משחקים'}</small></span><span class="v">${x.v} 🏆</span></div>`;
+  let html = rows.slice(0, 50).map(row).join('');
+  if (meI >= 50) html += '<div class="lbrow"><span class="t" style="text-align:center">...</span></div>' + row(rows[meI], meI);
+  $('msbList').innerHTML = html || '<div class="lbrow"><span class="t">עוד אין ניצחונות - שחקו עם חברים והיו הראשונים!</span></div>';
+}
 $('mseBack').onclick = () => { if (MS && !MS.solo) post(MS.topic, { ty: 'bye' }); msStop(); go('msv'); };
 
 // ---------- the game page ----------
@@ -516,6 +553,7 @@ function msOpts() {
 document.querySelectorAll('#msPackRow button').forEach((b) => { b.onclick = () => { msSt().pack = b.dataset.pk; save(); msOpts(); }; });
 document.querySelectorAll('#msWinRow button').forEach((b) => { b.onclick = () => { msSt().win = +b.dataset.w; save(); msOpts(); }; });
 function msRender(id) {   // go() calls this before showing a msv screen
+  if (id === 'msvBoard') { msRenderBoard(); return; }
   if (id !== 'msv') return;
   if (MS && !MS.dead && !MS.solo && !MS.over && MS.g) return;   // a game is on - msShow decides
   msOpts();

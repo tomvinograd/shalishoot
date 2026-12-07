@@ -2,7 +2,7 @@
 // Reads only what the site already keeps (admins only, when the page is opened; 2 minutes cache):
 //   /t/shact        hourly summaries the DB guard writes before it deletes the who-is-online beats (from 1 Dec 2026)
 //   daily boards    shlb(h)-d<d>, shwl(h)-d<d>, shmt-d, sham-d, shmz-d, shmzp-d  (one first result per player)
-//   duel results    shlb-vs, shlbh-vs, shwlvs, shmt-vs, sham-vs, shmz-vs  (one line per player per duel)
+//   duel results    shlb-vs, shlbh-vs, shwlvs, shmt-vs, sham-vs, shmz-vs, shmsw  (one line per player per duel)
 //   arcade scores   sharc-<game>;  names shnames;  chat shchat / shchath;  ideas shidea;  unaccepted answers (not here)
 document.querySelector('#admin').insertAdjacentHTML('afterend', `
 <section id="stats" class="screen" hidden>
@@ -60,7 +60,7 @@ async function stLoad() {
     ['מצא את המצ', (d) => ['shmz-d' + (d - 2)]], ['מצי בתמונות', (d) => ['shmzp-d' + (d - 2)]]];
   const jobs = {};
   for (const [name, tp] of daily) for (const d of days) for (const t of tp(d)) jobs['d|' + name + '|' + d + '|' + t] = stRead(t, 3000);
-  const VS = [['שלישות', ['shlb-vs', 'shlbh-vs']], ['וורדל', ['shwlvs']], ['מטווח', ['shmt-vs']], ['עד מתי', ['sham-vs']], ['מצא את המצ', ['shmz-vs']]];
+  const VS = [['שלישות', ['shlb-vs', 'shlbh-vs']], ['וורדל', ['shwlvs']], ['מטווח', ['shmt-vs']], ['עד מתי', ['sham-vs']], ['מצא את המצ', ['shmz-vs']], ['ציר השירים', ['shmsw']]];
   for (const [, ts] of VS) for (const t of ts) jobs['v|' + t] = stRead(t, 3000);
   const ARC = (typeof AR_GAMES !== 'undefined' ? AR_GAMES : []).map((g) => [g.ico + ' ' + g.name, 'sharc-' + g.id]).concat([['🤝 קרב יריות ביחד', 'sharc-wavesco']]);
   for (const [, t] of ARC) jobs['a|' + t] = stRead(t, 3000);
