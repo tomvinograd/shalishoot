@@ -3426,19 +3426,28 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 194;
+const APP_V = 195;
 let updInfo = null, updLater = 0;
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
 const PLAY_SCREENS = new Set(['play', 'reveal', 'vsWait', 'vsPlay', 'vsRev', 'wordle', 'wvWait', 'mtvPlay', 'mtvRev', 'mtvWait', 'amvPlay', 'amvRev', 'amvWait', 'mzvPlay', 'mzvPic', 'mzvWait', 'ext', 'arcdPlay', 'arcdWait', 'msvPlay', 'msvWait']);
 function inGame(id) { id = id || ((document.querySelector('section.screen:not([hidden])') || {}).id); return PLAY_SCREENS.has(id) || !!(V && !V.over && !V.dead); }
 function updOnScreen(id) { if (!updInfo) return; if (inGame(id)) $('upd').hidden = true; else showUpd(); }
-async function checkUpdate() {
+// v1.95 (Tom: "why press update if I left the app, there was an update, and I came back?"): when the app opens or
+// comes back to the screen and a newer version is out, it updates by itself - unless a game is on (then the banner
+// after it, as before) or something is half-typed. Once per version per tab, so a failed update cannot loop.
+function updTyping() { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.value.trim()) return true; return [...document.querySelectorAll('section.screen:not([hidden]) textarea, #chatIn')].some((t) => t.value.trim()); }
+function updAutoOk(v) { try { if (sessionStorage.getItem('updTried') === String(v)) return false; } catch (e) {} return !inGame() && !updTyping() && !!navigator.serviceWorker; }
+async function checkUpdate(auto) {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return;
     const j = await r.json();
-    if (+j.v > APP_V) { updInfo = j; showUpd(); }
+    if (+j.v > APP_V) {
+      updInfo = j;
+      if (auto === true && updAutoOk(j.v) && !$('updGo').disabled) { try { sessionStorage.setItem('updTried', String(j.v)); } catch (e) {} showUpd(true); $('updGo').onclick(); }
+      else showUpd();
+    }
   } catch (e) { /* offline */ }
 }
 function showUpd(force) {
@@ -3466,9 +3475,9 @@ $('updGo').onclick = async () => {
   setTimeout(() => location.reload(), 250);
 };
 $('updX').onclick = () => { updLater = +updInfo.v; $('upd').hidden = true; };   // v79 (Tom): closed = stays closed until a newer version (it came back every 15 min)
-setTimeout(checkUpdate, 3000);
-setInterval(checkUpdate, 120000);
-addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+setTimeout(() => checkUpdate(true), 1500);   // opening the app: update by itself
+setInterval(checkUpdate, 120000);   // while playing: the banner only (no reload under the player's hands)
+addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(true); });   // back to the app: by itself
 
 // ---------- name on the first visit ----------
 function askName(then) {
