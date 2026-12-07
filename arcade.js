@@ -634,9 +634,11 @@ document.body.insertAdjacentHTML('beforeend', `
 </section>`);
 document.querySelectorAll('#arcd [data-go], #arcdBoard [data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
 const arGame = (id) => AR_GAMES.find((x) => x.id === id);
+// v2.08 (Tom): painted game icons (sheet-arcicons, cut by scratch cutarcicons.py) instead of the emoji
+const arIco = (x, px) => `<img class="arico" src="ui/a-${x.id}.webp" alt="" style="width:${px}px;height:${px}px;vertical-align:middle;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))">`;
 function arRenderList() {
   const B = arSt().best;
-  $('arList').innerHTML = AR_GAMES.map((x) => `<button class="argame" data-ar="${x.id}"><span class="tr" data-arb="${x.id}" title="טבלה">🏆</span><span class="e">${x.ico}</span><b>${x.name}</b><small>${B[x.id] ? 'השיא שלך: ' + B[x.id] : 'עוד לא שיחקתם'}</small></button>`).join('');
+  $('arList').innerHTML = AR_GAMES.map((x) => `<button class="argame" data-ar="${x.id}"><span class="tr" data-arb="${x.id}" title="טבלה"><img src="ui/i-trophy.webp" alt="🏆" style="width:20px;height:20px;vertical-align:-4px"></span><span class="e">${arIco(x, 56)}</span><b>${x.name}</b><small>${B[x.id] ? 'השיא שלך: ' + B[x.id] : 'עוד לא שיחקתם'}</small></button>`).join('');
 }
 $('arList').addEventListener('click', (e) => {
   const tb = e.target.closest('[data-arb]'); if (tb) { AR.board = tb.dataset.arb; go('arcdBoard'); return; }
@@ -663,11 +665,11 @@ function arOpen(id) {
   const g = arGame(id); if (!g) return;
   arStop(); AR.g = g; AR.score = 0; AR.mode = '';
   arArt(); ['ui/arc3.webp', 'bg-arc-pong.webp', 'bg-arc-space.webp', 'bg-arc-sky.webp'].forEach(arPic);   // load the painted pieces early
-  $('arName').textContent = g.ico; $('arName').title = g.name; $('arScore').textContent = '0'; $('arBest').textContent = arSt().best[id] || 0;
+  $('arName').innerHTML = arIco(g, 24); $('arName').title = g.name; $('arScore').textContent = '0'; $('arBest').textContent = arSt().best[id] || 0;
   show('arcdPlay'); arFit();
   g.init(arApi(), (g.modes && g.modes[0][0]) || ''); arDraw();
   const btns = g.modes ? g.modes.map(([m, t]) => `<button class="big" data-arm="${m}">${t}</button>`).join('') : '<button class="big" data-arm="">▶ התחלה</button>';
-  arOverlay(`<div style="font-size:54px">${g.ico}</div><h2>${g.name}</h2><p>${g.desc}</p>${btns}<button data-arboard>🏆 טבלת שיאים</button>`);
+  arOverlay(`<div>${arIco(g, 84)}</div><h2>${g.name}</h2><p>${g.desc}</p>${btns}<button data-arboard>🏆 טבלת שיאים</button>`);
 }
 $('arOv').addEventListener('click', (e) => {
   const m = e.target.closest('[data-arm]'); if (m) { if (m.dataset.arm === 'coop') { if (!S.name) toast('קודם כותבים שם'); go('arcdCo'); return; } return arStart(m.dataset.arm); }
