@@ -70,7 +70,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 document.body.insertAdjacentHTML('beforeend', `
 <section id="crdSol" class="screen" hidden>
   <div class="top"><button class="small" data-sgo="crd">→ משחקי קלפים</button><span class="pill" id="slStats"></span></div>
-  <h2 style="text-align:center">♠️ סוליטר</h2>
+  <h2 style="text-align:center"><img class="crti" src="ui/e-sol.webp" alt="">סוליטר</h2>
   <p class="note" style="margin:0 0 8px">מסדרים את כל הקלפים בארבע ערימות לפי צורה, מ-A עד K. לוחצים על קלף - והוא זז לבד למקום הכי טוב.</p>
   <div class="card sldaily" id="slDaily"></div>
   <button class="big" id="slDailyBtn"></button>
@@ -246,4 +246,4 @@ $('slDailyBtn').onclick = () => {
 $('slPracBtn').onclick = () => { const m = slSt(); if (m.cur && !m.cur.day) return slResume(); m.games = (m.games || 0) + 1; slStart(0, m.draw === 3 ? 3 : 1); };
 document.querySelectorAll('#slDrawRow button').forEach((b) => { b.onclick = () => { const m = slSt(); m.draw = +b.dataset.dr; if (m.cur && !m.cur.day) delete m.cur; save(); slRender('crdSol'); }; });
 $('slBoardBtn').onclick = () => go('crdSolBoard');
-CARD_GAMES.sol = { id: 'sol', name: 'סוליטר', ico: '♠️', solo: true, short: 'לבד: סוליטר יומי זהה לכולם עם טבלת זמנים, וגם משחקי תרגול', open: () => go('crdSol') };
+CARD_GAMES.sol = { id: 'sol', name: 'סוליטר', ico: '♠️', img: 'ui/e-sol.webp', solo: true, short: 'לבד: סוליטר יומי זהה לכולם עם טבלת זמנים, וגם משחקי תרגול', open: () => go('crdSol') };

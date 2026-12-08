@@ -47,7 +47,7 @@ function dkAdvance(s) {   // after every move: who is next (an attacker with not
   if (s.oi >= s.offer.length) dkEndBout(s);
 }
 const DURAK = {
-  id: 'durak', name: 'דורק', ico: '🤡', min: 2, max: 5, turnMs: 35000, botMs: 1300,
+  id: 'durak', name: 'דורק', ico: '🤡', img: 'ui/e-durak.webp', min: 2, max: 5, turnMs: 35000, botMs: 1300,
   botDelay: (s) => (s.table.length ? 1100 : 1500),
   short: 'תוקפים ומגינים עם קלף שליט - מי שנשאר אחרון עם קלפים ביד הוא הדורק',
   desc: 'תוקפים בקלפים, מגינים בקלף גבוה יותר או בשליט. מי שנשאר אחרון עם קלפים ביד - הוא הדורק!',

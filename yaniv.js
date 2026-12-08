@@ -49,7 +49,7 @@ function ynMaxThrow(h) {   // the most points one legal throw could drop from th
   return best;
 }
 const YANIV = {
-  id: 'yaniv', name: 'יניב', ico: '🃏', min: 2, max: 5, turnMs: 35000, botMs: 1500,
+  id: 'yaniv', name: 'יניב', ico: '🃏', img: 'ui/e-yaniv.webp', min: 2, max: 5, turnMs: 35000, botMs: 1500,
   short: 'המשחק הישראלי: מורידים את הסכום ביד לשבע וקוראים יניב - רק שלא יתפסו אתכם באסף',
   desc: 'מורידים את סכום הקלפים ביד. 7 או פחות? קוראים "יניב!" - אבל אם למישהו יש פחות או אותו דבר, זה "אסף" ואתם חוטפים 30.',
   opts: [{ k: 'lim', label: 'אורך המשחק', def: 200, ch: [[100, '⚡ קצר (עד 100)'], [200, '🎯 רגיל (עד 200)']] }],

@@ -21,7 +21,7 @@ function prCheck(s) {
   if (left.length <= 1) { s.over = true; s.loser = left.length ? left[0] : -1; }
 }
 const PRINCE = {
-  id: 'prince', name: 'נסיך שחור', ico: '🤴', min: 2, max: 5, turnMs: 30000, botMs: 1200,
+  id: 'prince', name: 'נסיך שחור', ico: '🤴', img: 'ui/e-prince.webp', min: 2, max: 5, turnMs: 30000, botMs: 1200,
   short: 'מושכים קלף אחד מהשכן וזורקים זוגות - מי שנשאר עם הנסיך השחור מפסיד',
   desc: 'מושכים קלף מהיד של השכן וזורקים זוגות. מי שנשאר בסוף עם הנסיך השחור (J♠) - מפסיד!',
   opts: [],
