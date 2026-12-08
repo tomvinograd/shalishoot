@@ -62,7 +62,7 @@ Q.push({ id: 'portugal-city', q: 'עיר בפורטוגל',
 
 
 Q.push({ id: 'north-america-capital', q: 'עיר בירה של מדינה בצפון אמריקה, מרכז אמריקה או הקריביים',
-  a: `וושינגטון|washington:25;אוטווה|ottawa:15;מקסיקו סיטי|mexico city:12;הוואנה|havana:10;פנמה סיטי|panama city:4;סן חוסה|san jose:3;קינגסטון|kingston:4;סנטו דומינגו|santo domingo:2;פורט או פרינס|port au prince:2;גואטמלה סיטי|guatemala city:2;טגוסיגלפה|tegucigalpa:1;מנגואה|managua:1;סן סלבדור|san salvador:1;בלמופאן|belmopan:0.5;נסאו|nassau:1;ברידג׳טאון|bridgetown:0.5;פורט אוף ספיין|port of spain:0.5;קסטריס|castries:0.2;רוזו|roseau:0.2;סנט ג׳ורג׳ס|st george's:0.2;בסטר|basseterre:0.2;סנט ג׳ונס|st john's:0.2;קינגסטאון|kingstown:0.2` });
+  a: `וושינגטון|washington:25;אוטווה|ottawa|אטוואה|אטאווה:15;מקסיקו סיטי|mexico city:12;הוואנה|havana:10;פנמה סיטי|panama city:4;סן חוסה|san jose:3;קינגסטון|kingston:4;סנטו דומינגו|santo domingo:2;פורט או פרינס|port au prince:2;גואטמלה סיטי|guatemala city:2;טגוסיגלפה|tegucigalpa:1;מנגואה|managua:1;סן סלבדור|san salvador:1;בלמופאן|belmopan:0.5;נסאו|nassau:1;ברידג׳טאון|bridgetown:0.5;פורט אוף ספיין|port of spain:0.5;קסטריס|castries:0.2;רוזו|roseau:0.2;סנט ג׳ורג׳ס|st george's:0.2;בסטר|basseterre:0.2;סנט ג׳ונס|st john's:0.2;קינגסטאון|kingstown:0.2` });
 
 
 
