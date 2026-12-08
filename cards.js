@@ -1,4 +1,4 @@
-// ---------- 🃏 משחקי קלפים (Tom 8 Dec 2026: "I want to add card games" - Yaniv, Durak, Solitaire, נסיך שחור) ----------
+// ---------- 🃏 משחקי קלפים (Tom 8 Dec 2026: "I want to add card games" - Yaniv, Durak, Solitaire; נסיך שחור was built in v2.34 and removed by Tom in v2.38) ----------
 // The shared engine for the turn games: a room of up to 5 seats, people and computer players (Tom: "friends +
 // computer" - the computer fills empty seats so you can always play). Each game is a rules object in CARD_GAMES
 // (yaniv.js, ...) with: id, name, ico, min, max, turnMs, botMs, autoMs(s), opts, init(seats, o, seed) -> state,
