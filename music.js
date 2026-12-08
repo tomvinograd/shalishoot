@@ -16,6 +16,9 @@ const MS_SEC = 40, MS_MAX = 8, MS_CLIP = 'https://p.scdn.co/mp3-preview/', MS_SP
 const MSX = { pack: 'mix', win: 10 };
 let MS = null;
 const msNow = () => Date.now() + (CLK.off || 0);
+// v2.31 (Tom: 'next song sometimes stays on the results and plays another song'): a phone's request can hang with no
+// answer (screen locked, network switch) - every send and every read now gives up after a few seconds and tries again
+const msRace = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(false), ms))]);
 const msName = () => (S.name || '').trim() || 'שחקן ' + (S.fb.u || 'xyz').slice(-3).toUpperCase();
 const msSong = (i) => { const x = MS_SONGS[i]; return x ? { i, id: x[0], clip: x[1], y: x[2], t: x[3], a: x[4], il: !!x[5] } : null; };
 const msY = (i) => (MS_SONGS[i] ? MS_SONGS[i][2] : 0);
@@ -185,7 +188,7 @@ function msCalc(v) {   // the whole game from the messages, in key order
     else if (o.ty === 'r' && o.u === st.host.u && !g.over && Number.isInteger(o.i) && Number.isInteger(o.s) && MS_SONGS[o.s]) {
       const last = g.rounds[g.rounds.length - 1];
       if (o.i === g.rounds.length && (!last || last.rev)) g.rounds.push({ i: o.i, s: o.s, at: o.t, pl: {}, res: null, rev: false });
-      else if (last && o.i === last.i && !last.rev) { last.s = o.s; last.at = o.t; last.pl = {}; }   // another song (this one did not load)
+      else if (last && o.i === last.i && !last.rev && o.s !== last.s) { last.s = o.s; last.at = o.t; last.pl = {}; }   // (the same song sent twice = a retry: nothing changes)   // another song (this one did not load)
     } else if (o.ty === 'p' && Number.isInteger(o.i) && Number.isInteger(o.pos)) {
       const r = g.rounds[g.rounds.length - 1], tl = g.tl[o.u];
       if (!r || r.rev || r.i !== o.i || !tl || r.pl[o.u] !== undefined || o.pos < 0 || o.pos > tl.length) continue;
@@ -218,7 +221,7 @@ async function msSend(o) {
     return true;
   }
   for (let k = 0; k < 4 && v && !v.dead; k++) {
-    const t0 = Date.now(), key = await post(v.topic, o);
+    const t0 = Date.now(), key = await msRace(post(v.topic, o), 6000);
     if (key) { if (typeof key === 'string') { clockFrom(key, t0, Date.now()); if (msTake(v, key, { u: v.me, t: keyTime(key), m: JSON.stringify(o) })) { msCalc(v); msShow(); } } return true; }
     await new Promise((r) => setTimeout(r, 600));
   }
@@ -229,7 +232,9 @@ function msOpen(code) {
   const poll = async () => {
     if (v.dead) return;
     try {
-      const r = await fbCall('/t/' + v.topic + '.json?orderBy=%22%24key%22' + (v.pk ? '&startAt=%22' + encodeURIComponent(v.pk) + '%22' : ''));
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
+      const r = await fbCall('/t/' + v.topic + '.json?orderBy=%22%24key%22' + (v.pk ? '&startAt=%22' + encodeURIComponent(v.pk) + '%22' : ''), { cache: 'no-store', signal: ac.signal });
+      clearTimeout(tm);
       if (r.ok) {
         const j = (await r.json()) || {};
         let ch = false;
@@ -371,7 +376,8 @@ function msMusicUi() {
   let h = '';
   if (host || v.here) {
     const can = r && !r.rev && !MSA.bad;
-    if (!r) h = `<button class="big" id="msGo">▶ השיר הראשון</button><div class="note">${v.solo ? 'הגבירו את הסאונד ' + msIc('i-speaker') : 'כולם מוכנים? הגבירו את הסאונד ' + msIc('i-speaker') + ' - הטלפון שלך משמיע'}</div>`;
+    if (v.goBusy) h = `<button class="big" id="msGo" disabled>⏳ עוברים לשיר${r ? ' הבא' : ''}...</button>`;
+    else if (!r) h = `<button class="big" id="msGo">▶ השיר הראשון</button><div class="note">${v.solo ? 'הגבירו את הסאונד ' + msIc('i-speaker') : 'כולם מוכנים? הגבירו את הסאונד ' + msIc('i-speaker') + ' - הטלפון שלך משמיע'}</div>`;
     else if (r.rev) h = host ? `<button class="big" id="msGo">▶ השיר הבא</button>` : `<div class="note">ממתינים ל${esc(nm16(v.st.host.n))} שיעביר/תעביר לשיר הבא</div>`;
     else if (MSA.bad && host) h = `<div class="fb">השיר לא נטען 😕</div><button class="big" id="msSkip">⏭ שיר אחר</button>`;
     else h = `<div class="row"><button id="msPP">${msPlaying() && MSA.s === r.s ? '⏸ עצירה' : '▶ השמעה'}</button><button id="msAgain">⏮ מההתחלה</button></div><div class="msbar"><i></i></div>`;
@@ -383,12 +389,19 @@ function msMusicUi() {
   }
   box.innerHTML = h;
   const b = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
-  b('msGo', () => {
-    const s = msNextSong(v);
+  b('msGo', async () => {
+    if (v.goBusy) return;
+    const i = v.g.rounds.length, s = v.goI === i && v.goS !== undefined ? v.goS : msNextSong(v);   // a retry sends the same song
     if (s === undefined) return toast('נגמרו השירים');
+    v.goBusy = true; v.goI = i; v.goS = s;
     msPlay(s, 0);
     v.sel = -1;
-    msSend({ ty: 'r', i: v.g.rounds.length, s });
+    msMusicUi();
+    const ok = await msSend({ ty: 'r', i, s });
+    v.goBusy = false;
+    if (MS !== v) return;
+    if (!ok) { msPause(); toast('אין חיבור לאינטרנט - לא עברנו לשיר הבא. נסו שוב'); }
+    msMusicUi();
   });
   b('msSkip', () => { const s = msNextSong(v); if (s === undefined) return toast('נגמרו השירים'); msPlay(s, 0); msSend({ ty: 'r', i: r.i, s }); });
   b('msPP', () => { if (msPlaying() && MSA.s === r.s) msPause(); else msPlay(r.s, MSA.s === r.s && MSA.el ? MSA.el.currentTime : host ? 0 : (msNow() - r.at) / 1000); });

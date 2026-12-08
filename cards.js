@@ -17,6 +17,7 @@ let CR = null;
 const crSt = () => { if (!S.cr || typeof S.cr !== 'object') S.cr = { g: {} }; if (!S.cr.g) S.cr.g = {}; return S.cr; };
 const crGs = (g) => { const c = crSt(); if (!c.g[g]) c.g[g] = { games: 0, wins: 0, o: {}, b: 2 }; return c.g[g]; };
 const crName = () => (S.name || '').trim() || 'שחקן ' + (S.fb.u || 'xyz').slice(-3).toUpperCase();
+const crRace = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(false), ms))]);   // a hung request gives up (see music.js v2.31)
 const crT = (v) => (v && v.solo ? Date.now() : Date.now() + (CLK.off || 0));
 
 // ---------- cards: 0-51 = suit * 13 + rank (rank 0 = A ... 12 = K; suits ♠ ♥ ♦ ♣), 52, 53 = jokers ----------
@@ -203,7 +204,7 @@ async function crSend(o) {
     return true;
   }
   for (let k = 0; k < 4 && v && !v.dead; k++) {
-    const t0 = Date.now(), key = await post(v.topic, o);
+    const t0 = Date.now(), key = await crRace(post(v.topic, o), 6000);
     if (key) { if (typeof key === 'string') { clockFrom(key, t0, Date.now()); if (crTake(v, key, { u: v.me, t: keyTime(key), m: JSON.stringify(o) })) { crCalc(v); crShow(); } } return true; }
     await new Promise((r) => setTimeout(r, 600));
   }
@@ -214,7 +215,9 @@ function crOpen(code) {
   const poll = async () => {
     if (v.dead) return;
     try {
-      const r = await fbCall('/t/' + v.topic + '.json?orderBy=%22%24key%22' + (v.pk ? '&startAt=%22' + encodeURIComponent(v.pk) + '%22' : ''));
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
+      const r = await fbCall('/t/' + v.topic + '.json?orderBy=%22%24key%22' + (v.pk ? '&startAt=%22' + encodeURIComponent(v.pk) + '%22' : ''), { cache: 'no-store', signal: ac.signal });
+      clearTimeout(tm);
       if (r.ok) {
         const j = (await r.json()) || {};
         let ch = false;
