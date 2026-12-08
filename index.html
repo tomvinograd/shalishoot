@@ -518,7 +518,7 @@ window.BOOT = (() => {
   <div class="card gcard" id="gQuiz"><div class="gi"><img src="ui/e-trivia.webp" alt=""></div><div class="gt"><b>שלישות</b><span class="gon homewaitc" id="gQuizWait" hidden><i></i><span></span></span><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span><span class="gon zero" data-on="quiz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gWordle"><div class="gi"><img src="ui/e-wordle.webp" alt=""></div><div class="gt"><b id="gWordleT">וורדל צבאי</b><span class="sub" id="gWordleSub"></span><span class="gon zero" data-on="wordle" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gMs"><div class="gi"><img src="ui/e-music.webp" alt=""></div><div class="gt"><b>ציר השירים</b><span class="sub">שיר מתנגן מספוטיפיי - ואתם מנחשים איפה הוא נכנס בציר הזמן שלכם. טלפון אחד משמיע, כולם משחקים</span><span class="gon zero" data-on="music" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
-  <div class="card gcard" id="gCr"><div class="gi"><span class="crhub">🃏</span></div><div class="gt"><b>משחקי קלפים</b><span class="sub">יניב, דורק, נסיך שחור וסוליטר יומי - עם חברים או נגד המחשב</span><span class="gon zero" data-on="cards" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
+  <div class="card gcard" id="gCr"><div class="gi"><img src="ui/e-cards.webp" alt=""></div><div class="gt"><b>משחקי קלפים</b><span class="sub">יניב, דורק, נסיך שחור וסוליטר יומי - עם חברים או נגד המחשב</span><span class="gon zero" data-on="cards" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gMtv"><div class="gi"><img src="ui/e-range.webp" alt=""></div><div class="gt"><b>מטווח</b><span class="sub" id="gMtvSub">כמה שניות יש ביממה? כוונו טווח - צר ופגע = הרבה נקודות. משימה יומית ודו-קרב</span><span class="gon zero" data-on="range" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gAm"><div class="gi"><img src="ui/e-until.webp" alt=""></div><div class="gt"><b>עד מתי (וכמה עוד)</b><span class="sub" id="gAmSub">מחזיקים, המספר עולה - ועוזבים כמה שיותר קרוב לתשובה. משימה יומית ודו-קרב</span><span class="gon zero" data-on="until" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gMz"><div class="gi"><img src="ui/e-matz.webp" alt=""></div><div class="gt"><b>מצא את המצ</b><span class="sub" id="gMzSub">📝 טקסטים + 🖼️ תמונות: מוצאים את המ״צ</span><span class="gon zero" data-on="matz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
@@ -1562,10 +1562,11 @@ const BG_ART = { base: ['bg-hub.webp', .55], welcome: ['bg-welcome.webp', .5], v
   amv: ['bg-until.webp', .55], amvArch: ['bg-until.webp', .7],
   mzv: ['bg-matz.webp', .58], mzvArch: ['bg-matz.webp', .7],
   arcd: ['bg-arcade.webp', .5],
-  msv: ['bg-music.webp', .5], };
+  msv: ['bg-music.webp', .5],
+  crd: ['bg-cards.webp', .45], crdGame: ['bg-cards.webp', .5], crdSol: ['bg-cards.webp', .5], };   // Tom's tent card-table painting (8 Dec)
 // v105: the rest of a game's pages (results, online...) take that game's painting; every other page the camouflage net.
 // Nothing during play (PLAY_SCREENS) or over the full-screen pages.
-const BG_PRE = [['mtv', 'bg-range.webp'], ['amv', 'bg-until.webp'], ['mzv', 'bg-matz.webp'], ['arcd', 'bg-arcade.webp'], ['msv', 'bg-music.webp'], ['wv', 'bg-wordle.webp'], ['vs', 'bg-trivia.webp'], ['end', 'bg-trivia.webp']];
+const BG_PRE = [['mtv', 'bg-range.webp'], ['amv', 'bg-until.webp'], ['mzv', 'bg-matz.webp'], ['arcd', 'bg-arcade.webp'], ['msv', 'bg-music.webp'], ['crd', 'bg-cards.webp'], ['wv', 'bg-wordle.webp'], ['vs', 'bg-trivia.webp'], ['end', 'bg-trivia.webp']];
 function playScr(id) { try { return PLAY_SCREENS.has(id); } catch (e) { return false; } }   // show() may run before PLAY_SCREENS exists
 function bgFor(id) {
   if (BG_ART[id]) return BG_ART[id];
@@ -3461,7 +3462,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 234;
+const APP_V = 235;
 let updInfo = null, updLater = 0, updRunning = false, updDone = 0;   // updDone = the version the banner already downloaded (v2.09)
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first

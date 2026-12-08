@@ -43,7 +43,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; position: relative; user-select: none; -webkit-user-select: none; transition: transform .12s; direction: ltr; }
 .pc b { font-size: 21px; line-height: 1; } .pc i { font-style: normal; font-size: 24px; line-height: 1; }
 .pc i.jk { font-size: 10px; font-weight: 800; } .pc.joker { color: #7b3fa6; } .pc.red { color: #c3271f; }
-.pc.back { background: repeating-linear-gradient(45deg, #56632a 0 5px, #414c1e 5px 10px); border: 2px solid #d9b950; }
+.pc.back { background: #56632a url(ui/card-back.webp) center / 100% 100% no-repeat; border: none; }   /* Tom's Gemini card back (sheet-cards, 8 Dec) */
 .pc.sel { transform: translateY(-13px); box-shadow: 0 0 0 3px var(--gold), 0 4px 8px rgba(0, 0, 0, .5); }
 .pc.pick { box-shadow: 0 0 0 3px var(--good), 0 0 14px rgba(143, 207, 106, .8); cursor: pointer; }
 .pc.dim { opacity: .55; }
@@ -63,7 +63,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .crfoe .bk { display: flex; justify-content: center; gap: 1px; margin: 2px 0; min-height: 19px; }
 .crfoe small { color: var(--dim); } .crfoe.on { border-color: var(--gold); box-shadow: 0 0 10px rgba(232, 195, 90, .5); } .crfoe.gone { opacity: .45; }
 .crtable { flex: 1 1 auto !important; min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  background: radial-gradient(ellipse at center, #3d5a2a 0%, #2a3d1c 70%, #22301a 100%); border: 3px solid #6b5a2e; border-radius: 22px; margin: 2px 0 6px; padding: 8px; box-shadow: inset 0 0 22px rgba(0, 0, 0, .5); }
+  background: radial-gradient(ellipse at center, rgba(61, 90, 42, .78) 0%, rgba(42, 61, 28, .82) 70%, rgba(34, 48, 26, .88) 100%); border: 3px solid #6b5a2e; border-radius: 22px; margin: 2px 0 6px; padding: 8px; box-shadow: inset 0 0 22px rgba(0, 0, 0, .5); }
 .crrow { display: flex; align-items: center; justify-content: center; gap: 16px; }
 .crdeck { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--khaki); font-size: 12px; }
 .crpile { display: flex; gap: 3px; align-items: center; min-height: 72px; flex-wrap: wrap; justify-content: center; max-width: 230px; }
