@@ -446,15 +446,16 @@ function crOptsUi() {
   $('crOpts').querySelectorAll('[data-sb]').forEach((b) => { b.onclick = () => { m.b = +b.dataset.sb; save(); crOptsUi(); }; });
 }
 function crRender(id) {   // go() calls this before showing a crd screen
+  if (id.startsWith('crdSol')) { if (typeof slRender === 'function') slRender(id); return; }
   if (id === 'crd') {
     $('crList').innerHTML = Object.values(CARD_GAMES).map((G) => `<div class="card" data-cg="${G.id}"><span class="ci">${G.ico}</span><span><b>${G.name}</b><small>${G.short}</small></span></div>`).join('');
-    $('crList').querySelectorAll('[data-cg]').forEach((c) => { c.onclick = () => { CRX.g = c.dataset.cg; go('crdGame'); }; });
+    $('crList').querySelectorAll('[data-cg]').forEach((c) => { c.onclick = () => { const G = CARD_GAMES[c.dataset.cg]; if (G.solo) return G.open(); CRX.g = G.id; go('crdGame'); }; });
     return;
   }
   if (id === 'crdBoard') { crRenderBoard(); return; }
   if (id !== 'crdGame') return;
   if (CR && !CR.dead && !CR.solo && !CR.over && CR.s) return;
-  const G = CARD_GAMES[CRX.g] || CARD_GAMES.yaniv; CRX.g = G.id;
+  const G = CARD_GAMES[CRX.g] && !CARD_GAMES[CRX.g].solo ? CARD_GAMES[CRX.g] : CARD_GAMES.yaniv; CRX.g = G.id;
   $('crgTitle').textContent = G.ico + ' ' + G.name; $('crgDesc').textContent = G.desc; $('crRules').innerHTML = G.rules;
   crOptsUi();
   $('crName').value = S.name || ''; $('crName').hidden = !!S.name;   // the name is set already: more room for the buttons
