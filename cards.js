@@ -4,6 +4,7 @@
 // (yaniv.js, ...) with: id, name, ico, min, max, turnMs, botMs, autoMs(s), opts, init(seats, o, seed) -> state,
 // turn(s) -> seat to move (-1 = an automatic step, e.g. the next round), apply(s, seat, move, t) -> bool,
 // bot(s, seat) -> move, result(s) -> {order: [seat...], win: [seat...]}, draw(v), tap(v, el), rules (html).
+// Move fields u, t, ty, k, s are the engine's (t = server time) - a game's own move fields must use other names.
 // Room /t/shcr-<code>: host {ty:'host', g, n, o, b: computer players}; players {ty:'join', n}; host {ty:'start', g,
 // seed, o, seats: [{u, n, b}]}; moves {ty:'m', k: move number, s: seat, ...} - the first valid one for each k counts;
 // {ty:'bye'} = left (the computer plays for them); {ty:'next', code} = the rematch room. Every phone works the whole
@@ -185,7 +186,7 @@ function crCalc(v) {   // the whole game from the messages, in key order
       if (o.s !== turn) continue;
       const sender = s.seats.findIndex((p) => p.u === o.u && !p.b);
       if (sender < 0) continue;
-      if (turn >= 0 && sender !== turn) { const p = s.seats[turn]; if (!p.b && !p.gone && (v.solo || o.t < s.at + G.turnMs)) continue; }
+      if (turn >= 0 && sender !== turn) { const p = s.seats[turn]; if (!p.b && !p.gone && !(G.forced && G.forced(s)) && (v.solo || o.t < s.at + G.turnMs)) continue; }   // forced = only one move possible (e.g. a pass): anyone may send it
       if (G.apply(s, o.s, o, o.t)) { s.k++; s.at = o.t; }
     } else if (o.ty === 'bye') { const p = s.seats.find((x) => x.u === o.u && !x.b); if (p) p.gone = true; }
     else if (o.ty === 'next' && o.u === st.host.u && /^[A-Z0-9]{5}$/.test(String(o.code))) st.next = o.code;
@@ -242,8 +243,9 @@ function crTick() {
   const turn = G.turn(s), humans = s.seats.filter((p) => !p.b && !p.gone);
   const mine = turn >= 0 && turn === v.mi;
   let due;
-  if (turn < 0) due = s.at + G.autoMs(s);
-  else { const p = s.seats[turn]; if (mine) { if (v.solo) return; due = s.at + G.turnMs; } else if (p.b || p.gone) due = s.at + G.botMs; else { if (v.solo) return; due = s.at + G.turnMs + 1500; } }
+  if (turn >= 0 && G.forced && G.forced(s)) due = s.at + (G.forcedMs || 400);
+  else if (turn < 0) due = s.at + G.autoMs(s);
+  else { const p = s.seats[turn]; if (mine) { if (v.solo) return; due = s.at + G.turnMs; } else if (p.b || p.gone) due = s.at + (G.botDelay ? G.botDelay(s) : G.botMs); else { if (v.solo) return; due = s.at + G.turnMs + 1500; } }
   if (!mine && !(humans[0] && humans[0].u === v.me)) due += 4000;   // the first person in the seat order sends; others step in later
   if (now < due || (v.sentK === s.k && now < v.sentAt + 6000)) return;
   v.sentK = s.k; v.sentAt = now;
@@ -273,6 +275,7 @@ function crShow() {   // after every change: the right screen for this game's st
   if (v.mi < 0) { crMsg('המשחק בחדר ' + v.code + ' כבר התחיל בלעדיך'); return; }
   if (v.s.over && crT(v) >= v.s.at + 5500) { crEnd(); return; }
   if (v.view !== 'play') { v.view = 'play'; v.sel = []; go('crdPlay'); }
+  $('crHand').className = 'crhand'; $('crHand').style.removeProperty('--ov');
   v.G.draw(v);
 }
 function crMsg(t) { crStop(); go('crdGame'); $('crgMsg').textContent = t; }
@@ -390,7 +393,7 @@ function crEnd() {
     go('crdEnd');
   }
   const won = R.win.includes(v.mi), names = R.win.map((i) => s.seats[i].n);
-  $('creTitle').textContent = won ? (R.win.length > 1 ? '🤝 תיקו בצמרת!' : '🏆 ניצחת!') : G.ico + ' ' + names.join(' + ') + ' ' + (R.win.length > 1 ? 'ניצחו' : 'ניצח/ה');
+  $('creTitle').textContent = G.title ? G.title(s, v.mi) : won ? (R.win.length > 1 ? '🤝 תיקו בצמרת!' : '🏆 ניצחת!') : G.ico + ' ' + names.join(' + ') + ' ' + (R.win.length > 1 ? 'ניצחו' : 'ניצח/ה');
   $('creSub').textContent = G.name + (G.endText ? ' · ' + G.endText(s) : '');
   $('creList').innerHTML = R.order.map((i, k) => { const p = s.seats[i]; return `<div class="it"><span class="t">${R.win.includes(i) ? '🏆' : k + 1 + '.'} ${p.b ? '🤖 ' : ''}${esc(i === v.mi ? p.n + ' (אני)' : p.n)}</span><span class="p">${esc(G.scoreText ? G.scoreText(s, i) : '')}</span></div>`; }).join('');
   const host = crIsHost(v);
