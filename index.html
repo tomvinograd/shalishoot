@@ -2233,6 +2233,10 @@ function openExt(id) {
     let idle = false; try { idle = ['menu', 'over'].includes(f.contentWindow.eval('state')) && !bdBusy(); } catch (e) { idle = false; }
     if (idle) { f.remove(); f = null; }
   }
+  if (f && id === 'run' && f.dataset.left) {   // the runner: back to it outside a run = a fresh copy (gets its updates)
+    let idle = false; try { const st = f.contentWindow.SR && f.contentWindow.SR.S.state; idle = st === 'menu' || st === 'over'; } catch (e) { idle = false; }
+    if (idle) { f.remove(); f = null; }
+  }
   if (f) delete f.dataset.left;
   if (!f) { f = document.createElement('iframe'); f.id = 'xf-' + id; f.src = g.url; f.allow = 'fullscreen; autoplay; clipboard-write; web-share'; $('xFrames').append(f); }
   for (const x of $('xFrames').children) x.hidden = x !== f;
@@ -3483,7 +3487,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 240;
+const APP_V = 241;
 let updInfo = null, updLater = 0, updRunning = false, updDone = 0;   // updDone = the version the banner already downloaded (v2.09)
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
