@@ -1338,7 +1338,14 @@ function match(q, n) {   // normalized text -> the answer on Claude's list, or n
 // "My answer is correct" reports: /t/shqc-<question id> (Claude reviews them and extends the lists).
 var DBOFF = false, DBLV = 'ok', DBST = null;   // the DB guard's word (see guardRead) - var: read early
 const FB = { key: 'AIzaSyCPNEfi4e5nUel_k9FMiUMkdGZL1-I5Rc4', db: 'https://glimmerisle-93c86-default-rtdb.europe-west1.firebasedatabase.app' };
-const net = (u, o) => (window.SHAL_FETCH || fetch)(u, o);
+// v2.39 (Tom: arcade boards don't record results): a request that never answers (screen locked, network switch) used to
+// hang forever - and with it the send queue (flush) and every later score. Now each request gives up after 20 s
+// (unless the caller brought its own AbortController).
+const net = (u, o) => {
+  o = o || {}; if (o.signal) return (window.SHAL_FETCH || fetch)(u, o);
+  const ac = typeof AbortController === 'function' ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), 20000);
+  return (window.SHAL_FETCH || fetch)(u, ac ? { ...o, signal: ac.signal } : o).finally(() => clearTimeout(tm));
+};
 let fbId = '', fbExp = 0, fbP = null;
 function fbTok(force) {
   if (!force && fbId && Date.now() < fbExp) return Promise.resolve(fbId);
@@ -1376,11 +1383,13 @@ async function fbCall(path, o) {
     return r;
   }
 }
+let postErr = 0;   // the last failed post's HTTP status (0 = no answer at all)
 async function post(topic, obj) {
+  postErr = 0;
   try {
     await fbTok();
     const r = await fbCall('/t/' + topic + '.json', { method: 'POST', body: JSON.stringify({ u: S.fb.u, t: { '.sv': 'timestamp' }, m: JSON.stringify(obj) }) });
-    if (!r.ok) return false;
+    if (!r.ok) { postErr = r.status; return false; }
     try { const j = await r.json(); return (j && j.name) || true; } catch (e) { return true; }
   } catch (e) { return false; }
 }
@@ -1402,11 +1411,20 @@ async function flush() {
   try {
     while (S.pend.length) {
       const it = S.pend[0];
-      if (!(await post(it.tp, it.m))) break;
+      if (!(await post(it.tp, it.m))) {
+        // v2.39: an item the database refuses for good no longer blocks everything behind it (400 = bad request,
+        // 401/403 after fbCall already retried with a fresh token = the rules say no)
+        if (postErr === 400 || postErr === 401 || postErr === 403) { S.pend.shift(); save(); continue; }
+        clearTimeout(flushRetry); flushRetry = setTimeout(flush, 30000);   // no network: try again in 30 s
+        break;
+      }
       S.pend.shift(); save();
+      if (typeof LBC === 'object') delete LBC[it.tp];   // the next look at that board downloads it fresh
     }
   } finally { flushing = false; }
 }
+let flushRetry = 0;
+addEventListener('online', () => flush());
 
 // ---------- rarity ----------
 // Free-plan diet: only the latest 400 answers of a question are read (plenty for the shares), and the result is kept on
@@ -3462,7 +3480,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 238;
+const APP_V = 239;
 let updInfo = null, updLater = 0, updRunning = false, updDone = 0;   // updDone = the version the banner already downloaded (v2.09)
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
@@ -3664,10 +3682,11 @@ function lbDaily(day, score) {
 function lbBackfill() { for (const [d, r] of Object.entries(S.daily)) if (r && Number.isFinite(+r.score)) lbDaily(+d, +r.score); }
 const LBC = {};   // topic -> { at, msgs }: a board opened again within 2 minutes is not downloaded again
 async function lbRead(topic) {
-  if (LBC[topic] && Date.now() - LBC[topic].at < 120000) return LBC[topic].msgs;
-  const msgs = await lbReadNet(topic);
-  if (msgs) LBC[topic] = { at: Date.now(), msgs };
-  return msgs;
+  let msgs = LBC[topic] && Date.now() - LBC[topic].at < 120000 ? LBC[topic].msgs : null;
+  if (!msgs) { msgs = await lbReadNet(topic); if (msgs) LBC[topic] = { at: Date.now(), msgs }; }
+  // v2.39: my own results still waiting to be sent show on the board right away
+  const mine = (S.pend || []).filter((p) => p.tp === topic).map((p) => ({ ...p.m, u: S.fb.u }));
+  return msgs && mine.length ? msgs.concat(mine) : msgs;
 }
 async function lbReadNet(topic) {
   try {
