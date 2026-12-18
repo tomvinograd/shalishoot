@@ -34,6 +34,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .msfoe { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; font-size: 13px; color: var(--dim); white-space: nowrap; max-width: 47%; overflow: hidden; text-overflow: ellipsis; }
 .msfoes.many { max-height: 84px; overflow-y: auto; overscroll-behavior: contain; gap: 4px; } .msfoes.many .msfoe { font-size: 12px; padding: 2px 8px; max-width: 31%; }
 #mseList { max-height: 40vh; max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain; }
+body:has(#msvPlay:not([hidden])) .kickbtn, body:has(#msvWait:not([hidden])) .kickbtn { bottom: calc(78px + env(safe-area-inset-bottom)); }   /* the admin's 🥾 above the lock / start button */
 .mslob { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; padding: 6px 4px 4px; } .mslob .msfoe { font-size: 12.5px; padding: 2px 9px; max-width: 48%; }
 .msfoe b { color: var(--khaki); } .msfoe.me { border-color: var(--gold); } .msfoe.done { color: var(--good); } .msfoe.ok b { color: var(--good); } .msfoe.no b { color: var(--bad); } .msfoe.gone { opacity: .45; }
 .msbox { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 10px 12px; margin: 0 0 8px; text-align: center; }
@@ -157,7 +158,7 @@ const msPlaying = () => !!(MSA.el && !MSA.el.paused && !MSA.el.ended && MSA.s >=
 // ---------- a game: messages -> state ----------
 function msNew(code, solo) {
   msStop();
-  return (MS = { code, topic: 'shms-' + code, solo: !!solo, me: S.fb.u || 'me', grp: true, msgs: new Map(), pk: '', n: 0, dead: false, over: false, st: { host: null, joins: [], start: null }, g: null, sel: -1, view: '', here: false, lastI: -1 });
+  return (MS = { code, topic: 'shms-' + code, solo: !!solo, me: S.fb.u || 'me', grp: true, msgs: new Map(), pk: '', n: 0, dead: false, over: false, st: { host: null, joins: [], start: null }, g: null, sel: -1, view: '', here: false, lastI: -1, kicked: new Set() });
 }
 function msStop() {
   if (!MS) return;
@@ -173,6 +174,10 @@ function msTake(v, k, m) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return false;
   o.u = m.u; o.t = +m.t || 0;
   v.msgs.set(k, o);
+  if (o.ty === 'kick' && !v.solo) kickOk(v.topic, o).then((ok) => {   // an admin removed a player (Tom 18 Dec): out of this room for good
+    if (!ok || MS !== v || v.kicked.has(o.who)) return;
+    v.kicked.add(o.who); v.lobbySig = ''; msCalc(v); msShow();
+  });
   return true;
 }
 const msFits = (tl, s, pos) => { const y = msY(s), a = tl[pos - 1], b = tl[pos]; return (a === undefined || msY(a) <= y) && (b === undefined || y <= msY(b)); };
@@ -182,9 +187,9 @@ function msCalc(v) {   // the whole game from the messages, in key order
   for (const k of [...v.msgs.keys()].sort()) {
     const o = v.msgs.get(k);
     if (o.ty === 'host' && !st.host) st.host = o;
-    else if (o.ty === 'join' && st.host && !st.start && o.u !== st.host.u && !st.joins.some((x) => x.u === o.u) && st.joins.length < MS_MAX - 1) st.joins.push(o);
+    else if (o.ty === 'join' && st.host && !st.start && o.u !== st.host.u && !st.joins.some((x) => x.u === o.u) && st.joins.length < MS_MAX - 1 && !v.kicked.has(o.u)) st.joins.push(o);
     else if (o.ty === 'start' && !st.start && st.host && o.u === st.host.u && Array.isArray(o.players) && Array.isArray(o.deck)) {
-      const players = o.players.slice(0, MS_MAX).map((p) => ({ u: String(p && p.u || ''), n: nm16(p && p.n), c: +(p && p.c) })).filter((p) => p.u && MS_SONGS[p.c]);
+      const players = o.players.slice(0, MS_MAX).map((p) => ({ u: String(p && p.u || ''), n: nm16(p && p.n), c: +(p && p.c) })).filter((p) => p.u && MS_SONGS[p.c] && (!v.kicked.has(p.u) || p.u === v.me));   // a kicked player leaves the game: nobody waits for them
       if (!players.length) continue;
       st.start = o;
       g = { players, tl: {}, rounds: [], win: o.win === 6 ? 6 : 10, deck: o.deck.filter((s) => Number.isInteger(s) && MS_SONGS[s]), pk: PACKS[o.pk] ? o.pk : 'mix', over: false, gone: new Set(), at0: o.t };
@@ -273,6 +278,7 @@ const msIsHost = (v) => !!(v && v.st.host && v.st.host.u === v.me);
 function msShow() {   // after every change: the right screen for this game's state
   const v = MS;
   if (!v || v.dead) return;
+  if (v.kicked.has(v.me)) { msMsg('🥾 מנהל/ת הוציא/ה אותך מהמשחק'); return; }
   if (!v.g) { if (!v.solo) msLobby(); return; }
   const g = v.g;
   if (!g.players.some((p) => p.u === v.me)) { msMsg('המשחק בחדר ' + v.code + ' כבר התחיל בלעדיך'); return; }
