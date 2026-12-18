@@ -12,7 +12,7 @@
 // this phone, no network, no timer.
 'use strict';
 const msIc = (f, big) => `<img class="uic" src="ui/${f}.webp" alt=""${big ? ' style="width:1.9em;height:1.9em;vertical-align:-.6em"' : ''}>`;   // painted icons (Tom's sheet-music)
-const MS_SEC = 40, MS_MAX = 8, MS_CLIP = 'https://p.scdn.co/mp3-preview/', MS_SP = 'https://open.spotify.com/track/';
+const MS_SEC = 40, MS_MAX = 20, MS_CLIP = 'https://p.scdn.co/mp3-preview/', MS_SP = 'https://open.spotify.com/track/';
 const MSX = { pack: 'mix', win: 10 };
 let MS = null;
 const msNow = () => Date.now() + (CLK.off || 0);
@@ -32,6 +32,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .msopts button.on { background: linear-gradient(#6b7a33, #4e5a24); border-color: #d9e08f; color: #fff; }
 .msfoes { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin: 0 0 6px; }
 .msfoe { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; font-size: 13px; color: var(--dim); white-space: nowrap; max-width: 47%; overflow: hidden; text-overflow: ellipsis; }
+.msfoes.many { max-height: 84px; overflow-y: auto; overscroll-behavior: contain; gap: 4px; } .msfoes.many .msfoe { font-size: 12px; padding: 2px 8px; max-width: 31%; }
+#mseList { max-height: 40vh; max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain; }
+.mslob { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; padding: 6px 4px 4px; } .mslob .msfoe { font-size: 12.5px; padding: 2px 9px; max-width: 48%; }
 .msfoe b { color: var(--khaki); } .msfoe.me { border-color: var(--gold); } .msfoe.done { color: var(--good); } .msfoe.ok b { color: var(--good); } .msfoe.no b { color: var(--bad); } .msfoe.gone { opacity: .45; }
 .msbox { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 10px 12px; margin: 0 0 8px; text-align: center; }
 .msbox .row { align-items: center; }
@@ -57,6 +60,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #msTl .msslot { margin: 3px 0; padding: 2px 8px; font-size: 13px; font-weight: 700; border: 1px dashed var(--line); border-image: none; background: none; box-shadow: none; color: var(--dim); border-radius: 10px; min-height: 26px; }
 #msTl .msslot:active { background: rgba(232, 195, 90, .15); }
 /* v1.99 (Tom): with many songs only the timeline scrolls - the song, the players and the lock button stay put */
+#msvWait:not([hidden]) { display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; height: 100dvh; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+#msvWait > * { flex: none; } #msvWait > #mswPlayers { flex: 0 1 auto; min-height: 90px; overflow-y: auto; overscroll-behavior: contain; }   /* a room of 20: only the names list scrolls, Start stays on screen */
 #msvPlay:not([hidden]) { display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; height: 100dvh; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 #msvPlay > * { flex: none; }
 #msvPlay > #msTl { flex: 1 1 auto; min-height: 110px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; position: relative; margin-bottom: 0; padding: 4px 2px;
@@ -286,6 +291,7 @@ function msLobby() {
   const v = MS, st = v.st;
   if (!st.host) return;
   const lobby = [st.host].concat(st.joins), host = msIsHost(v);
+  if (!host && lobby.length >= MS_MAX && !lobby.some((m) => m.u === v.me)) { msMsg('החדר ' + v.code + ' מלא (' + MS_MAX + ' שחקנים)'); return; }   // came in after the room filled up
   const sig = lobby.map((m) => m.u).join() + host;
   if (v.view === 'lobby' && v.lobbySig === sig) return;
   v.view = 'lobby'; v.lobbySig = sig;
@@ -293,7 +299,9 @@ function msLobby() {
   msWait('🎵 חדר ציר השירים', host ? 'הטלפון שלך משמיע את השירים - הגבירו! שלחו לחברים את הקוד או את הקישור, וכשכולם בפנים - מתחילים.' : 'אתם בחדר! השירים יתנגנו בטלפון של ' + nm16(st.host.n) + '. ממתינים שיתחיל.', v.code);
   $('mswInv').hidden = !host || lobby.length >= MS_MAX;
   $('mswPlayers').hidden = false;
-  $('mswPlayers').innerHTML = `<div class="it"><span class="t"><b>בחדר: ${lobby.length}/${MS_MAX}</b><small>שירים: ${PACKS[pk] || 'הכול'} · עד ${win === 6 ? 6 : 10} שירים בציר</small></span></div>` + lobby.map((m, k) => `<div class="it"><span class="t">${msIc(k ? 'i-phones' : 'i-speaker', 1)}${esc(nm16(m.n))}${m.u === v.me ? ' (אתם)' : ''}${k ? '' : ' · משמיע/ה'}</span></div>`).join('');
+  $('mswPlayers').innerHTML = `<div class="it"><span class="t"><b>בחדר: ${lobby.length}/${MS_MAX}</b><small>שירים: ${PACKS[pk] || 'הכול'} · עד ${win === 6 ? 6 : 10} שירים בציר</small></span></div>` + (lobby.length > 6   // a big room (up to 20): small name chips, so most names show without scrolling
+    ? `<div class="mslob">${lobby.map((m, k) => `<span class="msfoe${m.u === v.me ? ' me' : ''}">${k ? '' : '🔊 '}${esc(nm16(m.n))}${m.u === v.me ? ' (אתם)' : ''}</span>`).join('')}</div>`
+    : lobby.map((m, k) => `<div class="it"><span class="t">${msIc(k ? 'i-phones' : 'i-speaker', 1)}${esc(nm16(m.n))}${m.u === v.me ? ' (אתם)' : ''}${k ? '' : ' · משמיע/ה'}</span></div>`).join(''));
   $('mswStart').hidden = !host;
   $('mswStart').disabled = lobby.length < 2;
   $('mswStart').textContent = lobby.length < 2 ? 'ממתינים לשחקן נוסף...' : '▶ התחלת המשחק (' + lobby.length + ' שחקנים)';
@@ -301,9 +309,10 @@ function msLobby() {
 function msStartMsg(players) {
   const deck = msDeck(MSX.pack);
   if (deck.length < players.length + 30) return null;
-  // the start cards: one song each, at least 3 years apart from each other so nobody starts with a near twin
+  // the start cards: one song each, at least 3 years apart from each other so nobody starts with a near twin.
+  // A big room (up to 20, Tom 18 Dec) may not have enough years for that: then 2 years apart, then 1, then any other song.
   const st = [];
-  for (const s of deck) { if (st.length >= players.length) break; if (st.every((x) => Math.abs(msY(x) - msY(s)) >= 3)) st.push(s); }
+  for (const gap of [3, 2, 1, 0]) for (const s of deck) { if (st.length >= players.length) break; if (!st.includes(s) && st.every((x) => Math.abs(msY(x) - msY(s)) >= gap)) st.push(s); }
   return { ty: 'start', pk: MSX.pack, win: MSX.win, players: players.map((m, k) => ({ u: m.u, n: nm16(m.n), c: st[k] })), deck: deck.filter((s) => !st.includes(s)).slice(0, 150) };
 }
 $('mswStart').onclick = () => {
@@ -415,6 +424,7 @@ function msDraw() {
   if (r && r.i !== v.lastI) { v.lastI = r.i; v.sel = -1; if (!msIsHost(v) && v.here && !r.rev) msPlay(r.s, (msNow() - r.at) / 1000); }
   if (r && r.rev && v.revShown !== r.i) { v.revShown = r.i; if (!msIsHost(v) && v.here) msPause(); v.tlJump = 1; }
   $('msRound').textContent = r ? '🎵 שיר ' + (r.i + 1) : '🎵 ציר השירים';
+  $('msFoes').classList.toggle('many', g.players.length > 8);
   $('msFoes').innerHTML = g.players.map((p) => {
     const res = r && r.rev ? r.res[p.u] : null, placed = r && !r.rev && r.pl[p.u] !== undefined;
     const cls = (p.u === me ? ' me' : '') + (placed ? ' done' : '') + (res ? (res.ok ? ' ok' : ' no') : '') + (g.gone.has(p.u) ? ' gone' : '');
@@ -511,7 +521,7 @@ function msEnd() {
     $('mseList').hidden = true;
   } else {
     const iWon = winners.some((x) => x.p.u === v.me);
-    $('mseTitle').textContent = iWon ? (winners.length > 1 ? '🤝 תיקו בצמרת!' : '🏆 ניצחת!') : '🎵 ' + winners.map((x) => x.p.n).join(' + ') + ' ' + (winners.length > 1 ? 'ניצחו' : 'ניצח/ה');
+    $('mseTitle').textContent = iWon ? (winners.length > 1 ? '🤝 תיקו בצמרת!' : '🏆 ניצחת!') : (winners.length > 3 ? '🎵 תיקו בצמרת בין ' + winners.length + ' שחקנים' : '🎵 ' + winners.map((x) => x.p.n).join(' + ') + ' ' + (winners.length > 1 ? 'ניצחו' : 'ניצח/ה'));
     $('mseSub').textContent = g.rounds.length + ' שירים במשחק · ' + PACKS[g.pk];
     $('mseList').hidden = false;
     $('mseList').innerHTML = R.map((x, k) => `<div class="it"><span class="t">${x.n === top ? '🏆' : k + 1 + '.'} ${esc(x.p.u === v.me ? x.p.n + ' (אני)' : x.p.n)}</span><span class="p">${x.n}</span></div>`).join('');

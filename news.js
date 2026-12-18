@@ -4,6 +4,7 @@
 // To add details to a line, fill its i: short Hebrew lines for players. {v: version (0 = before versions were listed),
 // d: 'YYYY-MM-DD', t: the title, i: [details]}
 window.NEWS = [
+  {"v": 246, "d": "2026-12-18", "t": "ציר השירים: חדר עד 20 שחקנים", "i": []},
   {"v": 245, "d": "2026-12-09", "t": "תשובות חדשות שהתקבלו במשחק הטריוויה", "i": []},
   {"v": 244, "d": "2026-12-08", "t": "תשובות חדשות שהתקבלו במשחק הטריוויה", "i": []},
   {"v": 243, "d": "2026-12-08", "t": "בורחים מהמצ: סמל חדש וכפתורים מצוירים במשחק", "i": []},
