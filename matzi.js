@@ -517,7 +517,7 @@ if (!$('mzv').hidden) mzpCardRender();
 // Built like עד מתי's duel. A match = 4 rounds: a medium text, a medium picture, a hard text, a hard picture. Room
 // /t/shzv-<code>: host {ty:'host', n, grp}; players {ty:'join', n}; host {ty:'start', rounds: [{k:'t', id, l, x} |
 // {k:'p', lv, seed}], players: [{u, n}]} (1-on-1: on the first join; a room with friends: when the host presses start,
-// 2-8 players). Each player plays the round on their own screen against the same deadline (server time) and sends
+// 2-20 players). Each player plays the round on their own screen against the same deadline (server time) and sends
 // {ty:'res', i, f, n, w, p}. Round i starts ZV_REV after round i-1 ended (or 3.5 s after the start); it ends when
 // everyone sent, or at its time + 4 s (a silent player gets 0). {ty:'next', code} = a rematch room. Quick match: the
 // list /t/shzvlobby. Results /t/shmz-vs {r, n}; my record S.mz.vs; opponents S.h2h.mzv; invite gm 'mzv'; link #mzv=CODE.
@@ -538,7 +538,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <p class="fb" id="zvMsgT"></p>
   <button class="big" id="zvQuickBtn">🎲 חיפוש יריב</button>
   <p class="note" id="zvWaitN" style="text-align:center"></p>
-  <div class="row3"><button id="zvInvOnBtn">🟢 חבר מחובר</button><button id="zvRoomBtn">👥 חדר (עד 8)</button></div>
+  <div class="row3"><button id="zvInvOnBtn">🟢 חבר מחובר</button><button id="zvRoomBtn">👥 חדר (עד 20)</button></div>
   <div class="row"><input class="ans" id="zvCode" maxlength="5" placeholder="קוד חדר" style="direction:ltr;text-transform:uppercase;flex:1;min-width:0"><button id="zvJoinBtn">הצטרפות</button></div>
   <details class="card h2h"><summary>📊 היריבים שלי</summary><div class="list" id="zvH2H"></div></details>
 </section>
@@ -593,7 +593,7 @@ function zvTake(v, k, m) {
   else if (o.ty === 'start' && !st.start && st.host && o.u === st.host.u && Array.isArray(o.rounds) && Array.isArray(o.players)) {
     o.rounds = o.rounds.slice(0, 6).map((r) => (r && r.k === 't' && typeof r.x === 'string' ? { k: 't', id: String(r.id || 'x').slice(0, 40), l: LV(r.l), x: r.x.slice(0, 700) }
       : r && r.k === 'p' && Number.isFinite(+r.seed) ? { k: 'p', lv: LV(r.lv), seed: +r.seed >>> 0 } : null)).filter(Boolean);
-    o.players = o.players.slice(0, 8).map((p) => ({ u: String(p && p.u || ''), n: nm16(p && p.n) })).filter((p) => p.u);
+    o.players = o.players.slice(0, ROOM_MAX).map((p) => ({ u: String(p && p.u || ''), n: nm16(p && p.n) })).filter((p) => p.u);
     if (o.rounds.length) st.start = o;
   } else if (o.ty === 'res' && Number.isInteger(o.i) && o.i >= 0 && o.i < 6) {
     const a = st.res[o.i] || (st.res[o.i] = {});
@@ -766,14 +766,15 @@ function zvWait(title, text, code) {
   show('mzvWait');
 }
 function zvLobby() {   // a room with friends before the start
-  const v = ZV, st = v.st, lobby = [st.host].concat(st.joins).slice(0, 8), host = st.host.u === v.me;
+  const v = ZV, st = v.st, lobby = [st.host].concat(st.joins).slice(0, ROOM_MAX), host = st.host.u === v.me;
+  if (!host && !lobby.some((m) => m.u === v.me) && st.joins.some((m) => m.u === v.me)) { zvMsg('החדר ' + v.code + ' מלא (' + ROOM_MAX + ' שחקנים)'); return; }   // came in after the room filled up
   const sig = lobby.map((m) => m.u).join() + host;
   if (v.view === 'lobby' && v.lobbySig === sig) return;
   v.view = 'lobby'; v.lobbySig = sig;
   zvWait('👥 חדר מצא את המצ', host ? 'שלחו את הקישור או את הקוד לחברים, או הזמינו מי שמחובר. כשכולם בפנים - מתחילים.' : 'אתם בחדר! ממתינים שהמארח/ת יתחיל/תתחיל.', v.code);
-  $('zvwInv').hidden = lobby.length >= 8;
+  $('zvwInv').hidden = lobby.length >= ROOM_MAX;
   $('zvwPlayers').hidden = false;
-  $('zvwPlayers').innerHTML = `<div class="it"><span class="t"><b>בחדר: ${lobby.length}/8</b></span></div>` + lobby.map((m, k) => `<div class="it"><span class="t">${k ? '🎮' : '👑'} ${esc(nm16(m.n))}${m.u === v.me ? ' (אתם)' : ''}</span></div>`).join('');
+  $('zvwPlayers').innerHTML = roomPlayersHtml(lobby, v.me, (m) => nm16(m.n));
   $('zvwStart').hidden = !host;
   $('zvwStart').disabled = lobby.length < 2;
   $('zvwStart').textContent = lobby.length < 2 ? 'ממתינים לשחקן נוסף...' : '▶ התחלת המשחק (' + lobby.length + ' שחקנים)';
@@ -781,7 +782,7 @@ function zvLobby() {   // a room with friends before the start
 $('zvwStart').onclick = () => {
   const v = ZV;
   if (!v || v.starting || !v.st.host || v.st.host.u !== v.me) return;
-  const lobby = [v.st.host].concat(v.st.joins).slice(0, 8);
+  const lobby = [v.st.host].concat(v.st.joins).slice(0, ROOM_MAX);
   if (lobby.length < 2) return;
   v.starting = true; $('zvwStart').disabled = true;
   zvSend({ ty: 'start', rounds: zvRounds(), players: lobby.map((m) => ({ u: m.u, n: nm16(m.n) })) });

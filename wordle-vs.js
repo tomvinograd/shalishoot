@@ -24,6 +24,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .wvmini i { width: 8px; height: 8px; border-radius: 2px; background: #20270f; box-shadow: inset 0 0 0 1px var(--line); }
 .wvmini i.g { background: #4f9a3a; box-shadow: none; } .wvmini i.y { background: #c79a1e; box-shadow: none; } .wvmini i.x { background: #3a3f33; box-shadow: none; }
 .wvfoe.won b { color: var(--good); }
+/* a big room (up to 20, Tom 19 Dec): each foe = a small chip with their last row, the box scrolls so the board and keys stay on screen */
+#wvEndList:has(> .it:nth-child(5)) { max-height: 34vh; max-height: 34dvh; overflow-y: auto; overscroll-behavior: contain; }   /* the places of a big room scroll; the end box keeps its buttons on screen */
+.wvfoes.many { max-height: 92px; overflow-y: auto; overscroll-behavior: contain; gap: 4px; }
+.wvchip { display: inline-flex; align-items: center; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 2px 8px; font-size: 11.5px; color: var(--dim); max-width: 48%; }
+.wvchip b { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 70px; } .wvchip.won { border-color: var(--good); } .wvchip.won b { color: var(--good); }
+.wvchip .wvmini { grid-template-columns: repeat(5, 6px); gap: 1px; margin: 0; } .wvchip .wvmini i { width: 6px; height: 6px; }
 </style>`);
 document.body.insertAdjacentHTML('beforeend', `
 <section id="wvHome" class="screen" hidden>
@@ -34,7 +40,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <p class="fb" id="wvMsg"></p>
   <button class="big" id="wvQuickBtn">🎲 חיפוש יריב</button>
   <p class="note" id="wvWaitN" style="text-align:center"></p>
-  <div class="row3"><button id="wvInvOnBtn">🟢 חבר מחובר</button><button id="wvRoomBtn">👥 חדר (עד 8)</button></div>
+  <div class="row3"><button id="wvInvOnBtn">🟢 חבר מחובר</button><button id="wvRoomBtn">👥 חדר (עד 20)</button></div>
   <div class="row"><input class="ans" id="wvCode" maxlength="5" placeholder="קוד חדר" style="direction:ltr;text-transform:uppercase;flex:1;min-width:0"><button id="wvJoinBtn">הצטרפות</button></div>
   <details class="card h2h"><summary>📊 היריבים שלי</summary><div class="list" id="wvH2H"></div></details>
 </section>
@@ -95,7 +101,7 @@ function wvTake(v, k, m) {
   if (o.ty === 'host' && !st.host) st.host = o;
   else if (o.ty === 'join' && st.host && o.u !== st.host.u && !st.joins.some((x) => x.u === o.u) && !v.kicked.has(o.u)) st.joins.push(o);
   else if (o.ty === 'start' && !st.start && st.host && o.u === st.host.u && /^[a-v]{5}$/.test(String(o.w)) && Array.isArray(o.players)) {
-    o.players = o.players.slice(0, 8).map((p) => ({ u: String(p && p.u || ''), n: nm16(p && p.n) })).filter((p) => p.u && !v.kicked.has(p.u));
+    o.players = o.players.slice(0, ROOM_MAX).map((p) => ({ u: String(p && p.u || ''), n: nm16(p && p.n) })).filter((p) => p.u && !v.kicked.has(p.u));
     st.start = o;
   } else if (o.ty === 'g' && Number.isInteger(o.i) && o.i >= 0 && o.i < 6 && /^[012]{5}$/.test(String(o.c))) {
     const L = st.g[o.u] || (st.g[o.u] = {});
@@ -186,7 +192,13 @@ function wvGuess(i, w) {   // wordle.js calls this for every guess in a duel
   wvSend({ ty: 'g', i, c, win: c === '22222' ? 1 : 0 });
 }
 function wvFoes(R) {
-  const html = R.filter((x) => !x.me).map((x) => {
+  const foes = R.filter((x) => !x.me), many = foes.length > 5;
+  $('wvFoes').classList.toggle('many', many);
+  const html = many ? foes.map((x) => {   // a big room: name, the colours of their last row, status
+    const last = x.rows[x.rows.length - 1] || '';
+    let cells = ''; for (let k = 0; k < 5; k++) { const ch = last[k]; cells += `<i class="${ch === '2' ? 'g' : ch === '1' ? 'y' : ch === '0' ? 'x' : ''}"></i>`; }
+    return `<span class="wvchip${x.win ? ' won' : ''}"><b>${esc(x.n)}</b><span class="wvmini">${cells}</span>${x.win ? '✅' : x.done ? '❌' : x.rows.length + '/6'}</span>`;
+  }).join('') : foes.map((x) => {
     let cells = '';
     for (let r = 0; r < 6; r++) for (let k = 0; k < 5; k++) { const ch = (x.rows[r] || '')[k]; cells += `<i class="${ch === '2' ? 'g' : ch === '1' ? 'y' : ch === '0' ? 'x' : ''}"></i>`; }
     return `<div class="wvfoe${x.win ? ' won' : ''}"><b>${esc(x.n)}</b><div class="wvmini">${cells}</div>${x.win ? '✅ ' + wvClock(x.sec) : x.done ? '❌' : x.rows.length + '/6'}</div>`;
@@ -239,14 +251,15 @@ function wvWait(title, text, code) {
   show('wvWait');
 }
 function wvLobby() {   // a room with friends before the start
-  const v = WV, st = v.st, lobby = [st.host].concat(st.joins).slice(0, 8), host = st.host.u === v.me;
+  const v = WV, st = v.st, lobby = [st.host].concat(st.joins).slice(0, ROOM_MAX), host = st.host.u === v.me;
+  if (!host && !lobby.some((m) => m.u === v.me) && st.joins.some((m) => m.u === v.me)) { wvMsg('החדר ' + v.code + ' מלא (' + ROOM_MAX + ' שחקנים)'); return; }   // came in after the room filled up
   const sig = lobby.map((m) => m.u).join() + host;
   if (v.view === 'lobby' && v.lobbySig === sig) return;
   v.view = 'lobby'; v.lobbySig = sig;
   wvWait('👥 חדר וורדל', host ? 'שלחו את הקישור או את הקוד לחברים, או הזמינו מי שמחובר. כשכולם בפנים - מתחילים.' : 'אתם בחדר! ממתינים שהמארח/ת יתחיל/תתחיל.', v.code);
-  $('wvwInv').hidden = lobby.length >= 8;
+  $('wvwInv').hidden = lobby.length >= ROOM_MAX;
   $('wvwPlayers').hidden = false;
-  $('wvwPlayers').innerHTML = `<div class="it"><span class="t"><b>בחדר: ${lobby.length}/8</b></span></div>` + lobby.map((m, k) => `<div class="it"><span class="t">${k ? '🎮' : '👑'} ${esc(nm16(m.n))}${m.u === v.me ? ' (אתם)' : ''}</span></div>`).join('');
+  $('wvwPlayers').innerHTML = roomPlayersHtml(lobby, v.me, (m) => nm16(m.n));
   $('wvwStart').hidden = !host;
   $('wvwStart').disabled = lobby.length < 2;
   $('wvwStart').textContent = lobby.length < 2 ? 'ממתינים לשחקן נוסף...' : '▶ התחלת המשחק (' + lobby.length + ' שחקנים)';
@@ -254,7 +267,7 @@ function wvLobby() {   // a room with friends before the start
 $('wvwStart').onclick = () => {
   const v = WV;
   if (!v || v.starting || !v.st.host || v.st.host.u !== v.me) return;
-  const lobby = [v.st.host].concat(v.st.joins).slice(0, 8);
+  const lobby = [v.st.host].concat(v.st.joins).slice(0, ROOM_MAX);
   if (lobby.length < 2) return;
   v.starting = true; $('wvwStart').disabled = true;
   wvSend({ ty: 'start', w: wvPick(), m: wm(), players: lobby.map((m) => ({ u: m.u, n: nm16(m.n) })) });

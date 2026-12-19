@@ -273,7 +273,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <p class="fb" id="amVsMsg"></p>
   <button class="big" id="amQuickBtn">🎲 חיפוש יריב</button>
   <p class="note" id="amVsWaitN" style="text-align:center"></p>
-  <div class="row3"><button id="amInvOnBtn">🟢 חבר מחובר</button><button id="amRoomBtn">👥 חדר (עד 8)</button></div>
+  <div class="row3"><button id="amInvOnBtn">🟢 חבר מחובר</button><button id="amRoomBtn">👥 חדר (עד 20)</button></div>
   <div class="row"><input class="ans" id="amCode" maxlength="5" placeholder="קוד חדר" style="direction:ltr;text-transform:uppercase;flex:1;min-width:0"><button id="amJoinBtn">הצטרפות</button></div>
   <details class="card h2h"><summary>📊 היריבים שלי</summary><div class="list" id="amH2H"></div></details>
 </section>
@@ -676,7 +676,7 @@ function amRenderArch() {
 // ---------- online duel ----------
 // Copied from מטווח's duel (mataveh.js). A room is /t/shav-<code>. host {ty:'host', n, grp}; players {ty:'join', n}; host {ty:'start', qs: the 7 questions
 // themselves [{id, q, a, u, t}], players: [{u, n}]} (1-on-1: on the first join; a room with friends: when the host
-// presses start, 2-8 players). Answers {ty:'ans', i, v} (v = the locked number, null = no answer); points are counted
+// presses start, 2-20 players). Answers {ty:'ans', i, v} (v = the locked number, null = no answer); points are counted
 // from v on every phone. Question i: starts AM_REV after question i-1 ended (or 3.5 s after the start); it ends when everyone
 // answered, or AM_SEC + AM_HOLD + 3 s after it started (a silent player gets 0) - all by server time, so every phone runs the
 // same schedule. {ty:'next', code} = a rematch room. Quick match: the list /t/shalobby, like Block Duel's.
@@ -719,7 +719,7 @@ function avTake(v, k, m) {
   else if (o.ty === 'join' && st.host && o.u !== st.host.u && !st.joins.some((x) => x.u === o.u) && !v.kicked.has(o.u)) st.joins.push(o);
   else if (o.ty === 'start' && !st.start && st.host && o.u === st.host.u && Array.isArray(o.qs) && Array.isArray(o.players)) {
     o.qs = o.qs.slice(0, AM_PER).filter((q) => q && typeof q.q === 'string' && Number.isFinite(+q.a)).map((q) => ({ id: String(q.id), q: q.q.slice(0, 140), a: +q.a, u: String(q.u || '').slice(0, 20), t: q.t === 'y' ? 'y' : 'n' }));
-    o.players = o.players.slice(0, 8).map((p) => ({ u: String(p && p.u || ''), n: nm16(p && p.n) })).filter((p) => p.u);
+    o.players = o.players.slice(0, ROOM_MAX).map((p) => ({ u: String(p && p.u || ''), n: nm16(p && p.n) })).filter((p) => p.u);
     st.start = o;
   } else if (o.ty === 'ans' && Number.isInteger(o.i) && o.i >= 0 && o.i < AM_PER) {
     const a = st.ans[o.i] || (st.ans[o.i] = {});
@@ -870,14 +870,15 @@ function avWait(title, text, code) {
   show('amvWait');
 }
 function avLobby() {   // a room with friends before the start
-  const v = AV, st = v.st, lobby = [st.host].concat(st.joins).slice(0, 8), host = st.host.u === v.me;
+  const v = AV, st = v.st, lobby = [st.host].concat(st.joins).slice(0, ROOM_MAX), host = st.host.u === v.me;
+  if (!host && !lobby.some((m) => m.u === v.me) && st.joins.some((m) => m.u === v.me)) { avMsg('החדר ' + v.code + ' מלא (' + ROOM_MAX + ' שחקנים)'); return; }   // came in after the room filled up
   const sig = lobby.map((m) => m.u).join() + host;
   if (v.view === 'lobby' && v.lobbySig === sig) return;
   v.view = 'lobby'; v.lobbySig = sig;
   avWait('👥 חדר עד מתי', host ? 'שלחו את הקישור או את הקוד לחברים, או הזמינו מי שמחובר. כשכולם בפנים - מתחילים.' : 'אתם בחדר! ממתינים שהמארח/ת יתחיל/תתחיל.', v.code);
-  $('amwInv').hidden = lobby.length >= 8;
+  $('amwInv').hidden = lobby.length >= ROOM_MAX;
   $('amwPlayers').hidden = false;
-  $('amwPlayers').innerHTML = `<div class="it"><span class="t"><b>בחדר: ${lobby.length}/8</b></span></div>` + lobby.map((m, k) => `<div class="it"><span class="t">${k ? '🎮' : '👑'} ${esc(nm16(m.n))}${m.u === v.me ? ' (אתם)' : ''}</span></div>`).join('');
+  $('amwPlayers').innerHTML = roomPlayersHtml(lobby, v.me, (m) => nm16(m.n));
   $('amwStart').hidden = !host;
   $('amwStart').disabled = lobby.length < 2;
   $('amwStart').textContent = lobby.length < 2 ? 'ממתינים לשחקן נוסף...' : '▶ התחלת המשחק (' + lobby.length + ' שחקנים)';
@@ -885,7 +886,7 @@ function avLobby() {   // a room with friends before the start
 $('amwStart').onclick = () => {
   const v = AV;
   if (!v || v.starting || !v.st.host || v.st.host.u !== v.me) return;
-  const lobby = [v.st.host].concat(v.st.joins).slice(0, 8);
+  const lobby = [v.st.host].concat(v.st.joins).slice(0, ROOM_MAX);
   if (lobby.length < 2) return;
   v.starting = true; $('amwStart').disabled = true;
   const qs = amFresh(AM_PER).map((id) => { const q = amQ(id); return { id: q.id, q: q.q, a: q.a, u: q.u, t: q.t }; });
