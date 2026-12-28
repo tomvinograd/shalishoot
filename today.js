@@ -148,6 +148,7 @@ async function tdTop(d) {
   el.innerHTML = R.length ? R.slice(0, 5).map(row).join('') + (me >= 5 ? row(R[me], me) : '') : '<div class="note">עוד אין תוצאות היום - היו הראשונים!</div>';
 }
 function tdHubCard() {
+  const day = todayNo(); for (const [g, c] of [['quiz', 'gQuiz'], ['wordle', 'gWordle'], ['ksh', 'gKs'], ['mtv', 'gMtv'], ['amv', 'gAm'], ['mzv', 'gMz']]) $(c).querySelector('.gok').hidden = TDG.find((x) => x.id === g).pts(day) === null;   // ✔ on a daily game that is done
   const t = tdSum(todayNo()); $('gTdSub').textContent = !t.k ? t.n + ' משחקים קצרים, ציון אחד' : t.k < t.n ? 'שיחקתם ' + t.k + ' מתוך ' + t.n + ' · ' + t.s + ' נק׳' : '✔ סיימתם · ' + t.s + ' מתוך ' + t.n * 100;
 }
 $('gToday').onclick = () => go('tday');

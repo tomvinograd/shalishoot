@@ -223,11 +223,6 @@ document.querySelectorAll('#mzv [data-go], #mzvEnd [data-go], #mzvBoard [data-go
 
 // ---------- the games page, the game's home ----------
 function mzStreak() { const D = mzSt().days; let d = mzDay(), n = 0; if (!D[d]) d--; while (D[d]) { n++; d--; } return n; }
-function mzHubSub() {
-  const done = mzSt().days[mzDay()];
-  $('gMzSub').textContent = '📝 טקסטים + 🖼️ תמונות: מוצאים את המ״צ' +   // v116 (Tom): say there are texts AND pictures
-     (done ? ' · היום: ' + done.score + ' נק׳ ✔' : ' · האתגר היומי מחכה');
-}
 function mzRenderHome() {
   const x = mzSt(), d = mzDay(), done = x.days[d], st = mzStreak(), cur = x.cur;
   $('mzStreak').textContent = st > 0 ? '🔥 רצף ' + st : '🔍';
@@ -616,4 +611,3 @@ $('zaDel').onclick = async () => {
 // read the admin changes when the site opens and every 20 minutes
 mzAdmLoad().then(() => { if (!$('mzv').hidden) mzRenderHome(); });
 setInterval(() => { if (document.visibilityState === 'visible' && !DBOFF) mzAdmLoad(); }, 20 * 60000);
-if (typeof renderHub === 'function' && $('gMzSub')) mzHubSub();

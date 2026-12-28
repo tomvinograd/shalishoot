@@ -211,10 +211,6 @@ document.querySelectorAll('#mtv [data-go], #mtvEnd [data-go], #mtvBoard [data-go
 
 // ---------- the games page, the game's home ----------
 function mtStreak() { const D = mtSt().days; let d = mtDay(), n = 0; if (!D[d]) d--; while (D[d]) { n++; d--; } return n; }
-function mtHubSub() {
-  const d = mtDay(), done = mtSt().days[d];
-  $('gMtvSub').textContent = 'כמה שניות יש ביממה? כוונו טווח - צר ופגע = הרבה נקודות. משימה יומית ודו-קרב' + (done ? ' · היום: ' + done.score + ' נק׳ ✔' : ' · המטווח היומי מחכה');
-}
 function mtRenderHome() {
   const x = mtSt(), d = mtDay(), done = x.days[d], st = mtStreak(), cur = x.cur;
   $('mtStreak').textContent = st > 0 ? '🔥 רצף ' + st : '🎯';
@@ -888,4 +884,3 @@ $('maDel').onclick = async () => {
 // read the admin changes when the site opens and every 20 minutes
 mtAdmLoad().then(() => { if (!$('mtv').hidden) mtRenderHome(); });
 setInterval(() => { if (document.visibilityState === 'visible' && !DBOFF) mtAdmLoad(); }, 20 * 60000);
-if (typeof renderHub === 'function' && $('gMtvSub')) mtHubSub();

@@ -312,10 +312,6 @@ document.querySelectorAll('#amv [data-go], #amvEnd [data-go], #amvBoard [data-go
 
 // ---------- the games page, the game's home ----------
 function amStreak() { const D = amSt().days; let d = amDay(), n = 0; if (!D[d]) d--; while (D[d]) { n++; d--; } return n; }
-function amHubSub() {
-  const d = amDay(), done = amSt().days[d];
-  $('gAmSub').textContent = 'עד מתי שלט המנדט? מחזיקים, המספר עולה - ועוזבים כמה שיותר קרוב לתשובה. משימה יומית ודו-קרב' + (done ? ' · היום: ' + done.score + ' נק׳ ✔' : ' · האתגר היומי מחכה');
-}
 function amRenderHome() {
   const x = amSt(), d = amDay(), done = x.days[d], st = amStreak(), cur = x.cur;
   $('amStreak').textContent = st > 0 ? '🔥 רצף ' + st : '⏳';
@@ -1081,4 +1077,3 @@ $('aaDel').onclick = async () => {
 // read the admin changes when the site opens and every 20 minutes
 amAdmLoad().then(() => { if (!$('amv').hidden) amRenderHome(); });
 setInterval(() => { if (document.visibilityState === 'visible' && !DBOFF) amAdmLoad(); }, 20 * 60000);
-if (typeof renderHub === 'function' && $('gAmSub')) amHubSub();
