@@ -61,7 +61,7 @@ function remTick() {   // did a daily game end since the last look?
 function remOffer(left) {
   if (S.remAsk || remOn() || !sgPushOk() || Notification.permission === 'denied') return;
   const scr = document.querySelector('section.screen:not([hidden])');
-  if (['ngOv', 'instOv', 'adOv', 'invBar'].some((x) => $(x) && !$(x).hidden) || !$('chatP').hidden || (scr && PLAY_SCREENS.has(scr.id))) {
+  if (TD.run || ['ngOv', 'instOv', 'adOv', 'invBar'].some((x) => $(x) && !$(x).hidden) || !$('chatP').hidden || (scr && PLAY_SCREENS.has(scr.id))) {
     if (left !== 0) setTimeout(() => remOffer((left || 30) - 1), 3000);   // something is open or a game is on: a little later
     return;
   }
@@ -71,4 +71,83 @@ function remOffer(left) {
 }
 setInterval(remTick, 4000); setTimeout(remTick, 2500);
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.go === 'today') tdOpen(); });
-function tdOpen() { if (S.name) go('hub'); else $('bGames').click(); }
+function tdOpen() { if (S.name) go('tday'); else $('bGames').click(); }
+
+// ---------- the "today" page (29 Dec 2026): all the daily games in a row, one total ----------
+// Every game gives 0-100. A new daily game: one more line here. pts(d) = its points on day d (null = not played),
+// go() = open today's game, end = the screens on which "next" may show.
+const td100 = (x) => Math.max(0, Math.min(100, Math.round(x)));
+const tdOf = (st, day, d) => { try { return st().days[day() + d - todayNo()] || null; } catch (e) { return null; } };
+const TD_WP = [100, 100, 90, 80, 70, 60];
+const TDG = [
+  { id: 'quiz', n: 'שלישות', e: '🎖️', im: 'e-trivia', end: ['end'], pts: (d) => (S.daily[d] ? td100(S.daily[d].score / 7) : null), go: () => (S.cur && S.cur.mode === 'daily' && S.cur.day === todayNo() ? resume() : startGame('daily')) },
+  { id: 'wordle', n: 'וורדל', e: '🟩', im: 'e-wordle', end: ['wordle'], pts: (d) => { const L = ['r', 'h'].map((m) => S.wd && S.wd[m] && S.wd[m].days && S.wd[m].days[d]).filter((x) => x && x.st).map((x) => (x.st === 'win' ? TD_WP[x.g.length - 1] : 20)); return L.length ? Math.max(...L) : null; }, go: () => { S.wdTab = 'day'; go('wordle'); wOpen('day'); } },
+  { id: 'mtv', n: 'מטווח', e: '🎯', im: 'e-range', end: ['mtvEnd'], pts: (d) => { const x = tdOf(mtSt, mtDay, d); return x ? td100(x.score / 7) : null; }, go: () => mtStart('day', mtDay()) },
+  { id: 'amv', n: 'עד מתי', e: '⏳', im: 'e-until', end: ['amvEnd'], pts: (d) => { const x = tdOf(amSt, amDay, d); return x ? td100(x.score / 7) : null; }, go: () => amStart('day', amDay()) },
+  { id: 'mzv', n: 'מצא את המצ', e: '🔍', im: 'e-matz', end: ['mzvEnd'], pts: (d) => { const x = tdOf(mzSt, mzDay, d); return x ? td100(100 * x.score / (x.res.reduce((t, r) => t + (r.n || 0) * 10, 0) + 90)) : null; }, go: () => { mzSt().tab = 't'; mzStart('day', mzDay()); } },
+];
+const TD = { run: false, cur: '' };
+function tdSum(d) { let s = 0, k = 0; for (const g of TDG) { const p = g.pts(d); if (p !== null) { s += p; k++; } } return { s, k, n: TDG.length }; }
+const tdNextG = () => TDG.find((g) => g.pts(todayNo()) === null);
+function tdPlay(g) { TD.run = true; TD.cur = g.id; $('tdNext').hidden = true; g.go(); }
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+.tdtop { text-align: center; margin: 2px 0 8px; } .tdtop b { display: block; font-size: 46px; line-height: 1; font-weight: 900; color: var(--gold); direction: ltr; } .tdtop b small { font-size: 20px; color: var(--dim); font-weight: 700; } .tdtop span { color: var(--dim); font-size: 14px; }
+.tdr { display: flex; align-items: center; gap: 10px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 5px 12px 5px 14px; margin: 0 0 6px; cursor: pointer; min-height: 46px; box-sizing: border-box; } .tdr img { width: 38px; height: 38px; flex: none; } .tdr b { flex: 1; font-size: 18px; } .tdr i { font-style: normal; font-weight: 900; font-size: 19px; color: var(--good); } .tdr.wait i { color: var(--gold); } .tdr.now { border-color: var(--gold); }
+#tdNext { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #10150a 32%); } #tdNext button { margin: 0 auto; max-width: 520px; display: block; }
+body.tdrun .screen { padding-bottom: 104px; } body.tdrun .kickbtn, body.tdrun #chatB { bottom: 96px; }
+</style>`);
+document.body.insertAdjacentHTML('beforeend', `
+<section id="tday" class="screen" hidden>
+  <div class="top"><button class="small" id="tdHub">→ למשחקים</button><span class="pill" id="tdSt"></span></div>
+  <div class="tdtop"><b id="tdTot"></b><span id="tdSub"></span></div>
+  <div id="tdL"></div>
+  <button class="big" id="tdGo"></button>
+  <div class="card hmore"><div class="hsec">🏆 המובילים היום</div><div id="tdTop"></div></div>
+</section>
+<div id="tdNext" hidden><button class="big" id="tdNextB"></button></div>`);
+$('tdHub').onclick = () => go('hub');
+function tdRender() {
+  const d = todayNo(), t = tdSum(d), nx = tdNextG(), st = tdStreak();
+  $('tdSt').textContent = st > 0 ? '🔥 רצף ' + st : '☀️ היום'; $('tdTot').innerHTML = t.s + '<small> / ' + t.n * 100 + '</small>';
+  $('tdSub').textContent = !t.k ? t.n + ' משחקים קצרים, אותם לכולם היום' : nx ? 'שיחקתם ' + t.k + ' מתוך ' + t.n : 'סיימתם את היום! משחקים חדשים בעוד ' + untilTomorrow() + ' שעות';
+  $('tdL').innerHTML = TDG.map((g) => { const p = g.pts(d); return `<div class="tdr${p === null ? ' wait' : ''}${g === nx ? ' now' : ''}" data-g="${g.id}"><img src="ui/${g.im}.webp" alt=""><b>${g.n}</b><i>${p === null ? '▶' : p}</i></div>`; }).join('');
+  $('tdL').querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { const g = TDG.find((x) => x.id === b.dataset.g); if (g.pts(todayNo()) === null) tdPlay(g); else { TD.run = false; go(g.id === 'quiz' ? 'home' : g.id); } }; });
+  $('tdGo').textContent = !nx ? '📤 שיתוף הציון' : t.k ? '▶ הבא: ' + nx.n : '▶ מתחילים';
+  $('tdGo').onclick = () => (nx ? tdPlay(nx) : tdShare());
+  tdPost(); tdTop(d);
+}
+async function tdShare() {
+  const d = todayNo(), t = tdSum(d), st = tdStreak();
+  const text = '☀️ היום בשלישות #' + d + ': ' + t.s + '/' + t.n * 100 + (st > 1 ? ' · 🔥 ' + st : '') + '\n' + TDG.map((g) => { const p = g.pts(d); return g.e + ' ' + g.n + ': ' + (p === null ? '-' : p); }).join('\n') + '\nמי עוקף אותי?\n' + location.origin + location.pathname + '#today';
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('הציון הועתק'); } catch (e) { prompt('העתיקו:', text); }
+}
+// /t/shtd-d<day> {s, k, n}: the total so far, sent again after every daily game (the last one of a player counts)
+function tdPost() {
+  const d = todayNo(), t = tdSum(d), was = S.tdP && S.tdP.d === d ? S.tdP.k : 0;
+  if (!S.name || t.k <= was) return;
+  S.tdP = { d, k: t.k }; S.pend = S.pend.filter((p) => p.tp !== 'shtd-d' + d); S.pend.push({ tp: 'shtd-d' + d, m: { s: t.s, k: t.k, n: S.name } }); save(); flush(); delete LBC['shtd-d' + d];
+}
+async function tdTop(d) {
+  const el = $('tdTop'); if (!el.innerHTML) el.innerHTML = '<div class="note">טוענים...</div>';
+  await namesLoad(); const msgs = await lbRead('shtd-d' + d); if ($('tday').hidden) return;
+  if (!msgs) { el.innerHTML = '<div class="note">אין חיבור לאינטרנט</div>'; return; }
+  const P = new Map(); for (const o of msgs) if (Number.isFinite(+o.s)) P.set(o.u, { u: o.u, n: String(o.n || '').slice(0, 16), v: Math.max(0, Math.min(TDG.length * 100, Math.round(+o.s))) });
+  const R = [...P.values()].sort((a, b) => b.v - a.v), me = R.findIndex((x) => x.u === S.fb.u);
+  const row = (x, i) => `<div class="lbrow ${x.u === S.fb.u ? 'me' : ''}"><span class="n">${MEDAL[i] || i + 1}</span><span class="t">${esc(boardName(x))}${x.u === S.fb.u ? ' (אתם)' : ''}</span><span class="v">${x.v}</span></div>`;
+  el.innerHTML = R.length ? R.slice(0, 5).map(row).join('') + (me >= 5 ? row(R[me], me) : '') : '<div class="note">עוד אין תוצאות היום - היו הראשונים!</div>';
+}
+function tdHubCard() {
+  const t = tdSum(todayNo()); $('gTdSub').textContent = !t.k ? t.n + ' משחקים קצרים, ציון אחד' : t.k < t.n ? 'שיחקתם ' + t.k + ' מתוך ' + t.n + ' · ' + t.s + ' נק׳' : '✔ סיימתם · ' + t.s + ' מתוך ' + t.n * 100;
+}
+$('gToday').onclick = () => go('tday');
+$('tdNextB').onclick = () => { const nx = tdNextG(); $('tdNext').hidden = true; if (nx) tdPlay(nx); else { TD.run = false; go('tday'); } };
+setInterval(() => {   // in a row: when today's game of this turn is over, its results page gets a "next" button
+  if (tdSum(todayNo()).k) tdPost();
+  const scr = (document.querySelector('section.screen:not([hidden])') || {}).id, g = TD.run && TDG.find((x) => x.id === TD.cur);
+  let on = false;
+  if (g) { if (g.end.includes(scr)) on = g.pts(todayNo()) !== null; else if (scr === 'hub' || scr === 'base' || scr === 'tday') TD.run = false; }
+  if (on) { const nx = tdNextG(), t = tdSum(todayNo()); $('tdNextB').textContent = nx ? '▶ הבא: ' + nx.n + ' (' + (t.k + 1) + '/' + t.n + ')' : '🏁 לסיכום היום'; }
+  if ($('tdNext').hidden === on) { $('tdNext').hidden = !on; document.body.classList.toggle('tdrun', on); }
+}, 500);
