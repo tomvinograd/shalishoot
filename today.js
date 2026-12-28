@@ -104,6 +104,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <div id="tdL"></div>
   <button class="big" id="tdGo"></button>
   <div class="tdr wait" id="tdLg" style="margin-top:10px"><img src="ui/i-trophy.webp" alt=""><b></b><i style="font-size:15px"></i></div>
+  <div class="tdr wait" id="tdRun"><img src="ui/e-run.webp" alt=""><b>הריצה היומית</b><i style="font-size:15px"></i></div>
   <div class="card hmore"><div class="hsec">🏆 המובילים היום</div><div id="tdTop"></div></div>
 </section>
 <div id="tdNext" hidden><button class="big" id="tdNextB"></button></div>`);
@@ -117,6 +118,8 @@ function tdRender() {
   $('tdGo').textContent = !nx ? '📤 שיתוף הציון' : t.k ? '▶ הבא: ' + nx.n : '▶ מתחילים';
   $('tdGo').onclick = () => (nx ? tdPlay(nx) : tdShare());
   tdPost(true); tdTop(d); lgCard();
+  let run = ''; try { const [x, y] = (localStorage.getItem('soldierrun.dbest') || '').split(':'); if (x === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })) run = y; } catch (e) { /* no storage */ }   // the runner is on the same site; not part of the total: it can be run again and again
+  $('tdRun').querySelector('i').textContent = run || '▶'; $('tdRun').onclick = () => openExt('run');
 }
 async function tdShare() {
   const d = todayNo(), t = tdSum(d), st = tdStreak();
