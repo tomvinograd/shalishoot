@@ -531,6 +531,7 @@ window.BOOT = (() => {
   <div class="card gcard" id="gQuiz"><div class="gi"><img src="ui/e-trivia.webp" alt=""></div><div class="gt"><b>שלישות</b><span class="gon homewaitc" id="gQuizWait" hidden><i></i><span></span></span><span class="sub" id="gQuizSub">7 שאלות. תשובה נכונה שמעטים חושבים עליה = דרגה גבוהה. גם דו-קרב וחדרים.</span><span class="gon zero" data-on="quiz" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gWordle"><div class="gi"><img src="ui/e-wordle.webp" alt=""></div><div class="gt"><b id="gWordleT">וורדל צבאי</b><span class="sub" id="gWordleSub"></span><span class="gon zero" data-on="wordle" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gKs"><div class="gi"><img src="ui/e-kesh.webp" alt=""></div><div class="gt"><b>קשרים</b><span class="sub" id="gKsSub"></span><span class="gon zero" data-on="conn" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
+  <div class="card gcard" id="gMor"><div class="gi"><img src="ui/e-more.webp" alt=""></div><div class="gt"><b>מה יותר?</b><span class="sub">מה גבוה יותר? מי נולד קודם? עונים עד הטעות הראשונה, לבד או נגד חברים</span><span class="gon zero" data-on="more" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gMs"><div class="gi"><img src="ui/e-music.webp" alt=""></div><div class="gt"><b>ציר השירים</b><span class="sub">שיר מתנגן מספוטיפיי - ואתם מנחשים איפה הוא נכנס בציר הזמן שלכם. טלפון אחד משמיע, כולם משחקים</span><span class="gon zero" data-on="music" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gInf"><div class="gi"><img src="ui/e-infil.webp" alt=""></div><div class="gt"><b>המסתנן</b><span class="sub">כולם יודעים את המילה הסודית, חוץ מאחד. משחק לחבורה, גם על טלפון אחד</span><span class="gon zero" data-on="infil" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
   <div class="card gcard" id="gMtv"><div class="gi"><img src="ui/e-range.webp" alt=""></div><div class="gt"><b>מטווח</b><span class="sub" id="gMtvSub">כמה שניות יש ביממה? כוונו טווח - צר ופגע = הרבה נקודות. משימה יומית ודו-קרב</span><span class="gon zero" data-on="range" hidden><i></i><span></span></span></div><div class="go">◀</div></div>
@@ -586,7 +587,7 @@ window.BOOT = (() => {
   <h2>💡 רעיונות ודיווחים</h2>
   <div class="tabs2"><button id="ideaK-game" class="on">🎮 משחק</button><button id="ideaK-fix">🔧 שיפור</button><button id="ideaK-bug">🐞 באג</button></div>
   <p class="note" style="text-align:center" id="ideaNote"></p>
-  <select class="ans" id="ideaG" hidden style="margin-bottom:8px"><option value="">על איזה משחק? (לא חובה)</option><option value="site">האתר כולו</option><option value="quiz">שלישות</option><option value="wordle">וורדל צבאי</option><option value="range">מטווח</option><option value="until">עד מתי (וכמה עוד)</option><option value="matz">מצא את המצ</option><option value="arcade">משחקי ארקייד</option><option value="music">ציר השירים</option><option value="cards">משחקי קלפים</option><option value="infil">המסתנן</option><option value="conn">קשרים</option><option value="think">משחקי חשיבה</option><option value="blocks">דו-קרב בלוקים</option><option value="bricks">שוברים רטרו</option><option value="run">בורחים מהמצ</option><option value="chat">הצ'אט</option></select>
+  <select class="ans" id="ideaG" hidden style="margin-bottom:8px"><option value="">על איזה משחק? (לא חובה)</option><option value="site">האתר כולו</option><option value="quiz">שלישות</option><option value="wordle">וורדל צבאי</option><option value="range">מטווח</option><option value="until">עד מתי (וכמה עוד)</option><option value="matz">מצא את המצ</option><option value="arcade">משחקי ארקייד</option><option value="music">ציר השירים</option><option value="cards">משחקי קלפים</option><option value="infil">המסתנן</option><option value="conn">קשרים</option><option value="more">מה יותר?</option><option value="think">משחקי חשיבה</option><option value="blocks">דו-קרב בלוקים</option><option value="bricks">שוברים רטרו</option><option value="run">בורחים מהמצ</option><option value="chat">הצ'אט</option></select>
   <textarea class="ans" id="ideaIn" rows="6" maxlength="600" dir="auto"></textarea>
   <p class="fb" id="ideaFb"></p>
   <button class="big" id="ideaGo">📨 שליחת הרעיון</button>
@@ -1714,6 +1715,7 @@ $('gArc').onclick = () => go('arcd');
 $('gMs').onclick = () => go('msv');
 $('gInf').onclick = () => go('inf');
 $('gKs').onclick = () => go('ksh');
+$('gMor').onclick = () => go('mor');
 $('gCr').onclick = () => go('crd');
 // ---------- chat: the general room, personal chats, who is online ----------
 // General room per mode: /t/shchat (Haredi mode /t/shchath), messages { ty: 'msg', n: name, x: text (200 max) }; an
@@ -1734,7 +1736,7 @@ function dmTopic(u) {
   for (const c of key) { a ^= c.charCodeAt(0); a = Math.imul(a, 16777619) >>> 0; b ^= c.charCodeAt(0); b = Math.imul(b, 2246822519) >>> 0; b ^= b >>> 13; }
   return 'shdm-' + a.toString(36) + b.toString(36);
 }
-const GAME_NAME = { quiz: 'שלישות', wordle: 'וורדל', range: 'מטווח', until: 'עד מתי (וכמה עוד)', matz: 'מצא את המצ', arcade: 'משחקי ארקייד', music: 'ציר השירים', cards: 'משחקי קלפים', infil: 'המסתנן', conn: 'קשרים', think: 'משחקי חשיבה', blocks: 'דו-קרב בלוקים', bricks: 'שוברים רטרו', run: 'בורחים מהמצ', hub: 'בדף המשחקים', base: 'בדף הראשי', sg: 'בש.ג' };
+const GAME_NAME = { quiz: 'שלישות', wordle: 'וורדל', range: 'מטווח', until: 'עד מתי (וכמה עוד)', matz: 'מצא את המצ', arcade: 'משחקי ארקייד', music: 'ציר השירים', cards: 'משחקי קלפים', infil: 'המסתנן', conn: 'קשרים', more: 'מה יותר?', think: 'משחקי חשיבה', blocks: 'דו-קרב בלוקים', bricks: 'שוברים רטרו', run: 'בורחים מהמצ', hub: 'בדף המשחקים', base: 'בדף הראשי', sg: 'בש.ג' };
 const CHAT = { view: 'g', rooms: {}, poll: 0, lastSend: 0, inbox: { lastKey: '', loaded: false } };
 function chatRoom(topic) {
   if (!CHAT.rooms[topic]) CHAT.rooms[topic] = { topic, msgs: new Map(), keys: [], lastKey: '', es: null };
@@ -1884,7 +1886,7 @@ function chatRender(stick) {
     L.innerHTML = ppl.length ? ppl.map((x) => `<div class="cpl"><i></i><span class="t">${esc(x.n)}${x.u === S.fb.u ? ' (אתם)' : ''}<small>${esc(x.w ? '⚔️ מחפש/ת יריב בשלישות' : GAME_NAME[x.g] || '')}</small></span>` +
       (x.u !== S.fb.u && x.named ? (gc ? (INV.gsent.has(x.u + gc) ? '<button class="small" disabled>✔ הוזמן/ה</button>' : `<button class="small" data-ginv="${esc(x.u)}" data-n="${esc(x.n)}" title="הזמנה לחדר הקבוצתי">📨 להזמין</button>`)
         : `<button class="small${CHAT.pick === x.u ? ' on' : ''}" data-pick="${esc(x.u)}" title="הזמנה לדו-קרב">⚔️</button>`) + `<button class="small" data-dm="${esc(x.u)}" data-n="${esc(x.n)}">✉️</button>` : '') + '</div>' +
-      (!gc && CHAT.pick === x.u && x.u !== S.fb.u && x.named ? `<div class="cpick"><span>לאיזה משחק?</span><button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}">🎖️ שלישות</button><button class="small" data-wvinv="${esc(x.u)}" data-n="${esc(x.n)}">🟩 וורדל</button><button class="small" data-mtinv="${esc(x.u)}" data-n="${esc(x.n)}">🎯 מטווח</button><button class="small" data-aminv="${esc(x.u)}" data-n="${esc(x.n)}">⏳ עד מתי</button><button class="small" data-mzinv="${esc(x.u)}" data-n="${esc(x.n)}">🔍 מצא את המצ</button><button class="small" data-bdinv="${esc(x.u)}" data-n="${esc(x.n)}">🧱 בלוקים</button><button class="small" data-scinv="${esc(x.u)}" data-n="${esc(x.n)}">🚀 קרב יריות ביחד</button><button class="small" data-msinv="${esc(x.u)}" data-n="${esc(x.n)}">🎵 ציר השירים</button><button class="small" data-gm="if" data-rginv="${esc(x.u)}" data-n="${esc(x.n)}">🕵️ המסתנן</button><button class="small" data-crinv="${esc(x.u)}" data-cg="yaniv" data-n="${esc(x.n)}">🃏 יניב</button><button class="small" data-crinv="${esc(x.u)}" data-cg="durak" data-n="${esc(x.n)}">🤡 דורק</button></div>` : '')).join('') +
+      (!gc && CHAT.pick === x.u && x.u !== S.fb.u && x.named ? `<div class="cpick"><span>לאיזה משחק?</span><button class="small" data-inv="${esc(x.u)}" data-n="${esc(x.n)}">🎖️ שלישות</button><button class="small" data-wvinv="${esc(x.u)}" data-n="${esc(x.n)}">🟩 וורדל</button><button class="small" data-mtinv="${esc(x.u)}" data-n="${esc(x.n)}">🎯 מטווח</button><button class="small" data-aminv="${esc(x.u)}" data-n="${esc(x.n)}">⏳ עד מתי</button><button class="small" data-mzinv="${esc(x.u)}" data-n="${esc(x.n)}">🔍 מצא את המצ</button><button class="small" data-bdinv="${esc(x.u)}" data-n="${esc(x.n)}">🧱 בלוקים</button><button class="small" data-scinv="${esc(x.u)}" data-n="${esc(x.n)}">🚀 קרב יריות ביחד</button><button class="small" data-msinv="${esc(x.u)}" data-n="${esc(x.n)}">🎵 ציר השירים</button><button class="small" data-gm="if" data-rginv="${esc(x.u)}" data-n="${esc(x.n)}">🕵️ המסתנן</button><button class="small" data-gm="mr" data-rginv="${esc(x.u)}" data-n="${esc(x.n)}">⚖️ מה יותר?</button><button class="small" data-crinv="${esc(x.u)}" data-cg="yaniv" data-n="${esc(x.n)}">🃏 יניב</button><button class="small" data-crinv="${esc(x.u)}" data-cg="durak" data-n="${esc(x.n)}">🤡 דורק</button></div>` : '')).join('') +
       (gc ? '<p class="note">' + (inviteRoom() && !inviteRoom().g ? '📨 = הזמנה לדו-קרב שלך - אפשר להזמין כמה, הראשון שמאשר משחק איתך' : '📨 = הזמנה לחדר הקבוצתי שלך (' + gc + ') - מופיעה אצלם במשחק') + ' · ✉️ = הודעה פרטית</p>' : '<p class="note">⚔️ = הזמנה לדו-קרב (בוחרים משחק) · ✉️ = הודעה פרטית. ההזמנה מופיעה אצלם במשחק. רק מי שבחר/ה שם יכול/ה לקבל אותן.</p>') : '<p class="note">טוענים...</p>';
     return chatUnread();
   }
@@ -3559,11 +3561,11 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 259;
+const APP_V = 260;
 let updInfo = null, updLater = 0, updRunning = false, updDone = 0;   // updDone = the version the banner already downloaded (v2.09)
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
-const PLAY_SCREENS = new Set(['play', 'reveal', 'vsWait', 'vsPlay', 'vsRev', 'wordle', 'wvWait', 'mtvPlay', 'mtvRev', 'mtvWait', 'amvPlay', 'amvRev', 'amvWait', 'mzvPlay', 'mzvPic', 'mzvWait', 'ext', 'arcdPlay', 'arcdWait', 'msvPlay', 'msvWait', 'crdPlay', 'crdWait', 'crdSolPlay', 'infPlay', 'infWait', 'ksh']);
+const PLAY_SCREENS = new Set(['play', 'reveal', 'vsWait', 'vsPlay', 'vsRev', 'wordle', 'wvWait', 'mtvPlay', 'mtvRev', 'mtvWait', 'amvPlay', 'amvRev', 'amvWait', 'mzvPlay', 'mzvPic', 'mzvWait', 'ext', 'arcdPlay', 'arcdWait', 'msvPlay', 'msvWait', 'crdPlay', 'crdWait', 'crdSolPlay', 'infPlay', 'infWait', 'ksh', 'morPlay', 'morWait']);
 // ---------- the phone's back button (v2.11, Tom: "back on the phone takes you to the previous page in the app") ----------
 // One extra history entry stays on top of the app's page; a back press lands on it (popstate) and the app moves back
 // itself, then puts the entry back. Order: 1) an open popup closes, 2) in a game, a room or a results page the screen's own
@@ -4100,7 +4102,7 @@ $('ngLater').onclick = $('ngClose').onclick = () => { $('ngOv').hidden = true; }
 // ideas from players: /t/shidea {n, x: the idea, at, k: 'game' (a new game) | 'fix' (an improvement, v60), g: which game};
 // admins read them on the admin page, Claude with tools/game_ideas.py
 let ideaLast = 0, ideaK = 'game';
-const IDEA_G = { site: 'האתר כולו', quiz: 'שלישות', wordle: 'וורדל צבאי', range: 'מטווח', until: 'עד מתי (וכמה עוד)', matz: 'מצא את המצ', arcade: 'משחקי ארקייד', music: 'ציר השירים', cards: 'משחקי קלפים', infil: 'המסתנן', conn: 'קשרים', think: 'משחקי חשיבה', blocks: 'דו-קרב בלוקים', bricks: 'שוברים רטרו', run: 'בורחים מהמצ', chat: "הצ'אט" };
+const IDEA_G = { site: 'האתר כולו', quiz: 'שלישות', wordle: 'וורדל צבאי', range: 'מטווח', until: 'עד מתי (וכמה עוד)', matz: 'מצא את המצ', arcade: 'משחקי ארקייד', music: 'ציר השירים', cards: 'משחקי קלפים', infil: 'המסתנן', conn: 'קשרים', more: 'מה יותר?', think: 'משחקי חשיבה', blocks: 'דו-קרב בלוקים', bricks: 'שוברים רטרו', run: 'בורחים מהמצ', chat: "הצ'אט" };
 const ideaTag = (o) => (o.k === 'fix' || o.k === 'bug' ? (o.k === 'bug' ? '🐞 באג' : '🔧 שיפור') + (IDEA_G[o.g] ? ' · ' + IDEA_G[o.g] : '') + (o.k === 'bug' && o.v ? ' · גרסה ' + verName(+o.v) + (o.scr ? ' · ' + o.scr : '') : '') : '🎮 משחק חדש');
 // v81: the screen the player came from (show() keeps it) - a bug report gets it, and the game is chosen for them
 var ideaFrom = '';   // var: show() may run before this line
@@ -4630,6 +4632,8 @@ addEventListener('online', flush);
 <script src="room.js"></script>
 <script src="infil-q.js"></script>
 <script src="infil.js"></script>
+<script src="more-q.js"></script>
+<script src="more.js"></script>
 <script src="music-guess.js"></script>
 <script src="music.js"></script>
 <script src="cards.js"></script>
