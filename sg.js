@@ -163,7 +163,7 @@ async function sgPushOn() {
 async function sgPushOff() {
   try {
     const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
-    if (sub) { fetch(SG_PUSH + '/unsub', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe(); }
+    if (sub) { fetch(SG_PUSH + '/unsub', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {}); if (!S.rem) await sub.unsubscribe(); }   // the daily reminder uses the same address
   } catch (e) { /* off anyway */ }
   S.sgPush = ''; save(); toast('🔕 ההתראות כובו'); sgPushUi();
 }
