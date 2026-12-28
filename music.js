@@ -8,11 +8,14 @@
 // deck: [song...], win, pk}; host {ty:'r', i: round, s: song} (again for the same i = another song, its placements
 // drop); players {ty:'p', i, pos} (the first per round counts); host {ty:'v', i} = reveal (anyone, 15 s after the
 // deadline, if the host is gone); {ty:'next', code} = a rematch room; {ty:'bye'} = left. Everything is worked out from
+// Bonus (28 Dec 2026, asked by a player): with the lock a player may also send b: [title, singer, year] - every right one is a
+// ⭐, and 3 ⭐ save one wrong placement by themselves (the song still goes in). Only when every phone in the room knows it
+// (join carries b: 1, start carries bn: 1), so all phones always work out the same timelines. A bonus game has 60 s a song.
 // the messages in key (server time) order, so every phone gets the same timelines. Practice alone = the same engine on
 // this phone, no network, no timer.
 'use strict';
 const msIc = (f, big) => `<img class="uic" src="ui/${f}.webp" alt=""${big ? ' style="width:1.9em;height:1.9em;vertical-align:-.6em"' : ''}>`;   // painted icons (Tom's sheet-music)
-const MS_SEC = 40, MS_MAX = 20, MS_CLIP = 'https://p.scdn.co/mp3-preview/', MS_SP = 'https://open.spotify.com/track/';
+const MS_SEC = 40, MS_SEC_BN = 60, MS_SAVE = 3, MS_MAX = 20, MS_CLIP = 'https://p.scdn.co/mp3-preview/', MS_SP = 'https://open.spotify.com/track/';
 const MSX = { pack: 'mix', win: 10 };
 let MS = null;
 const msNow = () => Date.now() + (CLK.off || 0);
@@ -67,7 +70,10 @@ body:has(#msvPlay:not([hidden])) .kickbtn, body:has(#msvWait:not([hidden])) .kic
 #msvPlay > * { flex: none; }
 #msvPlay > #msTl { flex: 1 1 auto; min-height: 110px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; position: relative; margin-bottom: 0; padding: 4px 2px;
   -webkit-mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent); mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent); }
-#msLock { margin-top: 8px; }
+#msLock { margin: 0; flex: 1; min-width: 0; }
+.msgo { display: flex; gap: 8px; margin-top: 8px; } #msBon { width: auto; margin: 0; flex: none; padding: 8px 12px; }
+#msBonOv .ngbox::before { background-image: url(ui/p-medal.webp); } #msBonOv .ans { margin: 0 0 8px; text-align: center; } #msB2::placeholder { direction: rtl; }
+.msb3 { display: flex; gap: 10px; justify-content: center; font-size: 14px; font-weight: 800; margin-top: 2px; } .msb3 .ok { color: var(--gold); } .msb3 .no { color: var(--dim); }
 .msrules { text-align: right; font-size: 14px; line-height: 1.55; color: var(--dim); }
 .msrules b { color: var(--text); }
 </style>`);
@@ -87,7 +93,8 @@ document.body.insertAdjacentHTML('beforeend', `
   <details class="card"><summary>איך משחקים?</summary><div class="msrules">
     <p>• טלפון אחד <b>פותח חדר ומשמיע את השירים</b> (מומלץ להגביר!). כל השאר מצטרפים עם הקוד - ולכל אחד יש ציר זמן משלו בטלפון.</p>
     <p>• כל אחד מתחיל עם שיר אחד בציר, עם השנה שלו.</p>
-    <p>• בכל סיבוב מתנגן קטע של 30 שניות. לוחצים על המקום בציר שבו השיר נכנס (שירים ישנים למעלה, חדשים למטה) ונועלים. יש ${MS_SEC} שניות.</p>
+    <p>• בכל סיבוב מתנגן קטע של 30 שניות. לוחצים על המקום בציר שבו השיר נכנס (שירים ישנים למעלה, חדשים למטה) ונועלים. יש ${MS_SEC_BN} שניות.</p>
+    <p>• <b>⭐ בונוס</b> (לא חובה): לפני הנעילה אפשר לכתוב את שם השיר, את הזמר/ת או את השנה המדויקת. כל תשובה נכונה = כוכב, ו-3 כוכבים מצילים אוטומטית טעות אחת. בדואט מספיק שם אחד, ואפשר לכתוב שמות באנגלית באותיות עבריות.</p>
     <p>• אחרי שכולם נעלו - רואים את השיר, הזמר והשנה. צדקתם? השיר נכנס לציר שלכם. טעיתם? הוא הולך.</p>
     <p>• שנה זהה לשיר שכבר יש בציר - נחשב נכון משני הצדדים שלו.</p>
     <p>• השירים מספוטיפיי. אחרי כל שיר יש קישור לשמוע אותו עד הסוף.</p>
@@ -109,8 +116,13 @@ document.body.insertAdjacentHTML('beforeend', `
   <div class="msbox" id="msMusic"></div>
   <div class="msbox msrev" id="msRev" hidden></div>
   <div class="mstl" id="msTl"></div>
-  <button class="big" id="msLock" hidden></button>
+  <div class="msgo"><button id="msBon" hidden></button><button class="big" id="msLock" hidden></button></div>
 </section>
+<div class="ngov" id="msBonOv" hidden><div class="ngbox"><h2>⭐ מה עוד ידוע לך?</h2><p>כל תשובה נכונה = כוכב. 3 כוכבים מצילים טעות אחת בציר.</p>
+  <input class="ans" id="msB0" maxlength="60" dir="auto" autocomplete="off" placeholder="שם השיר" enterkeyhint="next">
+  <input class="ans" id="msB1" maxlength="60" dir="auto" autocomplete="off" placeholder="הזמר/ת או הלהקה" enterkeyhint="next">
+  <input class="ans" id="msB2" maxlength="4" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="השנה המדויקת" enterkeyhint="done">
+  <button class="big" id="msBonOk">שמירה</button></div></div>
 <section id="msvBoard" class="screen" hidden>
   <div class="top"><button class="small" data-go="msv">→ לציר השירים</button><span class="pill" id="msbMe"></span></div>
   <h2>🏆 טבלת ציר השירים</h2>
@@ -181,6 +193,14 @@ function msTake(v, k, m) {
   return true;
 }
 const msFits = (tl, s, pos) => { const y = msY(s), a = tl[pos - 1], b = tl[pos]; return (a === undefined || msY(a) <= y) && (b === undefined || y <= msY(b)); };
+// [title, singer, year] as typed -> [1 right, 0 wrong, -1 not answered] for each
+const MS_BM = new Map();
+function msBonus(s, b) {
+  const k = s + '|' + b.join('|'); if (MS_BM.has(k)) return MS_BM.get(k);
+  const x = msSong(s), f = (t, fn) => (String(t || '').trim() ? (fn() ? 1 : 0) : -1);
+  const r = [f(b[0], () => mgTitle(b[0], x.t)), f(b[1], () => mgArtist(b[1], x.a)), f(b[2], () => mgYear(b[2], x.y))];
+  MS_BM.set(k, r); return r;
+}
 function msCalc(v) {   // the whole game from the messages, in key order
   const st = { host: null, joins: [], start: null, next: '' };
   let g = null;
@@ -192,28 +212,37 @@ function msCalc(v) {   // the whole game from the messages, in key order
       const players = o.players.slice(0, MS_MAX).map((p) => ({ u: String(p && p.u || ''), n: nm16(p && p.n), c: +(p && p.c) })).filter((p) => p.u && MS_SONGS[p.c] && (!v.kicked.has(p.u) || p.u === v.me));   // a kicked player leaves the game: nobody waits for them
       if (!players.length) continue;
       st.start = o;
-      g = { players, tl: {}, rounds: [], win: o.win === 6 ? 6 : 10, deck: o.deck.filter((s) => Number.isInteger(s) && MS_SONGS[s]), pk: PACKS[o.pk] ? o.pk : 'mix', over: false, gone: new Set(), at0: o.t };
+      g = { players, tl: {}, rounds: [], win: o.win === 6 ? 6 : 10, deck: o.deck.filter((s) => Number.isInteger(s) && MS_SONGS[s]), pk: PACKS[o.pk] ? o.pk : 'mix', over: false, gone: new Set(), at0: o.t, bn: !!o.bn, st: {}, got: {} };
       for (const p of players) g.tl[p.u] = [p.c];
     } else if (!g) continue;
     else if (o.ty === 'r' && o.u === st.host.u && !g.over && Number.isInteger(o.i) && Number.isInteger(o.s) && MS_SONGS[o.s]) {
       const last = g.rounds[g.rounds.length - 1];
-      if (o.i === g.rounds.length && (!last || last.rev)) g.rounds.push({ i: o.i, s: o.s, at: o.t, pl: {}, res: null, rev: false });
-      else if (last && o.i === last.i && !last.rev && o.s !== last.s) { last.s = o.s; last.at = o.t; last.pl = {}; }   // (the same song sent twice = a retry: nothing changes)   // another song (this one did not load)
+      if (o.i === g.rounds.length && (!last || last.rev)) g.rounds.push({ i: o.i, s: o.s, at: o.t, pl: {}, b: {}, res: null, rev: false });
+      else if (last && o.i === last.i && !last.rev && o.s !== last.s) { last.s = o.s; last.at = o.t; last.pl = {}; last.b = {}; }   // (the same song sent twice = a retry: nothing changes)   // another song (this one did not load)
     } else if (o.ty === 'p' && Number.isInteger(o.i) && Number.isInteger(o.pos)) {
       const r = g.rounds[g.rounds.length - 1], tl = g.tl[o.u];
       if (!r || r.rev || r.i !== o.i || !tl || r.pl[o.u] !== undefined || o.pos < 0 || o.pos > tl.length) continue;
-      if (!v.solo && o.t > r.at + (MS_SEC + 3) * 1000) continue;   // too late
+      if (!v.solo && o.t > r.at + (msSec(g) + 3) * 1000) continue;   // too late
       r.pl[o.u] = o.pos;
+      if (g.bn && Array.isArray(o.b)) r.b[o.u] = o.b.slice(0, 3).map((x) => String(x || '').slice(0, 60));
     } else if (o.ty === 'v' && Number.isInteger(o.i)) {
       const r = g.rounds[g.rounds.length - 1];
       if (!r || r.rev || r.i !== o.i) continue;
-      if (o.u !== st.host.u && !(g.players.some((p) => p.u === o.u) && o.t >= r.at + (MS_SEC + 15) * 1000)) continue;
+      if (o.u !== st.host.u && !(g.players.some((p) => p.u === o.u) && o.t >= r.at + (msSec(g) + 15) * 1000)) continue;
       r.rev = true; r.res = {};
       for (const p of g.players) {
         const tl = g.tl[p.u], pos = r.pl[p.u];
-        const ok = pos !== undefined && msFits(tl, r.s, pos);
-        r.res[p.u] = { pos, ok };
+        const ok = pos !== undefined && msFits(tl, r.s, pos), x = r.res[p.u] = { pos, ok };
         if (ok) tl.splice(pos, 0, r.s);
+        if (r.b[p.u]) {   // the bonus: a star for each right answer
+          x.b = msBonus(r.s, r.b[p.u]); x.st = x.b.filter((q) => q === 1).length;
+          g.st[p.u] = (g.st[p.u] || 0) + x.st; g.got[p.u] = (g.got[p.u] || 0) + x.st;
+        }
+        if (!ok && pos !== undefined && (g.st[p.u] || 0) >= MS_SAVE) {   // 3 stars save a wrong placement
+          g.st[p.u] -= MS_SAVE; x.save = true;
+          let k = 0; while (k < tl.length && msY(tl[k]) <= msY(r.s)) k++;
+          tl.splice(k, 0, r.s);
+        }
       }
       if (g.players.some((p) => g.tl[p.u].length >= g.win) || r.i >= 120) g.over = true;
     } else if (o.ty === 'next' && o.u === st.host.u && /^[A-Z0-9]{5}$/.test(String(o.code))) st.next = o.code;
@@ -272,6 +301,7 @@ function msNextSong(v) {   // the host: the next song of the deck that nobody ha
   if (MSA.s >= 0) used.add(MSA.s);
   return g.deck.find((s) => !used.has(s));
 }
+const msSec = (g) => (g && g.bn ? MS_SEC_BN : MS_SEC);
 const msIsHost = (v) => !!(v && v.st.host && v.st.host.u === v.me);
 
 // ---------- screens ----------
@@ -319,7 +349,7 @@ function msStartMsg(players) {
   // A big room (up to 20, Tom 18 Dec) may not have enough years for that: then 2 years apart, then 1, then any other song.
   const st = [];
   for (const gap of [3, 2, 1, 0]) for (const s of deck) { if (st.length >= players.length) break; if (!st.includes(s) && st.every((x) => Math.abs(msY(x) - msY(s)) >= gap)) st.push(s); }
-  return { ty: 'start', pk: MSX.pack, win: MSX.win, players: players.map((m, k) => ({ u: m.u, n: nm16(m.n), c: st[k] })), deck: deck.filter((s) => !st.includes(s)).slice(0, 150) };
+  return { ty: 'start', pk: MSX.pack, win: MSX.win, bn: players.every((m) => m.b) ? 1 : 0, players: players.map((m, k) => ({ u: m.u, n: nm16(m.n), c: st[k] })), deck: deck.filter((s) => !st.includes(s)).slice(0, 150) };
 }
 $('mswStart').onclick = () => {
   const v = MS;
@@ -346,7 +376,7 @@ async function msHost(code) {
   const v = msOpen(code);
   v.isHost = true;
   msWait('🎵 חדר ציר השירים', 'פותחים חדר...', code);
-  await msSend({ ty: 'host', n: msName(), pk: MSX.pack, w: MSX.win });
+  await msSend({ ty: 'host', n: msName(), pk: MSX.pack, w: MSX.win, b: 1 });
   return MS === v ? v : null;
 }
 function msTryJoin(code) {
@@ -360,7 +390,7 @@ function msTryJoin(code) {
       const st = v.st;
       if (st.host && st.host.u === v.me) return end(true);
       if (v.g) return end(v.g.players.some((p) => p.u === v.me));
-      if (st.host && !sent) { sent = true; msSend({ ty: 'join', n: msName() }); }
+      if (st.host && !sent) { sent = true; msSend({ ty: 'join', n: msName(), b: 1 }); }
       if (sent && st.joins.some((m) => m.u === v.me)) return end(true);
       if (Date.now() - t0 > 8000) { msStop(); end(false); }
     }, 150);
@@ -376,14 +406,14 @@ function msSolo() {
   const v = msNew('SOLO', true);
   v.view = '';
   msSend({ ty: 'host', n: msName() });
-  const m = msStartMsg([{ u: v.me, n: msName() }]);
+  const m = msStartMsg([{ u: v.me, n: msName(), b: 1 }]);
   if (!m) { msMsg('אין מספיק שירים'); return; }
   msSend(m);
 }
 
 // ---------- playing ----------
 function msCur(v) { const g = v.g; return g && g.rounds[g.rounds.length - 1]; }
-function msLeft(v, r) { return Math.max(0, Math.ceil((r.at + MS_SEC * 1000 - msNow()) / 1000)); }
+function msLeft(v, r) { return Math.max(0, Math.ceil((r.at + msSec(v.g) * 1000 - msNow()) / 1000)); }
 function msMusicUi() {
   const v = MS;
   if (!v || !v.g || $('msvPlay').hidden) return;
@@ -427,14 +457,14 @@ function msMusicUi() {
 function msCardHtml(s, cls) { const x = msSong(s); return `<div class="mscard ${cls || ''}"><span class="y">${x.y}</span><span class="w"><b>${esc(x.t)}</b><span>${esc(x.a)}</span></span></div>`; }
 function msDraw() {
   const v = MS, g = v.g, r = msCur(v), me = v.me, tl = g.tl[me];
-  if (r && r.i !== v.lastI) { v.lastI = r.i; v.sel = -1; if (!msIsHost(v) && v.here && !r.rev) msPlay(r.s, (msNow() - r.at) / 1000); }
-  if (r && r.rev && v.revShown !== r.i) { v.revShown = r.i; if (!msIsHost(v) && v.here) msPause(); v.tlJump = 1; }
+  if (r && (r.i !== v.lastI || r.s !== v.lastS)) { v.lastI = r.i; v.lastS = r.s; v.sel = -1; v.bon = ['', '', '']; msBonClose(); if (!msIsHost(v) && v.here && !r.rev) msPlay(r.s, (msNow() - r.at) / 1000); }
+  if (r && r.rev && v.revShown !== r.i) { v.revShown = r.i; msBonClose(); if (!msIsHost(v) && v.here) msPause(); v.tlJump = 1; }
   $('msRound').textContent = r ? '🎵 שיר ' + (r.i + 1) : '🎵 ציר השירים';
   $('msFoes').classList.toggle('many', g.players.length > 8);
   $('msFoes').innerHTML = g.players.map((p) => {
     const res = r && r.rev ? r.res[p.u] : null, placed = r && !r.rev && r.pl[p.u] !== undefined;
-    const cls = (p.u === me ? ' me' : '') + (placed ? ' done' : '') + (res ? (res.ok ? ' ok' : ' no') : '') + (g.gone.has(p.u) ? ' gone' : '');
-    return `<span class="msfoe${cls}">${res ? (res.ok ? '✔ ' : '✖ ') : placed ? '🔒 ' : ''}${esc(p.u === me ? 'אני' : p.n)} <b>${g.tl[p.u].length}</b>/${g.win}</span>`;
+    const cls = (p.u === me ? ' me' : '') + (placed ? ' done' : '') + (res ? (res.ok || res.save ? ' ok' : ' no') : '') + (g.gone.has(p.u) ? ' gone' : '');
+    return `<span class="msfoe${cls}">${res ? (res.ok || res.save ? '✔ ' : '✖ ') : placed ? '🔒 ' : ''}${esc(p.u === me ? 'אני' : p.n)} <b>${g.tl[p.u].length}</b>/${g.win}${g.st[p.u] ? ' ⭐' + g.st[p.u] : ''}</span>`;
   }).join('');
   msMusicUi();
   // the reveal
@@ -443,12 +473,13 @@ function msDraw() {
     const x = msSong(r.s), mine = r.res[me];
     rv.hidden = false;
     rv.innerHTML = `<span class="y">${x.y}</span><div class="tt">${esc(x.t)}</div><div class="aa">${esc(x.a)}</div>`
-      + `<div class="res ${mine && mine.ok ? 'ok' : 'no'}">${mine && mine.ok ? '✔ צדקת! השיר נכנס לציר שלך' : mine && mine.pos !== undefined ? '✖ לא במקום - השיר הולך' : '⏱ לא נעלת מקום בזמן'}</div>`
+      + `<div class="res ${mine && (mine.ok || mine.save) ? 'ok' : 'no'}">${mine && mine.ok ? '✔ צדקת! השיר נכנס לציר שלך' : mine && mine.save ? '⭐⭐⭐ הכוכבים הצילו אותך - השיר נכנס!' : mine && mine.pos !== undefined ? '✖ לא במקום - השיר הולך' : '⏱ לא נעלת מקום בזמן'}</div>`
+      + (mine && mine.b ? `<div class="msb3">${['השיר', 'הזמר/ת', 'השנה'].map((t, k) => (mine.b[k] < 0 ? '' : `<span class="${mine.b[k] ? 'ok' : 'no'}">${mine.b[k] ? '⭐' : '✖'} ${t}</span>`)).join('')}</div>` : '')
       + `<a href="${MS_SP + x.id}" target="_blank" rel="noopener">${msIc('i-phones')}לשמוע את כל השיר בספוטיפיי</a>`;
   } else rv.hidden = true;
   // my timeline
   const placing = r && !r.rev, myPos = placing ? r.pl[me] : undefined, locked = myPos !== undefined;
-  const newS = r && r.rev && r.res[me] && r.res[me].ok ? r.s : -1;
+  const newS = r && r.rev && r.res[me] && (r.res[me].ok || r.res[me].save) ? r.s : -1;
   let h = '<div class="end">⬆ ישן יותר</div>';
   const slot = (k) => {
     if (!placing) return '';
@@ -468,6 +499,8 @@ function msDraw() {
   $('msTl').querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { v.sel = +b.dataset.k; msDraw(); }; });
   const lk = $('msLock');
   lk.hidden = !placing;
+  const bb = $('msBon'), nb = (v.bon || []).filter((x) => x.trim()).length;
+  bb.hidden = !placing || locked || !g.bn; bb.textContent = nb ? '⭐ ' + nb + '/3' : '⭐ בונוס';
   if (placing) {
     const wait = g.players.filter((p) => r.pl[p.u] === undefined && !g.gone.has(p.u)).length;
     lk.disabled = locked || v.sel < 0;
@@ -478,9 +511,23 @@ function msDraw() {
 $('msLock').onclick = () => {
   const v = MS, r = v && msCur(v);
   if (!r || r.rev || v.sel < 0 || r.pl[v.me] !== undefined) return;
-  $('msLock').disabled = true;
-  msSend({ ty: 'p', i: r.i, pos: v.sel }).then(() => { if (MS === v && v.solo) msSend({ ty: 'v', i: r.i }); });
+  $('msLock').disabled = true; $('msBon').hidden = true;
+  const b = (v.bon || []).map((x) => x.trim());
+  msSend(Object.assign({ ty: 'p', i: r.i, pos: v.sel }, v.g.bn && b.some(Boolean) ? { b } : {})).then(() => { if (MS === v && v.solo) msSend({ ty: 'v', i: r.i }); });
 };
+// ---------- the bonus: do you also know the song, the singer, the year? ----------
+function msBonClose() { $('msBonOv').hidden = true; }
+$('msBon').onclick = () => {
+  const v = MS, r = v && msCur(v); if (!r || r.rev || r.pl[v.me] !== undefined) return;
+  const b = v.bon || (v.bon = ['', '', '']);
+  ['msB0', 'msB1', 'msB2'].forEach((id, k) => { $(id).value = b[k]; });
+  $('msBonOv').hidden = false; $('msB0').focus();
+};
+['msB0', 'msB1', 'msB2'].forEach((id, k) => {
+  $(id).oninput = () => { if (MS && MS.bon) MS.bon[k] = $(id).value; };
+  $(id).onkeydown = (e) => { if (e.key === 'Enter') { if (k < 2) $('msB' + (k + 1)).focus(); else $('msBonOk').click(); } };
+});
+$('msBonOk').onclick = () => { msBonClose(); if (MS && MS.g) msDraw(); };
 function msTimer() {
   const v = MS, r = v && v.g && msCur(v);
   const t = !r || r.rev || v.solo ? '' : '⏱ ' + msLeft(v, r);
@@ -492,9 +539,9 @@ function msTick() {   // online: the clock, and the host reveals when everyone p
   if (!$('msvPlay').hidden) msTimer();
   const g = v.g, r = msCur(v);
   if (!r || r.rev || g.over || v.revSent === r.i + ':' + r.at) return;
-  const all = g.players.every((p) => r.pl[p.u] !== undefined || g.gone.has(p.u)), late = msNow() > r.at + MS_SEC * 1000 + 1500;
+  const all = g.players.every((p) => r.pl[p.u] !== undefined || g.gone.has(p.u)), late = msNow() > r.at + msSec(g) * 1000 + 1500;
   const backup = g.players.find((p) => p.u !== v.st.host.u && !g.gone.has(p.u));   // if the host vanished: one other phone reveals
-  if ((msIsHost(v) && (all || late)) || (backup && backup.u === v.me && msNow() > r.at + (MS_SEC + 16) * 1000)) { v.revSent = r.i + ':' + r.at; msSend({ ty: 'v', i: r.i }); }
+  if ((msIsHost(v) && (all || late)) || (backup && backup.u === v.me && msNow() > r.at + (msSec(g) + 16) * 1000)) { v.revSent = r.i + ':' + r.at; msSend({ ty: 'v', i: r.i }); }
 }
 $('msExit').onclick = () => {
   const v = MS;
@@ -523,14 +570,14 @@ function msEnd() {
   if (v.solo) {
     $('mseTitle').textContent = '🏆 ' + g.win + ' שירים בציר!';
     const best = msSt().best[g.pk + g.win];
-    $('mseSub').textContent = 'הגעת ב-' + g.rounds.length + ' שירים (' + PACKS[g.pk] + '). השיא שלך: ' + best + ' שירים.';
+    $('mseSub').textContent = 'הגעת ב-' + g.rounds.length + ' שירים (' + PACKS[g.pk] + '). השיא שלך: ' + best + ' שירים.' + (g.got[v.me] ? ' ⭐ ' + g.got[v.me] : '');
     $('mseList').hidden = true;
   } else {
     const iWon = winners.some((x) => x.p.u === v.me);
     $('mseTitle').textContent = iWon ? (winners.length > 1 ? '🤝 תיקו בצמרת!' : '🏆 ניצחת!') : (winners.length > 3 ? '🎵 תיקו בצמרת בין ' + winners.length + ' שחקנים' : '🎵 ' + winners.map((x) => x.p.n).join(' + ') + ' ' + (winners.length > 1 ? 'ניצחו' : 'ניצח/ה'));
     $('mseSub').textContent = g.rounds.length + ' שירים במשחק · ' + PACKS[g.pk];
     $('mseList').hidden = false;
-    $('mseList').innerHTML = R.map((x, k) => `<div class="it"><span class="t">${x.n === top ? '🏆' : k + 1 + '.'} ${esc(x.p.u === v.me ? x.p.n + ' (אני)' : x.p.n)}</span><span class="p">${x.n}</span></div>`).join('');
+    $('mseList').innerHTML = R.map((x, k) => `<div class="it"><span class="t">${x.n === top ? '🏆' : k + 1 + '.'} ${esc(x.p.u === v.me ? x.p.n + ' (אני)' : x.p.n)}${g.got[x.p.u] ? ' <small>⭐ ' + g.got[x.p.u] + '</small>' : ''}</span><span class="p">${x.n}</span></div>`).join('');
   }
   $('mseTl').innerHTML = g.tl[v.me].map((s) => msCardHtml(s)).join('');
   const host = msIsHost(v);
