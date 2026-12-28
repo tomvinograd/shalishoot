@@ -955,6 +955,10 @@ window.BOOT = (() => {
 <script src="q-x6.js" onerror="qRetry(this)"></script>
 <script src="q-x7.js" onerror="qRetry(this)"></script>
 <script src="q-x8.js" onerror="qRetry(this)"></script>
+<script src="q-y1.js" onerror="qRetry(this)"></script>
+<script src="q-y2.js" onerror="qRetry(this)"></script>
+<script src="q-y3.js" onerror="qRetry(this)"></script>
+<script src="q-y4.js" onerror="qRetry(this)"></script>
 <script src="q-daily1.js" onerror="qRetry(this)"></script>
 <script src="q-review.js"></script>
 <script src="wordle-words.js"></script>
@@ -1003,6 +1007,26 @@ const DAILY = ['us-president', 'fruit', 'pixar-movie', 'europe-country', 'harry-
   'disney-animated', 'f1-champion', 'europe-capital', 'programming-language', 'planet', 'il-eurovision', 'shakespeare-play',
   'star-wars-character', 'us-state', 'apple-product', 'il-president', 'olympic-sport', 'nolan-movie', 'tribe',
   'spielberg-movie', 'south-america-country', 'bible-king', 'world-cup-winner', 'bond-actor', 'olympic-host', 'hebrew-month'];
+const DAILY_STOCK4 = [   // 28 Dec 2026: brand-new questions from q-y*.js, 6 a day from day 39 (6 Jan) to day 56 (23 Jan)
+  'il-defense-minister', 'il-train-station', 'something-bad-smell', 'seinfeld-char', 'stephen-king', 'thailand-place',
+  'before-sleep', 'sandler-movie', 'russia-neighbor', 'lion-king-char', 'us-vp', 'cyprus-place',
+  'island-country', 'nyc-place', 'detective', 'arnold-movie', 'horned-animal', 'late-reason',
+  'rome-place', 'x-men-char', 'linux-command', 'dicaprio-movie', 'in-car-thing', 'nordic-city',
+  'ex-soviet', 'romcom', 'ukraine-city', 'bible-place', 'dragon-ball-char', 'something-sticky',
+  'brad-pitt-movie', 'home-from-army', 'big-bang-char', 'swift-song', 'greek-island', 'idf-aircraft',
+  'one-piece-char', 'einstein-song', 'hormone', 'phobia', 'romania-city', 'tom-hanks-movie',
+  'mossad-shabak-head', 'berlin-place', 'toy-story-char', 'hotel-thing', 'kaveret-song', 'jim-carrey-movie',
+  'weapon-type', 'dc-movie', 'hospital-thing', 'abba-song', 'eilat-thing', 'minecraft-thing',
+  'cruise-movie', 'stranger-things-char', 'coldplay-song', 'mexico-place', 'bible-woman', 'something-cold',
+  'guard-duty-do', 'white-food', 'naruto-char', 'serie-a-club', 'poland-city', 'jackson-song',
+  'spongebob-char', 'shakshuka-ingredient', 'barcelona-player', 'china-neighbor', 'omer-adam-song', 'something-white',
+  'citrus', 'something-black', 'french-country', 'brazil-player', 'artzi-song', 'the-office-char',
+  'shrek-char', 'smoothie-ingredient', 'us-park', 'something-sharp', 'bundesliga-club', 'beatles-song',
+  'cake-ingredient', 'la-liga-club', 'basic-training-do', 'queen-song', 'nato-country', 'family-guy-char',
+  'us-capital', 'airport-thing', 'hp-spell', 'war-movie', 'mess-hall-food', 'real-madrid-player',
+  'london-place', 'breaking-bad-char', 'movie-snack', 'f1-driver', 'will-smith-movie', 'something-soft',
+  'muscle', 'paris-place', 'something-hot', 'cholent-ingredient', 'argentina-player', 'ghibli-movie',
+];
 const DAILY_STOCK3 = [   // v129 (Tom: pool x2): brand-new questions from q-x*.js, 6 a day from day 18 (16 Dec)
   'chinese-dish', 'grape-variety', 'fried-food', 'netherlands-city', 'world-mountain', 'south-america-city',
   'physics-term', 'natural-disaster', 'world-rapper', 'famous-ship', 'football-term', 'il-party',
@@ -1171,6 +1195,7 @@ const PLAN = [{ from: 1, v: 1, ids: DAILY }, { from: 2, v: 6, ids: [
   // v129 (Tom, 2 Dec: double the question pool - 269 new in q-x1..q-x8.js): half are the daily's brand-new stock from day 18
   // (127 = 21 days, to ~38 Dec+), the other half (and the Haredi ones) are in practice and duels at once.
   { from: 18, v: 129, stock: true, ids: DAILY_STOCK3 },
+  { from: 39, v: 251, stock: true, ids: DAILY_STOCK4 },
   { from: 99999, v: 129, ids: [   // never a daily: only marks these as new in version 129 (duels with older phones skip them)
   'thai-dish', 'greek-dish', 'moroccan-dish', 'ashkenazi-dish', 'meat-cut', 'cookie-type',
   'cereal-brand', 'dried-fruit', 'potato-dish', 'rice-dish', 'hot-drink', 'il-cafe-chain',
@@ -1199,7 +1224,8 @@ const PLAN = [{ from: 1, v: 1, ids: DAILY }, { from: 2, v: 6, ids: [
   ] }];   // v77 (Tom): from day 3 - today's daily had repeated yesterday's questions, replaced mid-day
 
 // Haredi mode: the haredi-only questions (haredi: true) + these general ones. Its own daily plan (PLAN_H).
-const H_OK = new Set(['greek-dish', 'turkish-dish', 'moroccan-dish', 'ashkenazi-dish', 'cookie-type', 'chocolate-brand', 'cereal-brand', 'dried-fruit', 'mushroom-type', 'potato-dish', 'egg-dish', 'rice-dish', 'burger-topping', 'hot-drink', 'pita-filling', 'bbq-item', 'dairy-product', 'fried-food', 'red-food', 'green-food', 'lunchbox-item', 'protein-food', 'china-city', 'japan-city', 'india-city', 'russia-city', 'canada-city', 'australia-city', 'brazil-city', 'turkey-city', 'greece-city', 'netherlands-city', 'switzerland-city', 'portugal-city', 'north-america-capital', 'il-region', 'il-moshav', 'il-nature-reserve', 'il-spring', 'il-stream', 'tlv-street', 'haifa-neighborhood', 'il-museum', 'world-museum', 'world-mountain', 'volcano', 'waterfall', 'world-bridge', 'amusement-park', 'world-stadium', 'world-university', 'flag-star-country', 'monarchy-country', 'euro-country', 'landlocked-country', 'il-ancient-site', 'il-junction', 'africa-city', 'south-america-city', 'monkey-ape', 'snake-type', 'rodent', 'endangered-animal', 'nocturnal-animal', 'animal-sound', 'baby-animal', 'australia-animal', 'arctic-animal', 'desert-animal', 'jungle-animal', 'poisonous-animal', 'bird-of-prey', 'physics-term', 'chemistry-term', 'biology-term', 'constellation', 'space-moon', 'spacecraft', 'astronaut', 'computer-term', 'vitamin-mineral', 'medicine', 'measuring-instrument', 'rock-mineral', 'energy-source', 'natural-disaster', 'metal', 'computer-brand', 'classical-piece', 'world-kids-book', 'hebrew-letter', 'il-ministry', 'zionist-figure', 'il-chief-of-staff', 'explorer', 'seder-item', 'jewish-wedding-item', 'il-symbol', 'hebrew-acronym', 'ancient-city', 'household-chore', 'school-item', 'gift-idea', 'keyboard-key', 'economics-term', 'shop-type', 'building-type', 'material', 'container', 'personality-trait', 'road-sign', 'il-transport-company', 'il-telecom', 'world-airport', 'office-software', 'operating-system', 'file-type', 'watch-brand', 'bag-type', 'official-document', 'credit-card', 'symptom', 'first-aid-item', 'playground-item', 'craft-supply', 'winter-thing', 'food-brand-world', 'israeli-startup', 'world-bank', 'body-system', 'something-round', 'something-in-sky', 'something-with-wheels', 'something-in-pocket', 'something-that-flies', 'something-in-fridge', 'chess-term', 'music-term', 'grammar-term', 'punctuation', 'hebrew-vowel', 'day-part', 'ancient-wonder', 'sense-organ', 'canada-province',   // v129 new ones
+const H_OK = new Set(['il-defense-minister', 'il-train-station', 'something-bad-smell', 'thailand-place', 'russia-neighbor', 'us-vp', 'cyprus-place', 'island-country', 'nyc-place', 'horned-animal', 'late-reason', 'rome-place', 'in-car-thing', 'nordic-city', 'ex-soviet', 'ukraine-city', 'bible-place', 'something-sticky', 'greek-island', 'idf-aircraft', 'hormone', 'phobia', 'romania-city', 'mossad-shabak-head', 'berlin-place', 'hotel-thing', 'weapon-type', 'hospital-thing', 'eilat-thing', 'mexico-place', 'bible-woman', 'something-cold', 'white-food', 'poland-city', 'shakshuka-ingredient', 'china-neighbor', 'something-white', 'citrus', 'something-black', 'french-country', 'smoothie-ingredient', 'us-park', 'something-sharp', 'cake-ingredient', 'nato-country', 'us-capital', 'airport-thing', 'london-place', 'something-soft', 'muscle', 'paris-place', 'something-hot', 'cholent-ingredient',
+  'greek-dish', 'turkish-dish', 'moroccan-dish', 'ashkenazi-dish', 'cookie-type', 'chocolate-brand', 'cereal-brand', 'dried-fruit', 'mushroom-type', 'potato-dish', 'egg-dish', 'rice-dish', 'burger-topping', 'hot-drink', 'pita-filling', 'bbq-item', 'dairy-product', 'fried-food', 'red-food', 'green-food', 'lunchbox-item', 'protein-food', 'china-city', 'japan-city', 'india-city', 'russia-city', 'canada-city', 'australia-city', 'brazil-city', 'turkey-city', 'greece-city', 'netherlands-city', 'switzerland-city', 'portugal-city', 'north-america-capital', 'il-region', 'il-moshav', 'il-nature-reserve', 'il-spring', 'il-stream', 'tlv-street', 'haifa-neighborhood', 'il-museum', 'world-museum', 'world-mountain', 'volcano', 'waterfall', 'world-bridge', 'amusement-park', 'world-stadium', 'world-university', 'flag-star-country', 'monarchy-country', 'euro-country', 'landlocked-country', 'il-ancient-site', 'il-junction', 'africa-city', 'south-america-city', 'monkey-ape', 'snake-type', 'rodent', 'endangered-animal', 'nocturnal-animal', 'animal-sound', 'baby-animal', 'australia-animal', 'arctic-animal', 'desert-animal', 'jungle-animal', 'poisonous-animal', 'bird-of-prey', 'physics-term', 'chemistry-term', 'biology-term', 'constellation', 'space-moon', 'spacecraft', 'astronaut', 'computer-term', 'vitamin-mineral', 'medicine', 'measuring-instrument', 'rock-mineral', 'energy-source', 'natural-disaster', 'metal', 'computer-brand', 'classical-piece', 'world-kids-book', 'hebrew-letter', 'il-ministry', 'zionist-figure', 'il-chief-of-staff', 'explorer', 'seder-item', 'jewish-wedding-item', 'il-symbol', 'hebrew-acronym', 'ancient-city', 'household-chore', 'school-item', 'gift-idea', 'keyboard-key', 'economics-term', 'shop-type', 'building-type', 'material', 'container', 'personality-trait', 'road-sign', 'il-transport-company', 'il-telecom', 'world-airport', 'office-software', 'operating-system', 'file-type', 'watch-brand', 'bag-type', 'official-document', 'credit-card', 'symptom', 'first-aid-item', 'playground-item', 'craft-supply', 'winter-thing', 'food-brand-world', 'israeli-startup', 'world-bank', 'body-system', 'something-round', 'something-in-sky', 'something-with-wheels', 'something-in-pocket', 'something-that-flies', 'something-in-fridge', 'chess-term', 'music-term', 'grammar-term', 'punctuation', 'hebrew-vowel', 'day-part', 'ancient-wonder', 'sense-organ', 'canada-province',   // v129 new ones
   'fruit', 'vegetable', 'spice', 'bread', 'cheese', 'color', 'unit', 'tool', 'home-appliance', 'planet', 'element', 'organ',
   'safari-animal', 'bird', 'europe-country', 'africa-country', 'asia-country', 'south-america-country', 'north-america-country', 'oceania-country',
   'germany-neighbor', 'spanish-country', 'arab-country', 'us-state', 'europe-capital', 'asia-capital', 'south-america-capital', 'il-city', 'island',
@@ -3504,7 +3530,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 250;
+const APP_V = 251;
 let updInfo = null, updLater = 0, updRunning = false, updDone = 0;   // updDone = the version the banner already downloaded (v2.09)
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
