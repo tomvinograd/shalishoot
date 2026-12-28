@@ -103,6 +103,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <div class="tdtop"><b id="tdTot"></b><span id="tdSub"></span></div>
   <div id="tdL"></div>
   <button class="big" id="tdGo"></button>
+  <div class="tdr wait" id="tdLg" style="margin-top:10px"><img src="ui/i-trophy.webp" alt=""><b></b><i style="font-size:15px"></i></div>
   <div class="card hmore"><div class="hsec">🏆 המובילים היום</div><div id="tdTop"></div></div>
 </section>
 <div id="tdNext" hidden><button class="big" id="tdNextB"></button></div>`);
@@ -115,7 +116,7 @@ function tdRender() {
   $('tdL').querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { const g = TDG.find((x) => x.id === b.dataset.g); if (g.pts(todayNo()) === null) tdPlay(g); else { TD.run = false; go(g.id === 'quiz' ? 'home' : g.id); } }; });
   $('tdGo').textContent = !nx ? '📤 שיתוף הציון' : t.k ? '▶ הבא: ' + nx.n : '▶ מתחילים';
   $('tdGo').onclick = () => (nx ? tdPlay(nx) : tdShare());
-  tdPost(); tdTop(d);
+  tdPost(true); tdTop(d); lgCard();
 }
 async function tdShare() {
   const d = todayNo(), t = tdSum(d), st = tdStreak();
@@ -123,11 +124,15 @@ async function tdShare() {
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('הציון הועתק'); } catch (e) { prompt('העתיקו:', text); }
 }
-// /t/shtd-d<day> {s, k, n}: the total so far, sent again after every daily game (the last one of a player counts)
-function tdPost() {
-  const d = todayNo(), t = tdSum(d), was = S.tdP && S.tdP.d === d ? S.tdP.k : 0;
-  if (!S.name || t.k <= was) return;
-  S.tdP = { d, k: t.k }; S.pend = S.pend.filter((p) => p.tp !== 'shtd-d' + d); S.pend.push({ tp: 'shtd-d' + d, m: { s: t.s, k: t.k, n: S.name } }); save(); flush(); delete LBC['shtd-d' + d];
+// /t/shtd-d<day> {s, k, n, un: unit}: the total so far, sent again after more daily games (the last one of a player counts).
+// Not after every game: at the end of the row, on the pages between games, or two quiet minutes later - fewer messages.
+let tdT = 0, tdK = -1;
+function tdPost(now) {
+  const d = todayNo(), t = tdSum(d), p = S.tdP && S.tdP.d === d ? S.tdP : { k: 0, un: '' }, un = S.un || '';
+  if (t.k !== tdK) { tdK = t.k; tdT = Date.now(); }
+  if (!S.name || !t.k || (t.k <= p.k && (p.un || '') === un)) return;
+  if (!now && t.k < t.n && Date.now() - tdT < 120000) return;
+  S.tdP = { d, k: t.k, un }; S.pend.push({ tp: 'shtd-d' + d, m: { s: t.s, k: t.k, n: S.name, un } }); save(); flush();
 }
 async function tdTop(d) {
   const el = $('tdTop'); if (!el.innerHTML) el.innerHTML = '<div class="note">טוענים...</div>';
