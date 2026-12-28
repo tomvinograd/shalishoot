@@ -4,7 +4,7 @@
 
 Raises APP_V in index.html, v in version.json (with the note) and the service-worker cache name, and adds the note as
 a new line at the top of news.js (the players' "מה חדש" page; add details to its "i" list by hand if useful).
---quiet: a technical publish - no line in news.js. Then commit + push.
+--quiet: a technical publish - no line in news.js. --game=screen:cardId = a new game (popup); --info="a|b" = detail lines. Then commit + push.
 v1.91: also writes HASH in sw.js - a fingerprint of every saved file (sha1 of the bytes the site serves: text files
 with \n line ends, as git stores them), so a phone downloads only the files that changed.
 """
@@ -14,7 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 quiet = "--quiet" in sys.argv
-args = [a for a in sys.argv[1:] if a != "--quiet"]
+opt = {k: next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith(f"--{k}=")), "") for k in ("game", "info")}
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
 note = args[0] if args else ""
 ver = json.loads((ROOT / "version.json").read_text(encoding="utf-8"))["v"] + 1
 html = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -30,7 +31,7 @@ if note and not quiet:
     news = (ROOT / "news.js").read_text(encoding="utf-8")
     head = "window.NEWS = [\n"
     assert head in news, "news.js: window.NEWS line not found"
-    line = "  " + json.dumps({"v": ver, "d": datetime.now().strftime("%Y-%m-%d"), "t": note, "i": []}, ensure_ascii=False) + ",\n"
+    line = "  " + json.dumps({"v": ver, "d": datetime.now().strftime("%Y-%m-%d"), "t": note, **(dict(zip("gc", opt["game"].split(":"))) if opt["game"] else {}), "i": [x for x in opt["info"].split("|") if x]}, ensure_ascii=False) + ",\n"
     (ROOT / "news.js").write_text(news.replace(head, head + line, 1), encoding="utf-8")
 def fingerprint(f):
     d = (ROOT / f).read_bytes()
