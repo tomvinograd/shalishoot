@@ -6,7 +6,7 @@
 const tdWd = (m, d) => { const x = S.wd && S.wd[m] && S.wd[m].days && S.wd[m].days[d]; return !!(x && x.st); };
 const tdHas = (st, day, d) => { try { return !!st().days[day() + d - todayNo()]; } catch (e) { return false; } };   // each game counts its days from its own first day
 function tdPlayed(d) {   // any daily game finished on day d
-  return !!S.daily[d] || tdWd('r', d) || tdWd('h', d) || tdHas(mtSt, mtDay, d) || tdHas(amSt, amDay, d) || tdHas(mzSt, mzDay, d);
+  return !!S.daily[d] || tdWd('r', d) || tdWd('h', d) || ksPts(d) !== null || tdHas(mtSt, mtDay, d) || tdHas(amSt, amDay, d) || tdHas(mzSt, mzDay, d);
 }
 function tdStreak() { let d = todayNo(), n = 0; if (!tdPlayed(d)) d--; while (d > 0 && tdPlayed(d)) { n++; d--; } return n; }
 
@@ -82,6 +82,7 @@ const TD_WP = [100, 100, 90, 80, 70, 60];
 const TDG = [
   { id: 'quiz', n: 'שלישות', e: '🎖️', im: 'e-trivia', end: ['end'], pts: (d) => (S.daily[d] ? td100(S.daily[d].score / 7) : null), go: () => (S.cur && S.cur.mode === 'daily' && S.cur.day === todayNo() ? resume() : startGame('daily')) },
   { id: 'wordle', n: 'וורדל', e: '🟩', im: 'e-wordle', end: ['wordle'], pts: (d) => { const L = ['r', 'h'].map((m) => S.wd && S.wd[m] && S.wd[m].days && S.wd[m].days[d]).filter((x) => x && x.st).map((x) => (x.st === 'win' ? TD_WP[x.g.length - 1] : 20)); return L.length ? Math.max(...L) : null; }, go: () => { S.wdTab = 'day'; go('wordle'); wOpen('day'); } },
+  { id: 'ksh', n: 'קשרים', e: '🔗', im: 'e-kesh', end: ['ksh'], pts: (d) => ksPts(d), go: () => ksOpen(todayNo()) },
   { id: 'mtv', n: 'מטווח', e: '🎯', im: 'e-range', end: ['mtvEnd'], pts: (d) => { const x = tdOf(mtSt, mtDay, d); return x ? td100(x.score / 7) : null; }, go: () => mtStart('day', mtDay()) },
   { id: 'amv', n: 'עד מתי', e: '⏳', im: 'e-until', end: ['amvEnd'], pts: (d) => { const x = tdOf(amSt, amDay, d); return x ? td100(x.score / 7) : null; }, go: () => amStart('day', amDay()) },
   { id: 'mzv', n: 'מצא את המצ', e: '🔍', im: 'e-matz', end: ['mzvEnd'], pts: (d) => { const x = tdOf(mzSt, mzDay, d); return x ? td100(100 * x.score / (x.res.reduce((t, r) => t + (r.n || 0) * 10, 0) + 90)) : null; }, go: () => { mzSt().tab = 't'; mzStart('day', mzDay()); } },
