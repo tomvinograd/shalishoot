@@ -34,7 +34,7 @@ body {
 /* v106: Tom's painted emblems and icons (ui/*.webp, cut from his Gemini sheet) */
 img.uic { width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -.28em; margin-inline-end: .2em; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .55)); }
 img.uie { height: 1.05em; width: auto; vertical-align: -.16em; margin-inline-end: .14em; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .65)); }
-.gcard .gi img { width: 64px; height: 64px; display: block; }
+.gcard .gi img { width: 64px; height: 64px; display: block; object-fit: contain; }
 body.rcplay .chatbtn { width: 44px; height: 44px; opacity: .8; bottom: calc(92px + env(safe-area-inset-bottom)); left: 8px; } body.rcplay.rcext .chatbtn { top: calc(6px + env(safe-area-inset-top)); bottom: auto; left: 50px; width: 34px; height: 34px; }   /* Block Duel: in its top bar, off the board */
 body.rcplay .chatbtn .chati { width: 22px; height: 30px; }
 .chatbtn .chati { width: 30px; height: 40px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); }
@@ -477,7 +477,7 @@ img.sgic { height: 1.3em; width: auto; vertical-align: -.3em; margin-inline-end:
 .hubhome img { width: 26px; height: 26px; display: block; margin: 0; }
 #hub .siteon .gon { max-width: calc(100% - 150px); white-space: nowrap; overflow: hidden; } #hub .siteon .gon > span { overflow: hidden; text-overflow: ellipsis; }   /* never under the home button */
 /* the games page (v2.62, Tom): every game a round icon with its name, three in a row, all on one screen; the radio sits at the top, so it covers no game */
-#hub { --ic: clamp(56px, calc((100vh - 348px) / 5), 92px); --ic: clamp(56px, calc((100dvh - 348px) / 5), 92px); } #hub #gToday { margin: 6px 0 10px; }
+#hub { --ic: clamp(56px, calc((100vh - 348px) / 5), 92px); --ic: clamp(56px, calc((100dvh - 348px) / 5), 92px); } #hub #gToday { margin: 6px 0 10px; } #gToday .gt b { white-space: nowrap; font-size: clamp(17px, 5vw, 20px); letter-spacing: 0; } #gToday .gt .sub { -webkit-line-clamp: 1; } #gToday .gi { flex: 0 0 56px; height: 62px; } #gToday .gi img { width: 56px; height: 84px; margin: -11px 0; }
 .ggrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 4px; }
 section.screen .gico { position: relative; margin: 0; padding: 0; width: auto; border: 0; border-image: none; background: none; box-shadow: none; color: var(--text); display: block; text-align: center; }
 .gico .gi { display: block; width: var(--ic); height: var(--ic); margin: 0 auto; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .55)); } .gico .gi img { width: 100%; height: 100%; display: block; object-fit: contain; } .gico:active .gi { transform: scale(.93); }
@@ -1684,7 +1684,14 @@ function modeSwitch(on) {
   toast(isH() ? '🕍 מוד חרדים פעיל' : 'חזרתם למוד הרגיל');
 }
 $('hMode').onchange = () => modeSwitch($('hMode').checked);
+function hubFit() {   // the five rows always end on the screen, also with a phone's wider letters: the icons give way
+  const h = $('hub'), g = h.querySelector('.ggrid'); if (h.hidden) return;
+  h.style.removeProperty('--ic'); const over = g.getBoundingClientRect().bottom + scrollY + 6 - innerHeight, ic = g.querySelector('.gi').offsetWidth;
+  if (over > 0) h.style.setProperty('--ic', Math.max(50, Math.floor(ic - over / 5)) + 'px');
+}
+addEventListener('resize', hubFit);
 function renderHub() {
+  requestAnimationFrame(hubFit); if (document.fonts) document.fonts.ready.then(hubFit);
   applyMode();
   const bad = !!S.name && banned(S.name);
   $('myName').className = 'small myname' + (bad ? ' bad' : '');
@@ -3548,7 +3555,7 @@ $('shareSite').onclick = async () => {   // v97 (Tom): send the site to a friend
 // version.json holds { v, note }; every publish raises v (tools/bump_version.py). The game checks every 2 minutes and
 // when it comes back to the screen; on a newer v it shows the banner (not in the middle of a duel - after it).
 const verName = (v) => '⁦' + Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '⁩';   // Tom: 122 -> 1.22, 205 -> 2.05   // left-to-right inside Hebrew text   // v122 (Tom): 121 -> "1.2 (121)", 130 -> "1.3 (130)"
-const APP_V = 262;
+const APP_V = 263;
 let updInfo = null, updLater = 0, updRunning = false, updDone = 0;   // updDone = the version the banner already downloaded (v2.09)
 // v80 (Tom): an update never takes a player out of a game - the banner shows only between games (it hides when a game
 // starts and comes back after it); "עדכון" in the middle of a game (if it is ever on screen) asks first
