@@ -20,7 +20,7 @@ Secrets: GCP_SA_KEY (service-account JSON: Monitoring Viewer + Firebase Realtime
 (PKCS8 PEM), NTFY_TOPIC. Without GCP_SA_KEY it only says so and stops (exit 0).
     python tools/db_guard.py            # needs the three secrets in the environment
 """
-import base64, json, os, sys, time
+import base64, json, os, re, sys, time
 from datetime import datetime, timezone
 
 import requests
@@ -37,6 +37,40 @@ ROOM_PREFIXES = ('shv-', 'shvh-', 'shvq-', 'shvhq-', 'bdv-', 'shmv-', 'shav-', '
 LOBBIES = ('shvlobby', 'shvlobbyq', 'shvhlobby', 'shvhlobbyq', 'bdlobby', 'shmlobby', 'shalobby', 'shwvlobby', 'shzvlobby')   # bdlobby = Block Duel's search list, shmlobby = מטווח's, shalobby = עד מתי's
 
 
+TRIES, WAITS = 4, (2, 5, 12)   # tries for one request, seconds between them
+
+
+def scrub(text):
+    """The run log is public: no access key may ever be printed."""
+    text = re.sub(r'(?i)((?:access_token|auth|assertion)=)[^&\s"\')]+', r'\1<hidden>', str(text))
+    text = re.sub(r'(?i)(bearer\s+)[^\s"\',}]+', r'\1<hidden>', text)
+    return re.sub(r'ya29\.[\w.-]+', '<hidden>', text)
+
+
+def send(method, url, done=None, **kw):
+    """One request to Google / Firebase, tried up to 4 times: a cut connection, a timeout or a busy server (408, 429, 5xx)
+    must not fail the hourly run. Other answers (no permission...) come back at once. done(): asked before a repeat - did
+    the server get the request after all? (so a repeated POST never adds the same line twice)"""
+    what = method + ' ' + url.split('?')[0]
+    for n in range(TRIES):
+        try:
+            r, why = requests.request(method, url, **kw), None
+            if r.status_code not in (408, 429) and r.status_code < 500:
+                return r
+            why = f'answer {r.status_code}'
+        except requests.RequestException as e:
+            r, why = None, f'{type(e).__name__}: {e}'
+        why = scrub(why)[:300]
+        if n == TRIES - 1:
+            if r is not None:
+                return r   # the caller reports the server's answer
+            raise RuntimeError(f'{what} failed {TRIES} times, last: {why}') from None   # from None: the raw error never reaches the log
+        print(f'{what}: try {n + 1} failed ({why}), again in {WAITS[n]} s')
+        time.sleep(WAITS[n])
+        if done and done():
+            return None
+
+
 def b64u(b):
     return base64.urlsafe_b64encode(b).rstrip(b'=').decode()
 
@@ -48,13 +82,13 @@ def google_token(sa):
     head = b64u(json.dumps({'alg': 'RS256', 'typ': 'JWT'}).encode()) + '.' + b64u(json.dumps(claims).encode())
     key = serialization.load_pem_private_key(sa['private_key'].encode(), password=None)
     jwt = head + '.' + b64u(key.sign(head.encode(), padding.PKCS1v15(), hashes.SHA256()))
-    r = requests.post('https://oauth2.googleapis.com/token', data={'grant_type': 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion': jwt}, timeout=30)
+    r = send('POST', 'https://oauth2.googleapis.com/token', data={'grant_type': 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion': jwt}, timeout=30)
     r.raise_for_status()
     return r.json()['access_token']
 
 
 def series(tok, metric, start, aligner, reducer, period):
-    r = requests.get(f'https://monitoring.googleapis.com/v3/projects/{PROJECT}/timeSeries', headers={'Authorization': 'Bearer ' + tok}, timeout=60, params={
+    r = send('GET', f'https://monitoring.googleapis.com/v3/projects/{PROJECT}/timeSeries', headers={'Authorization': 'Bearer ' + tok}, timeout=60, params={
         'filter': f'metric.type="firebasedatabase.googleapis.com/{metric}"',
         'interval.startTime': start.strftime('%Y-%m-%dT%H:%M:%SZ'), 'interval.endTime': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         'aggregation.alignmentPeriod': f'{period}s', 'aggregation.perSeriesAligner': aligner, 'aggregation.crossSeriesReducer': reducer})
@@ -62,7 +96,6 @@ def series(tok, metric, start, aligner, reducer, period):
         t = r.text
         why = ('the Cloud Monitoring API is not enabled for the project' if 'has not been used' in t or 'SERVICE_DISABLED' in t or 'is disabled' in t
                else 'the service account lacks the Monitoring Viewer role' if 'PERMISSION_DENIED' in t or 'permission' in t.lower() else 'unknown')
-        import re
         try:
             e = r.json().get('error', {})
             msg = f"{e.get('status')} | {e.get('message')} | " + ' '.join(str(d.get('reason', '')) for d in e.get('details', []) if isinstance(d, dict))
@@ -161,9 +194,17 @@ def level(dl, st, cn):
 
 
 def db(tok, method, path, **kw):
-    r = requests.request(method, DB + path, params={'access_token': tok, **kw.pop('params', {})}, timeout=60, **kw)
+    kw = {'timeout': 45, 'headers': {'Authorization': 'Bearer ' + tok}, **kw}   # the key goes in a header, never in the address: errors print addresses
+
+    def arrived():   # a POST whose answer was lost: is it already the last line there?
+        last = db(tok, 'GET', path, params={'orderBy': '"$key"', 'limitToLast': '1'}) or {}
+        return any(isinstance(v, dict) and v.get('m') == json.loads(kw['data'])['m'] for v in last.values())
+
+    r = send(method, DB + path, done=arrived if method == 'POST' else None, **kw)
+    if r is None:
+        return None
     if not r.ok:
-        raise RuntimeError(f'Database {method} {path.split("?")[0]} {r.status_code}: {r.text[:300]}')
+        raise RuntimeError(f'Database {method} {path.split("?")[0]} {r.status_code}: {scrub(r.text)[:300]}')
     return r.json() if r.content else None
 
 
@@ -215,7 +256,7 @@ def ntfy(text, title='Shalishoot DB guard'):
         try:
             requests.post('https://ntfy.sh/' + topic, data=text.encode(), headers={'Title': title}, timeout=20)
         except Exception as e:
-            print('ntfy failed', e)
+            print('ntfy failed', type(e).__name__)   # its error text holds the secret topic
 
 
 def main():
@@ -229,7 +270,7 @@ def main():
     try:
         activity(tok, keys)
     except Exception as e:   # noqa: BLE001 - the history is nice to have; the guard's real work must go on
-        print('activity summary failed:', e)
+        print('activity summary failed:', scrub(e))
     lv = level(dl, st, cn)
     print(f'this month ~{hours:.1f} hours of play -> estimated downloads {dl / 1024 ** 3:.3f} GB ({dl / FREE_DL:.1%} of 8 GB), players online now {int(cn)} -> {lv}')
     prev = last_status(tok)
@@ -252,6 +293,6 @@ if __name__ == '__main__':
     try:
         main()
     except Exception as e:
-        print('guard error:', e)
-        ntfy('Guard error: ' + str(e)[:300])
+        print('guard error:', scrub(e))
+        ntfy('Guard error: ' + scrub(e)[:300])
         sys.exit(1)
